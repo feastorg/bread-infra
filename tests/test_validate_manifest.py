@@ -71,6 +71,25 @@ class Manifests(unittest.TestCase):
         m["hardware"]["mounting"]["pattern"] = None
         self.assertEqual(self.check("slice.yaml", m)[1], [])
 
+    def test_exceptions(self):
+        m = copy.deepcopy(SLICE_V2)
+        m["schema_version"] = "2.1"
+        m["hardware"]["exceptions"] = [
+            {"item": "core.led", "reason": "LED moved for the light pipe", "retire_by": "slice-S-v1", "issue": 12},
+            {"item": "zones.front_io:J2", "reason": "terminals on the top edge"},
+        ]
+        self.assertEqual(self.check("slice.yaml", m), ("slice.schema.v2.json", []))
+        bad = {
+            "no reason": {"item": "holes"},
+            "no item": {"reason": "why"},
+            "empty item": {"item": "", "reason": "why"},
+            "unknown key": {"item": "holes", "reason": "why", "owner": "me"},
+        }
+        for label, entry in bad.items():
+            with self.subTest(label):
+                m["hardware"]["exceptions"] = [entry]
+                self.assertNotEqual(self.check("slice.yaml", m)[1], [])
+
     def test_rejections(self):
         cases = {
             "dropped field": lambda m: m.update(license={"hardware": "CERN-OHL-S-2.0"}),
