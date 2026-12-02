@@ -23,7 +23,7 @@ or DRC.
 
 Green: `Ctrl_ESPT`, `Loaf_x004`, `Slice_DCMT`, `Slice_IOAC`,
 `Slice_PRTO_CONN_S2L`, `Slice_PRTO_THTA_S2L`, `Slice_PRTO_THT_S2L`,
-`Slice_RLAY`, `Slice_RTDM`, `Slice_TEMP_NANO_S2L-r1`, `Slice_TEMP_NANO_S2L-r2`,
+`Slice_RLAY`, `Slice_RTDM`, the earlier Nano S2L template, `Slice_TEMP_NANO_S2L-r2`,
 `Slice_TEMP_NUCL_L4L-r1`, `Slice_TEMP_NUCL_S4L-r1`.
 
 ## Critical path
