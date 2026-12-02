@@ -2,7 +2,7 @@
 """Validate a BREAD board's hardware against the fleet conventions.
 
 Usage:
-    python validate_board.py <repo-root> [--master-lib <path>] [--strict]
+    python validate_board.py <repo-root> [--master-lib <path>] [--format report|enforce]
 
 Checks that a board repo is actually aligned with BREADS, not merely that it
 opens in KiCad. Each check exists because the defect it catches is invisible
@@ -46,11 +46,18 @@ from inside KiCad and silently passes CI:
      KiCad refuses to open it. Never trust kicad-cli's exit status to tell you a
      schematic is well-formed.
 
+  8. The board meets the format its slice.yaml declares (spec/slice/formats.yaml):
+     outline, corner radius, holes, bus row, the MCU core's parts, and the zones.
+     A board drifts from its template one moved part at a time, and nothing in
+     KiCad says so. Report only by default; --format enforce fails on a finding.
+     See spec/slice/formats.md.
+
 Requires: KiCad-Master-Lib, via --master-lib or $KICAD_MASTER_LIB.
 """
 
 import argparse
 import json
+import math
 import os
 import re
 import shlex
@@ -58,6 +65,11 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+try:
+    import yaml
+except ImportError:  # only the format check needs PyYAML; the other checks run without it
+    yaml = None
 
 KICAD10_PCB = 20260206
 KICAD10_SCH = 20260306
@@ -286,10 +298,319 @@ def check_makefile(hw: Path, problems: list[str]) -> None:
             )
 
 
+def parse_sexpr(text: str) -> list:
+    """A KiCad S-expression as nested lists of str; strings are unquoted."""
+    stack: list[list] = [[]]
+    for m in re.finditer(r'\(|\)|"((?:[^"\\]|\\.)*)"|[^\s()"]+', text):
+        tok = m.group(0)
+        if tok == "(":
+            stack.append([])
+        elif tok == ")":
+            done = stack.pop()
+            stack[-1].append(done)
+        else:
+            stack[-1].append(m.group(1).replace('\\"', '"') if m.group(1) is not None else tok)
+    return stack[0][0]
+
+
+def _kids(node: list, name: str) -> list[list]:
+    return [k for k in node if isinstance(k, list) and k and k[0] == name]
+
+
+def _kid(node: list, name: str) -> list | None:
+    return next(iter(_kids(node, name)), None)
+
+
+def _rot(x: float, y: float, deg: float) -> tuple[float, float]:
+    """KiCad rotation: positive is counter-clockwise on screen, where y points down."""
+    a = math.radians(deg)
+    return x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
+
+
+def board_geometry(text: str) -> dict:
+    """The board in the format frame: x mm from the bus edge (the Edge.Cuts minimum x), y mm up from
+    the bottom edge (the Edge.Cuts maximum KiCad y). Footprint positions are origins, rot is KiCad's
+    footprint rotation, box is the courtyard bounding box, or the pads' where there is no courtyard."""
+    pcb = parse_sexpr(text)
+    pts, radii = [], []
+    for g in pcb:
+        if not (isinstance(g, list) and g and g[0].startswith("gr_")):
+            continue
+        layer = _kid(g, "layer")
+        if not layer or layer[1] != "Edge.Cuts":
+            continue
+        p3 = [(float(p[1]), float(p[2])) for k in ("start", "mid", "end") if (p := _kid(g, k))]
+        pts += p3
+        if g[0] == "gr_arc" and len(p3) == 3:  # circumradius through start, mid and end
+            (ax, ay), (bx, by), (cx, cy) = p3
+            area2 = abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay))
+            if area2 > 1e-9:
+                radii.append(math.dist(p3[1], p3[2]) * math.dist(p3[0], p3[2]) * math.dist(p3[0], p3[1]) / (2 * area2))
+    if not pts:
+        raise ValueError("no Edge.Cuts outline")
+    x0, y1 = min(p[0] for p in pts), max(p[1] for p in pts)
+
+    def frame(x: float, y: float) -> tuple[float, float]:
+        return x - x0, y1 - y
+
+    out: dict = {
+        "size": [max(p[0] for p in pts) - x0, y1 - min(p[1] for p in pts)],
+        "corner_r": min(radii) if radii else 0.0,
+        "holes": [],
+        "fps": [],
+        "bus": None,
+    }
+    for fp in _kids(pcb, "footprint"):
+        at = _kid(fp, "at") or ["at", "0", "0"]
+        fx, fy, fr = float(at[1]), float(at[2]), float(at[3]) if len(at) > 3 else 0.0
+        ref = next((p[2] for p in _kids(fp, "property") if p[1] == "Reference"), None)
+        if ref is None:
+            ref = next((t[2] for t in _kids(fp, "fp_text") if t[1] == "reference"), "?")
+        side = "B" if (_kid(fp, "layer") or ["", "F.Cu"])[1] == "B.Cu" else "F"
+
+        def world(px: float, py: float, fx=fx, fy=fy, fr=fr) -> tuple[float, float]:
+            dx, dy = _rot(px, py, fr)
+            return frame(fx + dx, fy + dy)
+
+        pads, pad_box, tht = [], [], False
+        for pad in _kids(fp, "pad"):
+            pa, size = _kid(pad, "at"), _kid(pad, "size")
+            if not pa:
+                continue
+            cx, cy = world(float(pa[1]), float(pa[2]))
+            pads.append((cx, cy))
+            tht = tht or pad[2] == "thru_hole"
+            if size:
+                hw, hh, pr = float(size[1]) / 2, float(size[2]) / 2, float(pa[3]) if len(pa) > 3 else 0.0
+                for sx, sy in ((hw, hh), (-hw, hh), (hw, -hh), (-hw, -hh)):
+                    dx, dy = _rot(sx, sy, pr)
+                    pad_box.append((cx + dx, cy - dy))
+            drill = _kid(pad, "drill")
+            if drill and len(drill) > 1 and drill[1] != "oval" and float(drill[1]) >= 2.5:
+                out["holes"].append((cx, cy, float(drill[1])))
+        crt = []
+        for item in fp:
+            if not (isinstance(item, list) and item and str(item[0]).startswith("fp_")):
+                continue
+            layer = _kid(item, "layer")
+            if not layer or layer[1] != f"{side}.CrtYd":
+                continue
+            if item[0] == "fp_circle" and (c := _kid(item, "center")) and (e := _kid(item, "end")):
+                r = math.dist((float(c[1]), float(c[2])), (float(e[1]), float(e[2])))
+                crt += [world(float(c[1]) + u, float(c[2]) + v) for u, v in ((r, 0), (-r, 0), (0, r), (0, -r))]
+                continue
+            corners = [(float(p[1]), float(p[2])) for k in ("start", "mid", "end") if (p := _kid(item, k))]
+            if item[0] == "fp_rect" and len(corners) == 2:
+                (a, b), (c2, d) = corners
+                corners = [(a, b), (c2, b), (c2, d), (a, d)]
+            if (poly := _kid(item, "pts")) is not None:
+                corners += [(float(xy[1]), float(xy[2])) for xy in _kids(poly, "xy")]
+            crt += [world(*p) for p in corners]
+        box_pts, box_from = (crt, "courtyard") if crt else (pad_box, "pads")
+        xs, ys = [p[0] for p in box_pts], [p[1] for p in box_pts]
+        box = [min(xs), min(ys), max(xs), max(ys)] if box_pts else None
+        x, y = frame(fx, fy)
+        lib = fp[1].split(":")[-1]
+        out["fps"].append(
+            {"ref": ref, "lib": lib, "x": x, "y": y, "rot": fr % 360, "side": side, "tht": tht,
+             "box": box, "box_from": box_from}
+        )
+        if "PinSocket_1x10" in lib and "Horizontal" in lib and pads:
+            row = (sum(p[0] for p in pads) / len(pads), sum(p[1] for p in pads) / len(pads))
+            if out["bus"] is None or row[0] < out["bus"]["x"]:
+                out["bus"] = {"ref": ref, "x": row[0], "y": row[1]}
+    return out
+
+
+FORMATS = Path(__file__).resolve().parent.parent / "spec" / "slice" / "formats.yaml"
+
+
+def _overlaps(box: list[float], shape: list[float], kind: str) -> bool:
+    """Whether a box [x0, y0, x1, y1] reaches into a rect or a circle [x, y, r]; touching is not."""
+    eps = 1e-3
+    if kind == "circle":
+        x, y, r = shape
+        return math.dist((x, y), (min(max(x, box[0]), box[2]), min(max(y, box[1]), box[3]))) < r - eps
+    return box[0] < shape[2] - eps and box[2] > shape[0] + eps and box[1] < shape[3] - eps and box[3] > shape[1] + eps
+
+
+def _inside(box: list[float], rect: list[float]) -> bool:
+    eps = 1e-3
+    return box[0] >= rect[0] - eps and box[1] >= rect[1] - eps and box[2] <= rect[2] + eps and box[3] <= rect[3] + eps
+
+
+def _fmt_box(f: dict) -> str:
+    b = f["box"]
+    return f"{f['box_from']} x {b[0]:.2f}..{b[2]:.2f}, y {b[1]:.2f}..{b[3]:.2f}"
+
+
+def _core_findings(geom: dict, core: dict) -> list[tuple[str, str]]:
+    tol, out = core["tolerance"], []
+    for role, part in core["parts"].items():
+        refs = [part["ref"]] if isinstance(part["ref"], str) else part["ref"]
+        cands = [f for f in geom["fps"] if f["ref"] in refs]
+        want = part.get("footprint", "")
+        cands.sort(key=lambda f: want not in f["lib"])  # a ref with the expected footprint first
+        if not cands:
+            out.append((f"core.{role}", f"{'/'.join(refs)} missing"))
+            continue
+        f = cands[0]
+        x, y, rot = part["at"]
+        dx, dy = f["x"] - x, f["y"] - y
+        drot = (f["rot"] - rot + 180) % 360 - 180
+        wrong = []
+        if want not in f["lib"]:
+            wrong.append(f"footprint {f['lib']}, expected {want}")
+        if math.hypot(dx, dy) > tol["pos"]:
+            wrong.append(f"offset ({dx:+.2f}, {dy:+.2f})")
+        if abs(drot) > tol["rot"]:
+            wrong.append(f"rot {f['rot']:g}, expected {rot:g}")
+        if f["side"] != part["side"]:
+            wrong.append(f"side {f['side']}, expected {part['side']}")
+        if wrong:
+            out.append((f"core.{role}", f"{f['ref']} at ({f['x']:.2f}, {f['y']:.2f}): " + "; ".join(wrong)))
+    return out
+
+
+def format_findings(repo: Path, table: dict) -> tuple[list[dict], list[str]]:
+    """Check the board in repo/hardware against the format and core its slice.yaml declares.
+
+    Returns (findings, notes). A finding is {item, level, msg}; level is "finding", "advisory" (a
+    zone marked enforced: false) or "excepted" (matched by slice.yaml hardware.exceptions). A note
+    says what was skipped and why."""
+    assert yaml is not None
+    manifest = repo / "slice.yaml"
+    if not manifest.is_file():
+        return [], ["format: skipped, no slice.yaml"]
+    hw = (yaml.safe_load(manifest.read_text()) or {}).get("hardware") or {}
+    pattern = (hw.get("mounting") or {}).get("pattern")
+    if pattern is None:
+        return [], ["format: skipped, hardware.mounting.pattern is null (the board meets no format)"]
+    fmt = table["formats"].get(pattern)
+    if fmt is None:
+        return [], [f"format: skipped, pattern {pattern!r} has no entry in formats.yaml"]
+    pcbs = sorted((repo / "hardware").glob("*.kicad_pcb"))
+    if len(pcbs) != 1:
+        return [], [f"format: skipped, {len(pcbs)} .kicad_pcb files in hardware/, expected 1"]
+    geom = board_geometry(pcbs[0].read_text(errors="ignore"))
+    tol, (w, h) = fmt["tolerance"], fmt["board"]
+    raw: list[tuple[str, str, bool]] = []  # item, message, enforced
+
+    def add(item: str, msg: str, enforced: bool = True) -> None:
+        raw.append((item, msg, enforced))
+
+    size = geom["size"]
+    if abs(size[0] - w) > tol or abs(size[1] - h) > tol:
+        add("outline", f"{size[0]:.2f} x {size[1]:.2f}, expected {w:g} x {h:g}")
+    if abs(geom["corner_r"] - fmt["corner_r"]) > tol:
+        add("corner_r", f"R{geom['corner_r']:.2f}, expected R{fmt['corner_r']:g}")
+    bus = geom["bus"]
+    if bus is None:
+        add("bus", f"no {fmt['bus']['footprint']}")
+    elif math.dist((bus["x"], bus["y"]), fmt["bus"]["row"]) > tol:
+        rx, ry = fmt["bus"]["row"]
+        add("bus", f"{bus['ref']} row centre at ({bus['x']:.2f}, {bus['y']:.2f}), expected ({rx:g}, {ry:g})")
+    hl, inset = fmt["holes"], fmt["holes"]["inset"]
+    want_holes = [(x, y) for x in (inset, w - inset) for y in (inset, h - inset)]
+    for x, y in want_holes:
+        near = min(geom["holes"], key=lambda c: math.dist(c[:2], (x, y)), default=None)
+        if near is None or math.dist(near[:2], (x, y)) > tol or abs(near[2] - hl["d"]) > tol:
+            got = "none" if near is None else f"nearest d{near[2]:g} at ({near[0]:.2f}, {near[1]:.2f})"
+            add("holes", f"d{hl['d']:g} at ({x:g}, {y:g}): {got}")
+
+    # Footprints the zone rules look at: not the mounting holes, and only those with a box.
+    placed = [f for f in geom["fps"] if f["box"] and "MountingHole" not in f["lib"]]
+
+    def is_bus(f: dict) -> bool:
+        return bus is not None and f["ref"] == bus["ref"]
+
+    for f in placed:
+        for x, y in want_holes:
+            if not is_bus(f) and _overlaps(f["box"], [x, y, hl["keepout_r"]], "circle"):
+                msg = f"{_fmt_box(f)} within r{hl['keepout_r']:g} of the hole at ({x:g}, {y:g})"
+                add(f"holes.keepout:{f['ref']}", msg)
+
+    mcu = (hw.get("mcu") or {}).get("form_factor")
+    notes = []
+    core = fmt.get("cores", {}).get(mcu) if mcu else None
+    if core is None:
+        notes.append(f"format: core skipped, no {mcu} core in {pattern}" if mcu else "format: core skipped, no MCU")
+    else:
+        for item, msg in _core_findings(geom, core):
+            add(item, msg)
+
+    for name, zone in fmt.get("zones", {}).items():
+        enforced = zone.get("enforced", True)
+        if "holds" in zone:  # judged on the board: a part may leave through the edge
+            for f in placed:
+                on_board = [max(f["box"][0], 0.0), max(f["box"][1], 0.0), min(f["box"][2], w), min(f["box"][3], h)]
+                if re.match(zone["holds"], f["ref"]) and not is_bus(f) and not _inside(on_board, zone["rect"]):
+                    add(f"zones.{name}:{f['ref']}", f"{_fmt_box(f)} outside {name}", enforced)
+            continue
+        shapes = [("rect", r) for r in zone.get("rects", [])] + [("circle", c) for c in zone.get("circles", [])]
+        if "rect" in zone:
+            shapes.append(("rect", zone["rect"]))
+        if zone.get("beyond") == "bus_edge":
+            shapes.append(("rect", [-1e6, -1e6, 0.0, 1e6]))
+        side = zone.get("side", "both")
+        for f in placed:
+            if "bus" in zone.get("allow", []) and is_bus(f):
+                continue
+            if side != "both" and f["side"] != side and not f["tht"]:
+                continue
+            if any(_overlaps(f["box"], s, k) for k, s in shapes):
+                add(f"zones.{name}:{f['ref']}", f"{_fmt_box(f)} in {name}", enforced)
+
+    exceptions = hw.get("exceptions") or []
+
+    def matches(e: str, item: str) -> bool:  # an exception covers its item and the items under it
+        return item == e or item.startswith(e + ".") or item.startswith(e + ":")
+
+    findings = []
+    for item, msg, enforced in raw:
+        exc = next((e for e in exceptions if matches(e["item"], item)), None)
+        if exc is not None:
+            findings.append({"item": item, "level": "excepted", "msg": f"{msg}; excepted: {exc['reason']}"})
+        else:
+            findings.append({"item": item, "level": "finding" if enforced else "advisory", "msg": msg})
+    for e in exceptions:
+        if not any(matches(e["item"], item) for item, _, _ in raw):
+            findings.append({"item": "exceptions", "level": "finding", "msg": f"{e['item']} matches no finding"})
+    return findings, notes
+
+
+def check_format(repo: Path, problems: list[str], enforce: bool = False, table: dict | None = None) -> None:
+    """The board against its declared format (spec/slice/formats.yaml). Report mode prints the
+    findings; enforce mode also makes each one a problem. Advisory and excepted findings never fail."""
+    if yaml is None:
+        print("  note: PyYAML unavailable — skipping the format check")
+        if enforce:
+            problems.append("format: not checked, PyYAML is not installed")
+        return
+    findings, notes = format_findings(repo, table if table is not None else yaml.safe_load(FORMATS.read_text()))
+    for n in notes:
+        print(f"  {n}")
+    if not findings:
+        if not any(n.startswith("format: skipped") for n in notes):
+            print("  format: no findings")
+        return
+    print(f"  format ({'enforce' if enforce else 'report only'}): {len(findings)} finding(s)")
+    for f in findings:
+        print(f"    {f['level']:9s} {f['item']}: {f['msg']}")
+        if enforce and f["level"] == "finding":
+            problems.append(f"format {f['item']}: {f['msg']}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("repo", type=Path, nargs="?", default=Path("."))
     ap.add_argument("--master-lib", type=Path, default=os.environ.get("KICAD_MASTER_LIB"))
+    ap.add_argument(
+        "--format",
+        choices=("report", "enforce"),
+        default="report",
+        help="board format check: report findings only (default), or fail on them",
+    )
     args = ap.parse_args()
 
     if not args.master_lib:
@@ -311,6 +632,7 @@ def main() -> int:
     check_makefile(hw, problems)
     check_kibot_layers(hw, problems)
     check_gitignore(args.repo, problems)
+    check_format(args.repo, problems, enforce=args.format == "enforce")
 
     name = args.repo.resolve().name
     if problems:
