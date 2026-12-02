@@ -32,10 +32,10 @@ formats:
     zones:
       # side: F (top), B (bottom) or both (default). A footprint occupies its own side, and both if it has
       # plated through-hole pads. allow: [bus] lets the bus socket in.
-      bus_edge_strip: # a margin against the case bus-end wall and the backplane guide (Cam, 2026-12-02)
+      bus_edge_strip: # a margin against the case bus-end wall and the backplane guide
         rect: [0.0, 0.0, 1.0, 100.0]
         allow: [bus]
-      bus_edge_overhang: # nothing but the bus socket crosses the bus edge (Cam, 2026-12-02)
+      bus_edge_overhang: # nothing but the bus socket crosses the bus edge
         beyond: bus_edge
         allow: [bus]
       bus_window: # slot-if bus_edge_zone.case_bus_window: "within 6.4 of the bus edge and |A| <= 15.4, only the bus socket"
