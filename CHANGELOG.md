@@ -143,9 +143,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   Refs without one, including `schema-v1.0`, keep the unpinned
   `pip install`. `ci.yml` runs the workflow against each commit here.
 - The template repos dropped their `-r1`/`-r2` suffixes: `Slice_TEMP_NANO_S2L`,
-  `_NUCL_S4L`, `_NUCL_L4L`, `_PICO_S2L`, `_PICO_L4L`. The old
-  `Slice_TEMP_NANO_S2L-r1` is merged into `Slice_TEMP_NANO_S2L` and is no
-  longer public. README, CITATION.md, `concept.md`, `getting-started.md`
+  `_NUCL_S4L`, `_NUCL_L4L`, `_PICO_S2L`, `_PICO_L4L`. The earlier Nano
+  S2L template is merged into `Slice_TEMP_NANO_S2L` and is no longer
+  public. README, CITATION.md, `concept.md`, `getting-started.md`
   (which now lists the two Pico templates) and `slice-interface-1.md` use
   the new names.
 
