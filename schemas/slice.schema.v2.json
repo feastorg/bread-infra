@@ -93,6 +93,32 @@
               "enum": ["nano", "nucleo32", "pico"]
             }
           }
+        },
+        "exceptions": {
+          "type": "array",
+          "description": "Schema 2.1. Where the board knowingly differs from its format (spec/slice/formats.md). The format check reports a matching finding as excepted, and an exception that matches no finding as a finding.",
+          "items": {
+            "type": "object",
+            "required": ["item", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "item": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What differs, as the format check names it: e.g. holes, core.led, zones.front_io:J2. It also covers the items under it (core covers core.led)."
+              },
+              "reason": { "type": "string", "minLength": 1 },
+              "retire_by": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The change that would remove the exception."
+              },
+              "issue": {
+                "type": ["integer", "string"],
+                "description": "The issue that tracks it: a number in this repository, or a URL."
+              }
+            }
+          }
         }
       }
     },

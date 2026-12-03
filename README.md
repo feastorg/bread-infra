@@ -78,6 +78,7 @@ actually aligned with BREADS, not merely that it opens in KiCad:
 | Every library reference resolves | KiCad embeds footprint geometry in the `.kicad_pcb`, so a board renders and fabricates long after its library reference has rotted. |
 | `hardware/Makefile` targets not swapped | KiBot's `-s` **skips** the named preflight, so `drc: kibot -s drc` skips DRC. |
 | `.gitignore` ignores `.history/` | KiCad 10's Local History `git_repository_init()`s `<project>/.history`. It is a **nested git repo**; the `.gitignore` KiCad writes *inside* it governs KiCad's history repo, not yours. Committing it adds a broken gitlink. |
+| The board meets its format | A board drifts from its template one moved part at a time. Checked against [`spec/slice/formats.yaml`](spec/slice/formats.md); report only unless `--format enforce`. |
 
 Run it locally:
 

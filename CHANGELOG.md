@@ -11,6 +11,16 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Added
+- `spec/slice/formats.yaml`: the slice-S-v0 and slice-L-v0 board formats as
+  data, in the board frame: outline, corner radius, bus row, holes and their
+  keep-out, the zones the case imposes (bus-edge strip, no overhang at the
+  bus edge, bus window, boss keep-outs, front opening, corner towers), and
+  the core placement for the nano, nucleo32 and pico templates. Explained in
+  `spec/slice/formats.md`, linked from Slice Interface 1.
+- `validate_board.py` checks a board against the format its slice.yaml
+  declares. Report only by default, so slice CI stays green;
+  `--format enforce` fails on a finding. `hardware.exceptions` in slice.yaml
+  (schema 2.1) excepts a named finding.
 - `templates/ci.yml`: a board's manifest validation against `schema-v2.0`,
   run when the manifest or the workflow changes. Of the 40 public Slices,
   only Slice_DCMT and Slice_RLHT checked their manifest in CI.

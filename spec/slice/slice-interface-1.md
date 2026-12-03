@@ -172,6 +172,11 @@ A format fixes a Slice board's outline, where its bus socket sits, and its
 mounting holes. It is not part of the slot: it sets how a board fits its
 case and the printed slot guide that holds the case on the Loaf.
 
+The formats as data, with the zones the case imposes and each MCU's core
+placement, are in [`formats.yaml`](formats.yaml), explained in
+[Slice board formats](formats.md); `validate_board.py` checks a board
+against them.
+
 Coordinates are in millimetres, in the board's own frame as a designer sees
 it in KiCad: the bus edge (the edge the socket faces) on the left, x from
 the bus edge, y up from the bottom edge. The row centre is the midpoint of

@@ -1,0 +1,412 @@
+"""Tests for the board format check in scripts/validate_board.py. Run: python3 -m unittest discover tests
+
+The fixtures are minimal synthetic .kicad_pcb files built from spec/slice/formats.yaml itself,
+so a conforming fixture also shows the table is self-consistent.
+"""
+
+import contextlib
+import importlib.util
+import io
+import math
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import yaml
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SPEC = importlib.util.spec_from_file_location("validate_board", ROOT_DIR / "scripts" / "validate_board.py")
+assert SPEC is not None and SPEC.loader is not None
+vb = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(vb)
+
+
+def edge_cuts(ox: float, oy: float, w: float, h: float, r: float) -> str:
+    """A rounded-rectangle outline with its top-left corner at KiCad (ox, oy)."""
+    x0, y0, x1, y1 = ox, oy, ox + w, oy + h
+    k = r * (1 - math.sqrt(0.5))
+    lines = [
+        ((x0 + r, y0), (x1 - r, y0)),
+        ((x1, y0 + r), (x1, y1 - r)),
+        ((x1 - r, y1), (x0 + r, y1)),
+        ((x0, y1 - r), (x0, y0 + r)),
+    ]
+    arcs = [
+        ((x0, y0 + r), (x0 + k, y0 + k), (x0 + r, y0)),
+        ((x1 - r, y0), (x1 - k, y0 + k), (x1, y0 + r)),
+        ((x1, y1 - r), (x1 - k, y1 - k), (x1 - r, y1)),
+        ((x0 + r, y1), (x0 + k, y1 - k), (x0, y1 - r)),
+    ]
+    out = [f'\t(gr_line (start {a[0]} {a[1]}) (end {b[0]} {b[1]}) (layer "Edge.Cuts"))' for a, b in lines]
+    out += [
+        f'\t(gr_arc (start {s[0]} {s[1]}) (mid {m[0]} {m[1]}) (end {e[0]} {e[1]}) (layer "Edge.Cuts"))'
+        for s, m, e in arcs
+    ]
+    return "\n".join(out)
+
+
+def footprint(
+    lib: str,
+    ref: str,
+    at: tuple[float, float],
+    rot: float = 0.0,
+    side: str = "F",
+    pads: list[str] | None = None,
+    crt: tuple[float, float, float, float] | None = (-0.5, -0.5, 0.5, 0.5),
+) -> str:
+    """One footprint at KiCad (x, y). crt is a local courtyard rect; None for a footprint without one."""
+    pads = pads if pads is not None else ['(pad "1" smd rect (at 0 0) (size 0.8 0.8) (layers "F.Cu"))']
+    body = [f'\t(footprint "{lib}" (layer "{side}.Cu") (at {at[0]} {at[1]} {rot})']
+    body.append(f'\t\t(property "Reference" "{ref}" (at 0 0 0) (layer "{side}.SilkS"))')
+    body += [f"\t\t{p}" for p in pads]
+    if crt is not None:
+        body.append(f'\t\t(fp_rect (start {crt[0]} {crt[1]}) (end {crt[2]} {crt[3]}) (layer "{side}.CrtYd"))')
+    body.append("\t)")
+    return "\n".join(body)
+
+
+SOCKET_PADS = [
+    f'(pad "{n + 1}" thru_hole circle (at 0 {n * 2.54}) (size 1.7 1.7) (drill 1) (layers "*.Cu"))' for n in range(10)
+]
+HOLE_PAD = ['(pad "" np_thru_hole circle (at 0 0) (size 5 5) (drill 5) (layers "*.Cu"))']
+
+
+def pcb(
+    w: float,
+    h: float,
+    parts: list[tuple],
+    origin: tuple[float, float] = (100.0, 40.0),
+    row: tuple[float, float] = (3.6, 50.0),
+    holes: list[tuple[float, float]] | None = None,
+    r: float = 5.0,
+) -> str:
+    """A board w x h. parts are (lib, ref, x, y, rot, side[, crt]) in the board frame
+    (x from the bus edge, y up from the bottom edge); the file is in KiCad coordinates at origin."""
+    ox, oy = origin
+
+    def kc(x: float, y: float) -> tuple[float, float]:
+        return round(ox + x, 4), round(oy + h - y, 4)
+
+    holes = holes if holes is not None else [(5.0, 5.0), (5.0, h - 5.0), (w - 5.0, 5.0), (w - 5.0, h - 5.0)]
+    fps = [
+        footprint(
+            "Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Horizontal",
+            "J1",
+            kc(row[0], row[1] + 4.5 * 2.54),
+            pads=SOCKET_PADS,
+            crt=(-10.0, -1.3, 1.3, 24.2),
+        )
+    ]
+    fps += [
+        footprint("MountingHole:MountingHole_5mm", f"H{i + 1}", kc(*xy), pads=HOLE_PAD, crt=(-5.25, -5.25, 5.25, 5.25))
+        for i, xy in enumerate(holes)
+    ]
+    for p in parts:
+        lib, ref, x, y, rot, side = p[:6]
+        kw = {"crt": p[6]} if len(p) > 6 else {}
+        fps.append(footprint(lib, ref, kc(x, y), rot, side, **kw))
+    return "(kicad_pcb\n\t(version 20260206)\n" + edge_cuts(ox, oy, w, h, r) + "\n" + "\n".join(fps) + "\n)\n"
+
+
+class Geometry(unittest.TestCase):
+    def test_board_frame(self):
+        g = vb.board_geometry(pcb(70.0, 100.0, [("Device:R", "R1", 20.0, 30.0, 90.0, "B")]))
+        self.assertAlmostEqual(g["size"][0], 70.0, places=3)
+        self.assertAlmostEqual(g["size"][1], 100.0, places=3)
+        self.assertAlmostEqual(g["corner_r"], 5.0, places=3)
+        self.assertAlmostEqual(g["bus"]["x"], 3.6, places=3)
+        self.assertAlmostEqual(g["bus"]["y"], 50.0, places=3)
+        self.assertEqual(
+            sorted((round(x, 3), round(y, 3)) for x, y, _ in g["holes"]), [(5, 5), (5, 95), (65, 5), (65, 95)]
+        )
+        r1 = next(f for f in g["fps"] if f["ref"] == "R1")
+        self.assertEqual((round(r1["x"], 3), round(r1["y"], 3), r1["rot"], r1["side"]), (20.0, 30.0, 90.0, "B"))
+        # a 1 x 1 courtyard rotated 90 is still 1 x 1, centred on the origin
+        self.assertEqual([round(v, 3) for v in r1["box"]], [19.5, 29.5, 20.5, 30.5])
+        self.assertEqual(r1["box_from"], "courtyard")
+
+    def test_origin_shift_moves_nothing(self):
+        parts = [("Device:R", "R1", 20.0, 30.0, 0.0, "F")]
+        a = vb.board_geometry(pcb(70.0, 100.0, parts))
+        b = vb.board_geometry(pcb(70.0, 100.0, parts, origin=(-37.3, 212.9)))
+        ra = next(f for f in a["fps"] if f["ref"] == "R1")
+        rb = next(f for f in b["fps"] if f["ref"] == "R1")
+        self.assertAlmostEqual(ra["x"], rb["x"], places=6)
+        self.assertAlmostEqual(ra["y"], rb["y"], places=6)
+        self.assertAlmostEqual(a["bus"]["y"], b["bus"]["y"], places=6)
+
+    def test_pad_box_without_courtyard(self):
+        g = vb.board_geometry(pcb(70.0, 100.0, [("Device:R", "R1", 20.0, 30.0, 0.0, "F", None)]))
+        r1 = next(f for f in g["fps"] if f["ref"] == "R1")
+        self.assertEqual(r1["box_from"], "pads")
+        self.assertEqual([round(v, 3) for v in r1["box"]], [19.6, 29.6, 20.4, 30.4])
+
+
+TABLE = yaml.safe_load((ROOT_DIR / "spec" / "slice" / "formats.yaml").read_text())
+
+
+def core_parts(pattern: str, mcu: str) -> dict[str, tuple]:
+    """The core of one format and MCU as fixture parts, keyed by role, exactly where the table puts them."""
+    out = {}
+    for role, p in TABLE["formats"][pattern]["cores"][mcu]["parts"].items():
+        ref = p["ref"] if isinstance(p["ref"], str) else p["ref"][-1]
+        out[role] = (f"Package:{p['footprint']}", ref, p["at"][0], p["at"][1], p["at"][2], p["side"])
+    return out
+
+
+class FormatCheck(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Path(self.tmp.name)
+
+    def board(
+        self,
+        pattern: str | None = "slice-S-v0",
+        mcu: str | None = "nano",
+        change: dict | None = None,
+        drop: tuple = (),
+        extra: list | None = None,
+        exceptions: list | None = None,
+        origin: tuple[float, float] = (100.0, 40.0),
+    ) -> Path:
+        """A slice repo: slice.yaml and a board with the table's core, changed by role."""
+        w, h = TABLE["formats"][pattern or "slice-S-v0"]["board"]
+        cores = TABLE["formats"][pattern or "slice-S-v0"]["cores"]
+        core = core_parts(pattern or "slice-S-v0", mcu if mcu is not None and mcu in cores else next(iter(cores)))
+        core.update(change or {})
+        parts = [("Diode:D_SOD-123F", "D1", 30.0, 70.0, 0.0, "F")]  # a D1 that is not the LED, listed first
+        parts += [p for role, p in core.items() if role not in drop]
+        parts += extra or []
+        hw = {"mounting": {"pattern": pattern}, "mcu": {"form_factor": mcu} if mcu else None}
+        if exceptions is not None:
+            hw["exceptions"] = exceptions
+        (self.repo / "slice.yaml").write_text(yaml.safe_dump({"schema_version": "2.1", "hardware": hw}))
+        (self.repo / "hardware").mkdir(exist_ok=True)
+        (self.repo / "hardware" / "BREAD_Slice.kicad_pcb").write_text(pcb(w, h, parts, origin=origin))
+        return self.repo
+
+    def findings(self, repo: Path) -> tuple[list[dict], list[str]]:
+        return vb.format_findings(repo, TABLE)
+
+    def items(self, repo: Path, level: str = "finding") -> list[str]:
+        return [f["item"] for f in self.findings(repo)[0] if f["level"] == level]
+
+    def test_conforming(self):
+        for pattern, mcu in (
+            ("slice-S-v0", "nano"),
+            ("slice-S-v0", "nucleo32"),
+            ("slice-S-v0", "pico"),
+            ("slice-L-v0", "nucleo32"),
+            ("slice-L-v0", "pico"),
+        ):
+            with self.subTest(pattern=pattern, mcu=mcu):
+                found, notes = self.findings(self.board(pattern, mcu))
+                self.assertEqual(found, [])
+                self.assertEqual(notes, [])
+
+    def test_origin_shift_still_passes(self):
+        self.assertEqual(self.findings(self.board(origin=(-12.34, 250.5)))[0], [])
+
+    def test_led_moved(self):
+        led = core_parts("slice-S-v0", "nano")["led"]
+        found, _ = self.findings(self.board(change={"led": (*led[:2], led[2] + 0.3, led[3], *led[4:])}))
+        self.assertEqual([f["item"] for f in found], ["core.led"])
+        self.assertIn("offset (+0.30, +0.00)", found[0]["msg"])
+
+    def test_led_accepts_d1(self):
+        led = core_parts("slice-S-v0", "nano")["led"]
+        repo = self.board(change={"led": (led[0], "D1", *led[2:])})
+        self.assertEqual(self.items(repo), [])
+
+    def test_buck_part_missing(self):
+        found, _ = self.findings(self.board(drop=("buck_l",)))
+        self.assertEqual([f["item"] for f in found], ["core.buck_l"])
+        self.assertIn("missing", found[0]["msg"])
+
+    def test_wrong_footprint(self):
+        u = core_parts("slice-S-v0", "nano")["buck_u"]
+        found, _ = self.findings(self.board(change={"buck_u": ("Package:TSOT-23-6", *u[1:])}))
+        self.assertEqual([f["item"] for f in found], ["core.buck_u"])
+        self.assertIn("TSOT-23-6", found[0]["msg"])
+
+    def test_wrong_side(self):
+        u = core_parts("slice-S-v0", "nano")["buck_u"]
+        found, _ = self.findings(self.board(change={"buck_u": (*u[:5], "F")}))
+        self.assertIn("core.buck_u", [f["item"] for f in found])
+        self.assertIn("side F, expected B", next(f["msg"] for f in found if f["item"] == "core.buck_u"))
+
+    def test_rotated(self):
+        u = core_parts("slice-S-v0", "nano")["buck_l"]
+        found, _ = self.findings(self.board(change={"buck_l": (*u[:4], 90.0, u[5])}))
+        self.assertEqual([f["item"] for f in found], ["core.buck_l"])
+        self.assertIn("rot 90, expected 0", found[0]["msg"])
+
+    def test_connector_outside_front_io_is_advisory(self):
+        repo = self.board(extra=[("Connector:Screw_Terminal", "J2", 40.0, 50.0, 0.0, "F")])
+        found, _ = self.findings(repo)
+        self.assertEqual([(f["item"], f["level"]) for f in found], [("zones.front_io:J2", "advisory")])
+        problems: list[str] = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            vb.check_format(repo, problems, enforce=True, table=TABLE)
+        self.assertEqual(problems, [])
+
+    def test_connector_inside_front_io(self):
+        repo = self.board(extra=[("Connector:Screw_Terminal", "J2", 64.0, 50.0, 0.0, "F")])
+        self.assertEqual(self.findings(repo)[0], [])
+
+    def test_connector_leaving_the_front_edge(self):
+        # a terminal whose courtyard crosses the far edge leaves through the panel: inside front_io
+        repo = self.board(extra=[("Connector:Screw_Terminal", "J2", 66.0, 50.0, 0.0, "F", (-5.0, -3.0, 5.0, 3.0))])
+        self.assertEqual(self.findings(repo)[0], [])
+
+    def test_part_in_bus_strip(self):
+        repo = self.board(extra=[("Device:R", "R9", 0.6, 80.0, 0.0, "B")])
+        self.assertEqual(self.items(repo), ["zones.bus_edge_strip:R9"])
+
+    def test_zone_says_pads_without_courtyard(self):
+        repo = self.board(extra=[("Device:R", "R9", 0.6, 80.0, 0.0, "B", None)])
+        found, _ = self.findings(repo)
+        self.assertIn("pads", found[0]["msg"])
+
+    def test_part_in_bus_window(self):
+        self.assertEqual(
+            self.items(self.board(extra=[("Device:R", "R9", 4.0, 45.0, 0.0, "F")])), ["zones.bus_window:R9"]
+        )
+        # the window is top side only
+        self.assertEqual(self.items(self.board(extra=[("Device:R", "R9", 4.0, 45.0, 0.0, "B")])), [])
+
+    def test_overhang(self):
+        repo = self.board(extra=[("Device:R", "R9", 0.2, 80.0, 0.0, "F")])
+        self.assertIn("zones.bus_edge_overhang:R9", self.items(repo))
+
+    def test_hole_keepout_and_boss(self):
+        repo = self.board(extra=[("Device:R", "R9", 8.0, 8.0, 0.0, "F")])
+        self.assertEqual(self.items(repo), ["holes.keepout:R9", "zones.boss_keepout:R9"])
+
+    def test_outline_bus_and_holes(self):
+        repo = self.board()
+        pcb_file = repo / "hardware" / "BREAD_Slice.kicad_pcb"
+        pcb_file.write_text(
+            pcb(
+                70.2,
+                100.0,
+                list(core_parts("slice-S-v0", "nano").values()),
+                row=(3.6, 50.43),
+                holes=[(5, 5), (5, 95), (65, 5), (65.3, 95)],
+                r=4.0,
+            )
+        )
+        self.assertEqual(self.items(repo), ["outline", "corner_r", "bus", "holes"])
+
+    def test_excepted(self):
+        led = core_parts("slice-S-v0", "nano")["led"]
+        repo = self.board(
+            change={"led": (*led[:2], led[2] + 0.3, *led[3:])},
+            exceptions=[{"item": "core.led", "reason": "LED moved for the light pipe"}],
+        )
+        found, _ = self.findings(repo)
+        self.assertEqual([(f["item"], f["level"]) for f in found], [("core.led", "excepted")])
+        self.assertIn("LED moved for the light pipe", found[0]["msg"])
+        problems: list[str] = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            vb.check_format(repo, problems, enforce=True, table=TABLE)
+        self.assertEqual(problems, [])
+
+    def test_exception_covers_a_zone_by_prefix(self):
+        repo = self.board(
+            extra=[("Connector:Screw_Terminal", "J2", 40.0, 50.0, 0.0, "F")],
+            exceptions=[{"item": "zones.front_io", "reason": "terminals on the top edge"}],
+        )
+        self.assertEqual(self.items(repo, "excepted"), ["zones.front_io:J2"])
+
+    def test_stale_exception(self):
+        repo = self.board(exceptions=[{"item": "core.mcu", "reason": "was moved", "retire_by": "never"}])
+        found, _ = self.findings(repo)
+        self.assertEqual([(f["item"], f["level"]) for f in found], [("exceptions", "finding")])
+        self.assertIn("core.mcu", found[0]["msg"])
+
+    def test_pattern_null_skips(self):
+        found, notes = self.findings(self.board(pattern=None))
+        self.assertEqual(found, [])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("pattern is null", notes[0])
+
+    def test_unknown_pattern_skips(self):
+        repo = self.board()
+        (repo / "slice.yaml").write_text(yaml.safe_dump({"hardware": {"mounting": {"pattern": "slice-standard-v0"}}}))
+        found, notes = self.findings(repo)
+        self.assertEqual(found, [])
+        self.assertIn("slice-standard-v0", notes[0])
+
+    def test_mcu_without_core_skips_only_the_core(self):
+        found, notes = self.findings(self.board(pattern="slice-L-v0", mcu="nano"))
+        self.assertEqual(found, [])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("no nano core", notes[0])
+
+    def test_report_and_enforce(self):
+        led = core_parts("slice-S-v0", "nano")["led"]
+        repo = self.board(change={"led": (*led[:2], led[2] + 0.3, *led[3:])})
+        for enforce, n in ((False, 0), (True, 1)):
+            with self.subTest(enforce=enforce):
+                problems: list[str] = []
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    vb.check_format(repo, problems, enforce=enforce, table=TABLE)
+                self.assertEqual(len(problems), n)
+                self.assertIn("core.led", out.getvalue())
+
+    def test_without_pyyaml(self):
+        repo = self.board()
+        for enforce, n in ((False, 0), (True, 1)):
+            with self.subTest(enforce=enforce):
+                problems: list[str] = []
+                out = io.StringIO()
+                with mock.patch.object(vb, "yaml", None), contextlib.redirect_stdout(out):
+                    vb.check_format(repo, problems, enforce=enforce)
+                self.assertEqual(len(problems), n)
+                self.assertIn("PyYAML unavailable", out.getvalue())
+
+
+class ExitCodes(unittest.TestCase):
+    """validate_board.py's exit status: report mode keeps a slice's CI green, enforce fails it."""
+
+    def test_report_vs_enforce(self):
+        with tempfile.TemporaryDirectory() as d:
+            lib = Path(d, "lib")
+            lib.mkdir()
+            (lib / "kmlib.fp-lib-table").write_text("(fp_lib_table)\n")
+            (lib / "kmlib.sym-lib-table").write_text("(sym_lib_table)\n")
+            repo = Path(d, "Slice_TEST")
+            (repo / "hardware").mkdir(parents=True)
+            (repo / ".gitignore").write_text(".history/\n*.kicad_prl\n")
+            (repo / "hardware" / "config.kibot.yaml").write_text("outputs: []\n")
+            (repo / "hardware" / "BREAD_Slice.kicad_pro").write_text(
+                '{"board": {"design_settings": {"rule_severities": {"footprint_symbol_mismatch": "error"}}}}'
+            )
+            parts = list(core_parts("slice-S-v0", "nano").values())
+            parts.append(("Device:R", "R9", 0.6, 80.0, 0.0, "B"))  # in the bus-edge strip
+            (repo / "hardware" / "BREAD_Slice.kicad_pcb").write_text(pcb(70.0, 100.0, parts))
+            (repo / "slice.yaml").write_text(
+                yaml.safe_dump({"hardware": {"mounting": {"pattern": "slice-S-v0"}, "mcu": {"form_factor": "nano"}}})
+            )
+            for argv, code in (([], 0), (["--format", "report"], 0), (["--format", "enforce"], 1)):
+                with self.subTest(argv=argv):
+                    out = io.StringIO()
+                    with (
+                        mock.patch.object(
+                            sys, "argv", ["validate_board.py", str(repo), "--master-lib", str(lib), *argv]
+                        ),
+                        mock.patch.dict(os.environ, {"KICAD_CLI": "kicad-cli-not-installed"}),
+                        contextlib.redirect_stdout(out),
+                    ):
+                        self.assertEqual(vb.main(), code, out.getvalue())
+                    self.assertIn("zones.bus_edge_strip:R9", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

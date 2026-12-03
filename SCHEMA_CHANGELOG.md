@@ -8,6 +8,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+### Added
+
+- Slice schema 2.1: `hardware.exceptions` in `schemas/slice.schema.v2.json`,
+  a list of `{item, reason, retire_by, issue}` (`item` and `reason`
+  required) naming where a board knowingly differs from its format in
+  `spec/slice/formats.yaml`. The format check in `validate_board.py` reports
+  a matching finding as excepted. Optional, so every 2.0 manifest stays
+  valid; a manifest that uses it says `schema_version: "2.1"`.
+
 ---
 
 ## schema-v2.0 — 2026-11-27
