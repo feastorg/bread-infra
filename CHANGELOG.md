@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.4.0 — 2026-12-03
+
 ### Added
 - `spec/slice/formats.yaml`: the slice-S-v0 and slice-L-v0 board formats as
   data, in the board frame: outline, corner radius, bus row, holes and their

@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+---
+
+## schema-v2.1 — 2026-12-03
+
 ### Added
 
 - Slice schema 2.1: `hardware.exceptions` in `schemas/slice.schema.v2.json`,
