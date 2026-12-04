@@ -52,6 +52,18 @@
 | Emergency Stop Interlock Chain       | Must be wired such that "open state" indicates the device should be in an E-Stop State |
 | Component Selection                  | Prefer through-hole, socket-able chips for easy soldering and replacement              |
 
+## Choosing Parts
+
+Choose parts that are common and will stay available, so a board can still be built and repaired years from now. This applies to every BREAD and FEAST design.
+
+- The maker lists the part as active. Avoid parts marked "not for new designs", last-time-buy or obsolete.
+- More than one large distributor stocks it.
+- Other boards or modules already use it, or another part fits the same footprint.
+
+Weigh this by what the part does in the design. A resistor is easy to replace. A part that sets what the board does, its footprint or its firmware deserves more care.
+
+Sometimes a specialty part is unavoidable. Use it, and say in the board's README why, and what could replace it.
+
 ## Component Footprint Sizes
 
 The numbers in the **Imperial** and **Metric** columns refer to the dimensions of the component package in thousandths of an inch (Imperial) and tenths of a millimeter (Metric), respectively. For example: **0402 (Imperial) / 1005 (Metric):** This package size is 0.04 inches (1.0 mm) long and 0.02 inches (0.5 mm) wide. This should give a sense of physical size when assigning footprints to a schematic.

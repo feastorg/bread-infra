@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `spec/slice/design-constraints.md`, Choosing Parts: prefer parts that are common
+  and will stay available, weighed by what the part does in the design.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.5.0`, and `templates/ci.yml` validates manifests against
