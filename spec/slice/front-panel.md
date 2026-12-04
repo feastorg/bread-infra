@@ -1,0 +1,81 @@
+# Slice front panel
+
+Field wiring leaves a Slice at its front edge, the edge opposite the bus. The
+printed case closes that edge with a panel that slides off by hand, so the
+terminals can be reached while the Slice stays on the Loaf. This page says
+where the panel is and what a board designer keeps clear of it.
+
+![Front end of a Slice in its case. Plan view: the opening is the last 11.1 mm before the front edge, between two corner towers that take the last 9.8 mm at each side. A terminal block sits in the opening with its wires going straight out; a jack further back keeps its plug inside and its cable leaves through a notch in the panel. Section: the panel's face hangs from the roof to 7.3 mm above the board, and wires leave through the slot below it.](figures/front-panel.svg)
+
+## Where it is
+
+Millimetres, in the [board frame](formats.md#frame): x from the bus edge, so
+the front edge is at W (70 on S, 100 on L), and y from the bottom edge, up to
+H. Heights are above the top copper. The distances are the same on S and L.
+
+| | x | y | Height |
+| --- | --- | --- | --- |
+| Opening, under the removable panel | W − 11.1 to W | 9.8 to H − 9.8 | up to 21.6 |
+| Corner towers | W − 11.1 to W | the first and last 9.8 | from the board to the roof |
+| Panel face | W + 0.3 to W + 2.3 | the full width | from 7.3 up |
+| Pull ridge | to W + 3.8 | between the towers | at the top of the face |
+| Wire slot, under the face | W + 0.3 to W + 2.3 | between the towers | below 7.3 |
+
+## Rules
+
+- **Field connectors go along the front edge, in the opening.**
+- **Connectors stay inside, with their plugs in.** Nothing rigid reaches past
+  W + 0.3, the back of the panel face. Only wires and cables leave the case.
+- **Put screws and levers in the opening**, so they can be reached with the
+  panel off.
+- **Wires leave through the slot.** A wire or cable that is below 7.3 where it
+  reaches the panel needs nothing more.
+- **A higher cable needs a notch in the panel**, open down into the slot. Make
+  it 0.5 wider than the cable on each side, where the cable crosses the face.
+
+Each Slice's panel is printed for it, so notches cost nothing extra:
+
+- A part that crosses W + 0.3 gets a notch automatically, from the board file.
+- A cable from a plug inside the case is declared, in
+  [bread-mechanical](https://github.com/feastorg/bread-mechanical)
+  `slice-case/design/synth/modifiers/<slice>.yaml`:
+
+  ```yaml
+  hardware:
+    enclosure:
+      modifiers:
+        panel_notches:
+          - {y: [14.55, 20.05], top: 10.27}   # Slice_ACAR_S2L's probe cable
+  ```
+
+[Slice_ACAR_S2L](https://github.com/feastorg/Slice_ACAR_S2L) is the worked
+example. Its probe jack is turned toward the front and down, the mated plug
+stays inside the case, and the cable leaves through that notch.
+
+## Exceptions
+
+A connector that people plug into from outside cannot keep its plug inside.
+These ten Slices do not meet the rule today:
+
+| Slice | What passes the panel |
+| --- | --- |
+| Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH | a BNC jack, 21 past the edge |
+| Slice_FPSG | three connectors, 12 past the edge |
+| Slice_AOEM | eight SMA jacks, 9 past the edge |
+| Slice_IAQM | four gas sensors, 3 past the edge |
+| Slice_USBP | the plugs of two USB-A sockets |
+| Slice_VCAC | the plug of a 3.5 mm audio jack |
+| Slice_THMX | the plugs of eight thermocouple jacks |
+
+The plugs of Slice_LEPD's PicoBlade headers have not been checked. The
+[format check](formats.md#what-the-check-looks-at) does not test this rule yet.
+Once it does, each exception is declared in the Slice's `slice.yaml`
+(`hardware.exceptions`).
+
+## Status
+
+The numbers come from [`formats.yaml`](formats.yaml) and from the case model
+in bread-mechanical (`slice-case/design/synth/case.scad` and `panel.scad`),
+which stay the source. The opening has not been measured on a printed case.
+There is no printed L case yet
+([bread-mechanical#17](https://github.com/feastorg/bread-mechanical/issues/17)).
