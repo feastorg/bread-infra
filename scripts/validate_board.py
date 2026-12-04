@@ -444,18 +444,18 @@ def _fmt_box(f: dict) -> str:
     return f"{f['box_from']} x {b[0]:.2f}..{b[2]:.2f}, y {b[1]:.2f}..{b[3]:.2f}"
 
 
-def _core_findings(geom: dict, core: dict) -> list[tuple[str, str]]:
-    tol, out = core["tolerance"], []
-    for role, part in core["parts"].items():
+def _core_findings(geom: dict, parts: dict[str, dict], tol: dict) -> list[tuple[str, str]]:
+    out = []
+    for role, part in parts.items():
         refs = [part["ref"]] if isinstance(part["ref"], str) else part["ref"]
         cands = [f for f in geom["fps"] if f["ref"] in refs]
         want = part.get("footprint", "")
-        cands.sort(key=lambda f: want not in f["lib"])  # a ref with the expected footprint first
         if not cands:
             out.append((f"core.{role}", f"{'/'.join(refs)} missing"))
             continue
-        f = cands[0]
         x, y, rot = part["at"]
+        # the one with the expected footprint, else the nearest
+        f = min(cands, key=lambda f: (want not in f["lib"], math.dist((f["x"], f["y"]), (x, y))))
         dx, dy = f["x"] - x, f["y"] - y
         drot = (f["rot"] - rot + 180) % 360 - 180
         wrong = []
@@ -533,10 +533,14 @@ def format_findings(repo: Path, table: dict) -> tuple[list[dict], list[str]]:
     mcu = (hw.get("mcu") or {}).get("form_factor")
     notes = []
     core = fmt.get("cores", {}).get(mcu) if mcu else None
+    version = hw.get("core", "v0")
     if core is None:
         notes.append(f"format: core skipped, no {mcu} core in {pattern}" if mcu else "format: core skipped, no MCU")
+    elif version not in table["core_versions"]:
+        add("core", f"hardware.core {version!r} has no entry in formats.yaml")
     else:
-        for item, msg in _core_findings(geom, core):
+        parts = core["parts"] | table["core_versions"][version]
+        for item, msg in _core_findings(geom, parts, core["tolerance"]):
             add(item, msg)
 
     for name, zone in fmt.get("zones", {}).items():

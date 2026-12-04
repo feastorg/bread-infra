@@ -60,10 +60,11 @@ hardware:
   # enclosure:
   #   supported: true
   #   path: null
+  # core: "v1"                    # schema 2.2 only: v0 | v1, the board's core; v0 when absent
   # exceptions:                   # schema 2.1 only: where the board knowingly differs from its
   #   - item: "core.led"          # format (spec/slice/formats.md); item, reason required
   #     reason: "LED moved beside the light pipe"
-  #     retire_by: "slice-S-v1"   # optional, as is issue
+  #     retire_by: "core v1"      # optional, as is issue
 
 # ── Electrical ────────────────────────────────────────────────────────────────
 electrical:

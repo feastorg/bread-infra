@@ -8,6 +8,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+### Added
+
+- Slice schema 2.2: `hardware.core` in `schemas/slice.schema.v2.json`, `v0` or
+  `v1`, the version of the board's core in `spec/slice/formats.yaml`. The
+  format check in `validate_board.py` reads it. Optional, `v0` when absent, so
+  every 2.0 and 2.1 manifest stays valid; a manifest that uses it says
+  `schema_version: "2.2"`.
+
 ---
 
 ## schema-v2.1 — 2026-12-03

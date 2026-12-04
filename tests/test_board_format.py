@@ -148,10 +148,14 @@ class Geometry(unittest.TestCase):
 TABLE = yaml.safe_load((ROOT_DIR / "spec" / "slice" / "formats.yaml").read_text())
 
 
-def core_parts(pattern: str, mcu: str) -> dict[str, tuple]:
+CORES = [(pattern, mcu) for pattern, fmt in TABLE["formats"].items() for mcu in fmt["cores"]]
+
+
+def core_parts(pattern: str, mcu: str, version: str = "v0") -> dict[str, tuple]:
     """The core of one format and MCU as fixture parts, keyed by role, exactly where the table puts them."""
+    parts = TABLE["formats"][pattern]["cores"][mcu]["parts"] | TABLE["core_versions"][version]
     out = {}
-    for role, p in TABLE["formats"][pattern]["cores"][mcu]["parts"].items():
+    for role, p in parts.items():
         ref = p["ref"] if isinstance(p["ref"], str) else p["ref"][-1]
         out[role] = (f"Package:{p['footprint']}", ref, p["at"][0], p["at"][1], p["at"][2], p["side"])
     return out
@@ -172,16 +176,24 @@ class FormatCheck(unittest.TestCase):
         extra: list | None = None,
         exceptions: list | None = None,
         origin: tuple[float, float] = (100.0, 40.0),
+        built: str = "v0",
+        declared: str | None = None,
     ) -> Path:
-        """A slice repo: slice.yaml and a board with the table's core, changed by role."""
+        """A slice repo: slice.yaml and a board with the table's core, changed by role. built is the core
+        version on the board, declared the one in slice.yaml (None leaves the field out)."""
         w, h = TABLE["formats"][pattern or "slice-S-v0"]["board"]
         cores = TABLE["formats"][pattern or "slice-S-v0"]["cores"]
-        core = core_parts(pattern or "slice-S-v0", mcu if mcu is not None and mcu in cores else next(iter(cores)))
+        core = core_parts(
+            pattern or "slice-S-v0", mcu if mcu is not None and mcu in cores else next(iter(cores)), built
+        )
         core.update(change or {})
-        parts = [("Diode:D_SOD-123F", "D1", 30.0, 70.0, 0.0, "F")]  # a D1 that is not the LED, listed first
+        # a diode with the reference the LED does not use, listed first
+        parts: list[tuple] = [("Diode:D_SOD-123F", "D1" if built == "v0" else "D2", 30.0, 70.0, 0.0, "F")]
         parts += [p for role, p in core.items() if role not in drop]
         parts += extra or []
         hw = {"mounting": {"pattern": pattern}, "mcu": {"form_factor": mcu} if mcu else None}
+        if declared is not None:
+            hw["core"] = declared
         if exceptions is not None:
             hw["exceptions"] = exceptions
         (self.repo / "slice.yaml").write_text(yaml.safe_dump({"schema_version": "2.1", "hardware": hw}))
@@ -196,17 +208,44 @@ class FormatCheck(unittest.TestCase):
         return [f["item"] for f in self.findings(repo)[0] if f["level"] == level]
 
     def test_conforming(self):
-        for pattern, mcu in (
-            ("slice-S-v0", "nano"),
-            ("slice-S-v0", "nucleo32"),
-            ("slice-S-v0", "pico"),
-            ("slice-L-v0", "nucleo32"),
-            ("slice-L-v0", "pico"),
-        ):
+        for pattern, mcu in CORES:
+            for built, declared in (("v0", None), ("v0", "v0"), ("v1", "v1")):
+                with self.subTest(pattern=pattern, mcu=mcu, built=built, declared=declared):
+                    found, notes = self.findings(self.board(pattern, mcu, built=built, declared=declared))
+                    self.assertEqual(found, [])
+                    self.assertEqual(notes, [])
+
+    def test_v1_board_declared_v0(self):
+        for pattern, mcu in CORES:
+            for declared in (None, "v0"):
+                with self.subTest(pattern=pattern, mcu=mcu, declared=declared):
+                    found, _ = self.findings(self.board(pattern, mcu, built="v1", declared=declared))
+                    self.assertEqual([f["item"] for f in found], ["core.led"])
+                    self.assertIn("footprint WS2812B-4020, expected WS2812-5050-4PIN", found[0]["msg"])
+
+    def test_v0_board_declared_v1(self):
+        for pattern, mcu in CORES:
             with self.subTest(pattern=pattern, mcu=mcu):
-                found, notes = self.findings(self.board(pattern, mcu))
-                self.assertEqual(found, [])
-                self.assertEqual(notes, [])
+                self.assertEqual(self.items(self.board(pattern, mcu, declared="v1")), ["core.led", "core.led_c"])
+
+    def test_v1_parts(self):
+        got = {p["ref"]: (p["footprint"], p["at"], p["side"]) for p in TABLE["core_versions"]["v1"].values()}
+        self.assertEqual(
+            got,
+            {"D1": ("WS2812B-4020", [50.5, 1.45, 270], "F"), "C7": ("C_0805", [51.1125, 4.675, 0], "B")},
+        )
+
+    def test_5050_led_is_not_the_v1_led(self):
+        led = core_parts("slice-S-v0", "nano", "v1")["led"]
+        repo = self.board(change={"led": ("KMLib_IC_SMD:WS2812-5050-4PIN", *led[1:])}, built="v1", declared="v1")
+        found, _ = self.findings(repo)
+        self.assertEqual([f["item"] for f in found], ["core.led"])
+        self.assertIn("footprint WS2812-5050-4PIN, expected WS2812B-4020", found[0]["msg"])
+
+    def test_unknown_core_version(self):
+        found, _ = self.findings(self.board(declared="v9"))
+        self.assertEqual([f["item"] for f in found], ["core"])
+        self.assertIn("v9", found[0]["msg"])
 
     def test_origin_shift_still_passes(self):
         self.assertEqual(self.findings(self.board(origin=(-12.34, 250.5)))[0], [])
@@ -232,6 +271,12 @@ class FormatCheck(unittest.TestCase):
         found, _ = self.findings(self.board(change={"buck_u": ("Package:TSOT-23-6", *u[1:])}))
         self.assertEqual([f["item"] for f in found], ["core.buck_u"])
         self.assertIn("TSOT-23-6", found[0]["msg"])
+
+    def test_4020_led_is_not_the_v0_led(self):
+        led = core_parts("slice-S-v0", "nano")["led"]
+        found, _ = self.findings(self.board(change={"led": ("KMLib_IC_SMD:WS2812B-4020", *led[1:])}))
+        self.assertEqual([f["item"] for f in found], ["core.led"])
+        self.assertIn("footprint WS2812B-4020, expected WS2812-5050-4PIN", found[0]["msg"])
 
     def test_wrong_side(self):
         u = core_parts("slice-S-v0", "nano")["buck_u"]
