@@ -16,7 +16,18 @@
 #                 Slice_TEMP_NANO_S2L 83e0926, Slice_TEMP_NUCL_S4L d613b24, Slice_TEMP_PICO_S2L 2e9a303,
 #                 Slice_TEMP_NUCL_L4L 006e3f7, Slice_TEMP_PICO_L4L d735160
 
-version: 0 # v0 is the SI1 boards as built today. A changed core or outline is a new pattern (slice-S-v1).
+version: 0 # v0 is the SI1 boards as built today. A changed outline or zone is a new pattern (slice-S-v1).
+
+# A core is the parts every board of one format and MCU shares. Its version is slice.yaml hardware.core, v0
+# when absent. Parts that sit in the same place on every format and MCU are here, by version; the rest are
+# under each format's cores. footprint: the footprint name contains this, so give enough of the name to tell
+# parts apart. ref: the expected reference, or a list of accepted ones.
+core_versions:
+  v0: # templates
+    led: {ref: [D1, D2], footprint: WS2812-5050-4PIN, at: [50.500, 4.067, 0], side: F}
+  v1: # the five templates' core v1 boards
+    led: {ref: D1, footprint: WS2812B-4020, at: [50.500, 1.450, 270], side: F}
+    led_c: {ref: C7, footprint: C_0805, at: [51.1125, 4.675, 0], side: B} # the LED's 100 nF
 
 formats:
   slice-S-v0:
@@ -53,13 +64,11 @@ formats:
         holds: "^J[0-9]+$" # connectors, by reference, the bus socket excepted; judged on the board, so one may cross the front edge
         enforced: false # v0: reported, never a failure
     cores:
-      # Keyed by slice.yaml hardware.mcu.form_factor. footprint: the footprint name contains this.
-      # ref: the expected reference, or a list of accepted ones.
+      # Keyed by slice.yaml hardware.mcu.form_factor. parts: the same in every core version.
       nano: # Slice_TEMP_NANO_S2L
         tolerance: {pos: 0.05, rot: 0.1}
         parts:
           mcu: {ref: A1, footprint: Arduino_Nano, at: [20.010, 42.360, 0], side: F}
-          led: {ref: [D1, D2], footprint: WS2812, at: [50.500, 4.067, 0], side: F}
           buck_u: {ref: U1, footprint: SOIC_05WU-7_DIO, at: [6.150, 17.045, 0], side: B} # fleet standard
           buck_l: {ref: L1, footprint: L_1210, at: [11.250, 17.045, 0], side: B}
           buck_cin: {ref: C1, footprint: C_1206, at: [6.200, 20.300, 180], side: B}
@@ -72,7 +81,6 @@ formats:
         tolerance: {pos: 0.05, rot: 0.1}
         parts:
           mcu: {ref: U2, footprint: MODULE_NUCLEO-L432KC, at: [27.674, 26.199, 0], side: F}
-          led: {ref: [D1, D2], footprint: WS2812, at: [50.500, 4.067, 0], side: F}
           buck_u: {ref: U1, footprint: SOIC_05WU-7_DIO, at: [6.150, 17.045, 0], side: B}
           buck_l: {ref: L1, footprint: L_1210, at: [11.250, 17.045, 0], side: B}
           buck_cin: {ref: C1, footprint: C_1206, at: [6.200, 20.300, 180], side: B}
@@ -85,7 +93,6 @@ formats:
         tolerance: {pos: 0.05, rot: 0.1}
         parts:
           mcu: {ref: A2, footprint: RaspberryPi_Pico, at: [40.290, 5.863, 180], side: F}
-          led: {ref: [D1, D2], footprint: WS2812, at: [50.500, 4.067, 0], side: F}
           buck_u: {ref: U1, footprint: SOIC_05WU-7_DIO, at: [6.150, 23.800, 0], side: B}
           buck_l: {ref: L1, footprint: L_1210, at: [11.250, 23.800, 0], side: B}
           buck_cin: {ref: C1, footprint: C_1206, at: [6.200, 27.055, 180], side: B}
@@ -131,7 +138,6 @@ formats:
         tolerance: {pos: 0.05, rot: 0.1}
         parts:
           mcu: {ref: U2, footprint: MODULE_NUCLEO-L432KC, at: [27.516, 25.699, 0], side: F}
-          led: {ref: [D1, D2], footprint: WS2812, at: [50.500, 4.067, 0], side: F}
           buck_u: {ref: U1, footprint: SOIC_05WU-7_DIO, at: [6.150, 17.045, 0], side: B}
           buck_l: {ref: L1, footprint: L_1210, at: [11.250, 17.045, 0], side: B}
           buck_cin: {ref: C1, footprint: C_1206, at: [6.200, 20.300, 180], side: B}
@@ -144,7 +150,6 @@ formats:
         tolerance: {pos: 0.05, rot: 0.1}
         parts:
           mcu: {ref: A2, footprint: RaspberryPi_Pico, at: [40.290, 5.863, 180], side: F}
-          led: {ref: [D1, D2], footprint: WS2812, at: [50.500, 4.067, 0], side: F}
           buck_u: {ref: U1, footprint: SOIC_05WU-7_DIO, at: [6.400, 18.645, 0], side: B}
           buck_l: {ref: L1, footprint: L_1210, at: [11.575, 18.645, 0], side: B}
           buck_cin: {ref: C1, footprint: C_1206, at: [6.573, 21.945, 180], side: B}

@@ -29,22 +29,26 @@ number lives here.
 ## Versions
 
 A format's name carries its version. `slice-S-v0` and `slice-L-v0` are the
-SI1 boards as built today, taken from the public templates. A redesigned core
-or a changed outline is a new pattern, such as `slice-S-v1`, and a slice moves
-to it by changing `hardware.mounting.pattern` in its `slice.yaml`. Nothing
-changes under a board that has not moved.
+SI1 boards as built today, taken from the public templates. A changed outline
+or zone is a new pattern, such as `slice-S-v1`, and a slice moves to it by
+changing `hardware.mounting.pattern` in its `slice.yaml`. Nothing changes
+under a board that has not moved.
+
+The core has its own version, `hardware.core` (schema 2.2), `v0` when absent.
+Core `v1` differs from `v0` in the status LED and its 100 nF capacitor.
 
 ## What the check looks at
 
-The check reads `hardware.mounting.pattern` and `hardware.mcu.form_factor`
-from `slice.yaml`, and the one `.kicad_pcb` in `hardware/`.
+The check reads `hardware.mounting.pattern`, `hardware.mcu.form_factor` and
+`hardware.core` from `slice.yaml`, and the one `.kicad_pcb` in `hardware/`.
 
 - **Outline, corner radius, holes and bus row**, against the format, within
   its `tolerance`. The bus row is the centroid of the bus socket's pads.
 - **Core**: each part of the MCU's core, found by reference (a list accepts
-  any of them) and, where two match, the one with the expected footprint. It
-  must be present, have that footprint, and sit at its position, rotation and
-  side within the core's tolerance. A finding gives the offset.
+  any of them) and, where two match, the one with the expected footprint, else
+  the nearest. It must be present, have that footprint, and sit at its
+  position, rotation and side within the core's tolerance. A finding gives
+  the offset.
 - **Zones**: a keep-out zone may hold only what its `allow` lets in (`bus`,
   the bus socket). A zone with `holds` is where those parts go: a matching
   part outside it is a finding. A part's extent is its courtyard, or its
@@ -70,7 +74,7 @@ hardware:
   exceptions:
     - item: core.led
       reason: LED moved beside the light pipe
-      retire_by: slice-S-v1
+      retire_by: core v1
       issue: 12
 ```
 
