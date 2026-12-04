@@ -11,6 +11,15 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Changed
+- E-stop (firmware.md, Slice Interface 1; #20): every Slice pulls pin 6 to
+  ground through 100 kOhm and fits no pull-up, in hardware or firmware; the
+  chain sources the run level through a 1 kOhm resistor. The pull-down moves from
+  the Loaf to the Slice, which an unseated Slice needs. firmware.md gives the
+  order for moving a stack over, and keeps today's pull-to-ground stop until
+  an open chain is shown to stop every Slice.
+- Slice Interface 1: a Slice fits no I²C pull-ups, and the bus level is described
+  for a direct Pi (3.3 V) and a level-shifted one (5 V). Slice_THRM_31856's
+  pull-ups and Slice_SOLR's e-stop pull-down are listed.
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.5.0`, and `templates/ci.yml` validates manifests against
   `schema-v2.2`, so a new board starts on the release.
