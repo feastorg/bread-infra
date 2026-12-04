@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `spec/slice/front-panel.md`: where the Slice case's removable front panel
+  sits on an S or L board, and the rules for connectors behind it, with a
+  dimensioned figure (#43). Connectors stay inside the case with their plugs
+  in; only wires and cables leave, through the slot or a notch.
+- `scripts/build_figures.sh` also builds `spec/*/figures/src/*.tex`.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.4.0`, and `templates/ci.yml` validates manifests against

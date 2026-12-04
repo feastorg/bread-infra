@@ -24,7 +24,8 @@ nothing from other repositories. bread-mechanical will read this file at a
 pinned bread-infra tag, as slices pin bread-infra's workflows, and keep only
 what the case and backplane share in its slot interface. Where the case puts
 a keep-out on the board (the bus window, the bosses, the front opening), the
-number lives here.
+number lives here. [Slice front panel](front-panel.md) explains the front
+opening and its rules.
 
 ## Versions
 

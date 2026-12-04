@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Builds every rfcs/*/figures/src/*.tex into rfcs/*/figures/<name>.svg:
-# pdflatex, then pdftocairo -svg. Needs a TeX Live with tikz and circuitikz,
-# and poppler-utils. Build intermediates go to a temporary directory.
+# Builds every rfcs/*/figures/src/*.tex and spec/*/figures/src/*.tex into the
+# SVG of the same name next to src/, with pdflatex, then pdftocairo -svg.
+# Every figure uses the RFC's rfc-fig.sty. Needs a TeX Live with tikz and
+# circuitikz, and poppler-utils. Build intermediates go to a temporary directory.
 #
 #   scripts/build_figures.sh                       build every figure
 #   scripts/build_figures.sh rfcs/0001-slice-interface-2 stop-circuit   build one figure
+#   scripts/build_figures.sh spec/slice front-panel                     build one figure
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,7 +19,7 @@ build() { # build <figures dir> <name>
         echo "build_figures: no $src/$name.tex (give a name such as stop-circuit, not a path)" >&2
         exit 1
     fi
-    if ! TEXINPUTS="$src:" pdflatex -interaction=nonstopmode -halt-on-error \
+    if ! TEXINPUTS="$src:rfcs/0001-slice-interface-2/figures/src:" pdflatex -interaction=nonstopmode -halt-on-error \
         -output-directory "$tmp" "$src/$name.tex" >"$tmp/$name.stdout"; then
         cat "$tmp/$name.stdout" >&2
         echo "build_figures: $name.tex failed" >&2
@@ -52,10 +54,10 @@ if [ $# -eq 2 ]; then
     build "$1/figures" "$2"
 elif [ $# -eq 0 ]; then
     shopt -s nullglob
-    for f in rfcs/*/figures/src/*.tex; do
+    for f in rfcs/*/figures/src/*.tex spec/*/figures/src/*.tex; do
         build "$(dirname "$(dirname "$f")")" "$(basename "$f" .tex)"
     done
 else
-    echo "usage: scripts/build_figures.sh [rfcs/<rfc> <figure>]" >&2
+    echo "usage: scripts/build_figures.sh [rfcs/<rfc>|spec/<area> <figure>]" >&2
     exit 1
 fi
