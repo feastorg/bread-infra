@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+---
+
+## schema-v2.2 — 2026-12-04
+
 ### Added
 
 - Slice schema 2.2: `hardware.core` in `schemas/slice.schema.v2.json`, `v0` or

@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.5.0 — 2026-12-04
+
 ### Added
 - Core v1 in `spec/slice/formats.yaml`: the status LED is a WS2812B-4020 (D1)
   at the bottom edge, and its 100 nF capacitor C7 has a set place on the back.
