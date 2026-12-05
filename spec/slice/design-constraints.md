@@ -62,6 +62,16 @@ Choose parts that are common and will stay available, so a board can still be bu
 
 Weigh this by what the part does in the design. A resistor is easy to replace. A part that sets what the board does, its footprint or its firmware deserves more care.
 
+Sort each part into a tier by how hard it would be to replace:
+
+| Tier | Meaning | Examples | Rule |
+| ---- | ------- | -------- | ---- |
+| 1. Jellybean | Several makers sell the same part in the same footprint | 2N7002, 1N4148, 0805 resistors and capacitors | Use by default |
+| 2. Common | One maker, but active and widely stocked, with a close substitute | IFX007T half-bridge (BTN8982TA fits the same footprint) | Check its status and stock, and name the substitute in the README |
+| 3. Specialty | One maker, and nothing fits in its place | MAX31855K thermocouple converter | Use it only when no lower tier does the job, and say why in the README |
+
+The more a board depends on a part, the harder to try for a lower tier.
+
 Sometimes a specialty part is unavoidable. Use it, and say in the board's README why, and what could replace it.
 
 ## Component Footprint Sizes
