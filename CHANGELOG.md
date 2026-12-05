@@ -11,6 +11,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Added
+- `spec/slice/design-constraints.md`, Choosing Parts: three tiers (jellybean,
+  common, specialty) by how hard a part is to replace, with a rule for each.
 - `spec/slice/design-constraints.md`, Choosing Parts: prefer parts that are common
   and will stay available, weighed by what the part does in the design.
 
