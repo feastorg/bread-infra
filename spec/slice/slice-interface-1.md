@@ -91,8 +91,17 @@ switch (Slice_IOAC, Slice_PRTO_THTA_S2L).
   names them `E_STOP_5V`, `INT_5V`, `SYNC_5V`. Ctrl_ESPT joins its ESP32 to
   them through BSS138 level shifters (Q1–Q3) with 10 kΩ pull-ups to +5V (R4,
   R5, R6).
-- **Not defined:** the I²C level. What pulls SDA and SCL up depends on the
-  stack:
+- **A Slice fits no pull-ups on SDA and SCL.** The controller's side of the bus
+  provides them. A pull-up to +5V on a Slice would lift a 3.3 V controller's pins.
+- The bus level follows the controller:
+  - **A Raspberry Pi wired straight to the Loaf: 3.3 V.** A 5 V Nano is only sure
+    to read HIGH from 3.5 V (0.7 × VCC, ATmega328P datasheet, 2-wire serial
+    interface), so this stack has no margin.
+  - **A level shifter between the Pi and the Loaf: 5 V.** Nanos are in spec. Do
+    not fit a Slice with 3.3 V parts on the bus (listed below).
+  - Slice Interface 2 settles it: 3.3 V, with a translating buffer on every Slice
+    ([RFC 0001](../../rfcs/0001-slice-interface-2/03-bus.md)).
+- What pulls SDA and SCL up today:
   - Ctrl_ESPT pulls them to +3.3V through 2.2 kΩ (R8, R9, behind solder
     jumpers JP3 and JP4, bridged by default) and adds an LTC4311 rise-time
     accelerator (U2). Its ESP32 drives pins 3–4 with no level translation.
@@ -100,14 +109,19 @@ switch (Slice_IOAC, Slice_PRTO_THTA_S2L).
     lines, which carry 4.7 kΩ to +3V3.
   - Slice_AOEM has four 4.7 kΩ pull-ups to +5V on each line, reaching the
     bus only when its open jumpers JP1 and JP2 are bridged to the bus side.
+  - Slice_THRM_31856 fits 4.7 kΩ to +5V on both lines (R33, R34).
+  - The Atlas carriers on Slice_ACAR_S2L and Slice_ACAR_L2L bring 4.7 kΩ to
+    +3.3V, when SW1 is at `3V3 I2C`.
   - No other board carries I²C pull-ups: not Loaf_x004, not the Slice
     templates, not Slice_DCMT or Slice_RLHT.
-- Seven Slices put 3.3 V parts on the bus lines with no level translation:
+- Nine Slices put 3.3 V parts on the bus lines with no level translation:
   - an RP2040 through bus link jumpers on Slice_TEMP_PICO_S2L,
     Slice_TEMP_PICO_L4L and Slice_STPC;
   - an STM32L432 Nucleo through jumpers on Slice_TEMP_NUCL_S4L and
     Slice_TEMP_NUCL_L4L, and directly on Slice_FPSG;
-  - Slice_IAQM's sensors, as above.
+  - Slice_IAQM's sensors, as above;
+  - the Atlas carriers on Slice_ACAR_S2L and Slice_ACAR_L2L, when SW1 is at
+    `3V3 I2C`.
 - Eleven Slices have a 4-pin JST-SH connector carrying I²C:
   - with the bus SDA and SCL, +5V and ground: Slice_HEAT, Slice_IAQM,
     Slice_LVAI, Slice_RLAY, Slice_SERV, Slice_SOLR, Slice_THRM_31855 and
@@ -138,10 +152,10 @@ and boot rules in [E-stop Input](firmware.md#e-stop-input).
 - Ctrl_ESPT pulls it up to +5V through 10 kΩ (R4).
 - The Slice_DCMT and Slice_RLHT firmware enables the Nano's internal
   pull-up.
-- Three Slices also load the line to ground through a series resistor and
-  a pull-down: Slice_HEAT (1 kΩ and 1 MΩ, into a buffer), Slice_IOCT
-  (1 kΩ and 100 kΩ, into a FET gate) and Slice_STPC (10 kΩ and 47 kΩ, into
-  the motor supply's shutdown).
+- Four Slices also load the line to ground through a series resistor and
+  a pull-down: Slice_HEAT (1 kΩ and 1 MΩ, into a buffer), Slice_IOCT and
+  Slice_SOLR (1 kΩ and 100 kΩ, into a FET gate) and Slice_STPC (10 kΩ and
+  47 kΩ, into the motor supply's shutdown).
 
 ## Addressing
 
