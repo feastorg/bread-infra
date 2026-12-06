@@ -4,6 +4,7 @@ BREADS definitions, specifications, schemas, templates, and reusable CI
 infrastructure for BREADS-compatible hardware repos.
 
 - **`spec/`** — Human-readable specifications and BREADS terminology
+- **`rfcs/`** — Proposed changes to the standards, reviewed before they land in `spec/`
 - **`schemas/`** — JSON Schemas for manifest validation (machine-readable)
 - **`templates/`** — Copy-paste manifest templates for new repos
 - **`.github/workflows/`** — Reusable CI workflows (KiBot, docs deployment, manifest validation)
@@ -11,6 +12,10 @@ infrastructure for BREADS-compatible hardware repos.
 
 Start with [`spec/terminology.md`](spec/terminology.md) for the active
 definitions of BREAD, BREADS, Slices, Loaves, and Grains.
+
+[`spec/slice/slice-interface-1.md`](spec/slice/slice-interface-1.md) is the
+10-pin bus every Slice and Loaf uses today: the pin map, signals, and where
+the bus and mounting holes sit on a board.
 
 For Slice firmware, [`spec/slice/firmware.md`](spec/slice/firmware.md) defines
 what every Slice's firmware does the same way, and
@@ -21,7 +26,7 @@ BREAD started as an open-source hardware project on OSF. See
 [`CITATION.md`](CITATION.md) for how to cite it, the papers and thesis behind
 it, and which OSF page each Slice came from.
 
-See [Slice_TEMP_NANO_S2L-r2](https://github.com/feastorg/Slice_TEMP_NANO_S2L-r2) for an example of the required auxiliary and template files.
+See [Slice_TEMP_NANO_S2L](https://github.com/feastorg/Slice_TEMP_NANO_S2L) for an example of the required auxiliary and template files.
 
 Results of testing a Slice on real hardware go in that Slice's `docs/bench/`:
 see [`spec/slice/bench-records.md`](spec/slice/bench-records.md) and
@@ -38,7 +43,9 @@ to `.github/workflows/docs-pipeline.yml`. It wires up board validation, KiBot ER
 and the docs site, and it runs on **pull requests** as well as pushes — hardware checks
 that only run after merge cannot stop anything from breaking.
 
-Board repos also need [`templates/hardware.Makefile`](templates/hardware.Makefile) at
+Board repos also need [`templates/ci.yml`](templates/ci.yml) at
+`.github/workflows/ci.yml`, which validates the manifest,
+[`templates/hardware.Makefile`](templates/hardware.Makefile) at
 `hardware/Makefile`, and [`templates/gitignore`](templates/gitignore) at `.gitignore`.
 
 ### Migrating a board to KiCad 10
@@ -71,6 +78,7 @@ actually aligned with BREADS, not merely that it opens in KiCad:
 | Every library reference resolves | KiCad embeds footprint geometry in the `.kicad_pcb`, so a board renders and fabricates long after its library reference has rotted. |
 | `hardware/Makefile` targets not swapped | KiBot's `-s` **skips** the named preflight, so `drc: kibot -s drc` skips DRC. |
 | `.gitignore` ignores `.history/` | KiCad 10's Local History `git_repository_init()`s `<project>/.history`. It is a **nested git repo**; the `.gitignore` KiCad writes *inside* it governs KiCad's history repo, not yours. Committing it adds a broken gitlink. |
+| The board meets its format | A board drifts from its template one moved part at a time. Checked against [`spec/slice/formats.yaml`](spec/slice/formats.md); report only unless `--format enforce`. |
 
 Run it locally:
 
@@ -79,3 +87,39 @@ python3 scripts/validate_board.py <repo> --master-lib <KiCad-Master-Lib>
 ```
 
 A green **Validate Board** is the definition of "this board is done".
+
+## Development
+
+The scripts' dependencies are declared in `pyproject.toml` and locked in
+`uv.lock`. With [uv](https://docs.astral.sh/uv/) and
+[just](https://just.systems/):
+
+```sh
+just setup   # install the locked dependencies into .venv
+just check   # format check, lint, type check
+just test    # unit tests in tests/
+```
+
+`.github/workflows/ci.yml` runs the same three on every pull request here.
+
+## Releasing
+
+Boards call the reusable workflows at a tag, `@vX.Y.Z`. Those workflows check
+bread-infra out a second time for the scripts they run, at `inputs.infra_ref`.
+On main its default is `main`; a release tag's commit sets it to the tag, so a
+board pinned at a tag runs that tag's scripts:
+
+```sh
+git switch --detach origin/main
+python3 scripts/set_infra_ref.py vX.Y.Z
+git commit -am "chore(release): vX.Y.Z"
+git tag -a vX.Y.Z -m "vX.Y.Z"
+git push origin vX.Y.Z
+```
+
+The release commit is reachable only from its tag, so main keeps `main`. CI on
+the tag push runs `set_infra_ref.py --check vX.Y.Z` and fails if the defaults
+do not name the tag. Add the release's CHANGELOG section on main first.
+
+Once the tag is pushed, point `templates/docs-pipeline.yml` and
+`templates/ci.yml` at it on main, so a new board starts on the release.

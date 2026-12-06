@@ -6,6 +6,58 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ---
 
+## [Unreleased]
+
+---
+
+## schema-v2.2 — 2026-12-04
+
+### Added
+
+- Slice schema 2.2: `hardware.core` in `schemas/slice.schema.v2.json`, `v0` or
+  `v1`, the version of the board's core in `spec/slice/formats.yaml`. The
+  format check in `validate_board.py` reads it. Optional, `v0` when absent, so
+  every 2.0 and 2.1 manifest stays valid; a manifest that uses it says
+  `schema_version: "2.2"`.
+
+---
+
+## schema-v2.1 — 2026-12-03
+
+### Added
+
+- Slice schema 2.1: `hardware.exceptions` in `schemas/slice.schema.v2.json`,
+  a list of `{item, reason, retire_by, issue}` (`item` and `reason`
+  required) naming where a board knowingly differs from its format in
+  `spec/slice/formats.yaml`. The format check in `validate_board.py` reports
+  a matching finding as excepted. Optional, so every 2.0 manifest stays
+  valid; a manifest that uses it says `schema_version: "2.1"`.
+
+---
+
+## schema-v2.0 — 2026-11-27
+
+### Added
+
+- Slice and loaf schema 2.0: `schemas/slice.schema.v2.json` and
+  `schemas/loaf.schema.v2.json`. 2.0 keeps the 1.0 fields a tool reads or a
+  reader needs, under the same paths, and removes the rest. It adds
+  `hardware.interface` (`SI1`), gives `status` the lifecycle values
+  `concept · development · built · released · retired`, and limits
+  `mounting.pattern` to `slice-S-v0`, `slice-L-v0` or null. Loaf 2.0 has no
+  `hw_gen_supported`. 1.0 is unchanged; the validator picks 2.0 when
+  `schema_version` is `2.x`.
+
+### Changed
+
+- `hw_gen_current` and `hw_gen_supported` in the slice and loaf schemas are
+  defined as the fleet-wide generation (G1, G2, G3…), not a per-board design
+  counter. A design in `hardware/` carries the generation it is heading for.
+  The types are unchanged; the values in existing manifests are updated
+  separately (#24). Definitions in `spec/terminology.md`.
+
+---
+
 ## grain-v1.0 — 2026-06-12
 
 Initial GRAIN manifest schema.

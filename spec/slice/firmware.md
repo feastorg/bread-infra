@@ -28,10 +28,6 @@ on its own, and is cleared at the console or by the controller
 
 The LED is written only from the main loop, and only when its colour changes.
 
-**Not yet met:** `bread-slice-core` 0.1 has no amber state, so a trip or a
-fault shows green today
-([feastorg/bread-slice-core#3](https://github.com/feastorg/bread-slice-core/issues/3)).
-
 ## E-stop Input
 
 - **Sampling.** Sampled once per main-loop pass, not by interrupt. A single
@@ -50,29 +46,54 @@ wired so that "open state" means e-stop: a broken wire, an unplugged
 connector or an unseated Slice must stop, not run. The e-stop line is bus
 pin 6. To meet the rule:
 
-- The chain sources the run level. +5V feeds the line through the chain's
-  normally closed contacts in series; a pull-down on the Loaf holds the line
-  LOW when any contact opens or the chain is unplugged.
-- A Slice asserts e-stop on LOW, as today, and reads the line with no
-  internal pull-up. With several Slices on the bus, their pull-ups in
-  parallel (20 to 50 kOhm each on the ATmega328P and ATmega4809) would hold an
-  open line HIGH against the pull-down.
+- The chain sources the run level. +5V feeds the line through a 1 kOhm resistor
+  and the chain's normally closed contacts in series. That holds the line at
+  4.3 V against sixteen Slices' pull-downs, and anything that pulls the line LOW
+  sinks only 5 mA. Never leave the resistor out: a stop that pulls LOW would then
+  short the supply.
+- Every Slice pulls the line to ground through 100 kOhm, so it reads LOW when
+  any contact opens or the chain is unplugged. A pull-down on the Loaf cannot do
+  this for a Slice that is unseated, or whose own connection is broken.
+- A Slice asserts e-stop on LOW, as today, and fits no pull-up on the line, in
+  hardware or firmware. Pull-ups in parallel (20 to 50 kOhm each inside an
+  ATmega328P or ATmega4809) would hold an open line HIGH against the pull-downs.
 - Anything else that stops the system, such as a controller, pulls the line
-  LOW, as the contracts' `controller-compatibility.md` describes.
+  LOW, as the contracts' `controller-compatibility.md` describes. It does so
+  through an open-drain transistor, as Ctrl_ESPT's BSS138 does, and never drives
+  the line HIGH: a pin driven HIGH would hold an open chain at run. The line is
+  at 5 V, so a 3.3 V pin, such as a Raspberry Pi's, never connects to it directly.
 
-**Not yet met.** From the schematics (netlists exported from each repo's
-`hardware/` on 2026-10-25), today's boards read an open line as released:
+**Not yet met.** What each board has on the line, from the schematics and boards
+in each repo's `hardware/` (Loafs and Ctrl_ESPT 2026-10-25, Slices 2026-12-04):
 
 | Board | E-stop line |
 | --- | --- |
 | Loaf_x004 | `E_STOP_5V` passes bus pin 6 between the chain connectors (J2, J7) and the four Slice sockets, with no pull resistor |
-| Loaf_ESPT | `E_STOP_5V` has a 10 kOhm pull-up to +5V (R4), and a BSS138 level shifter (Q1) lets the ThingPlus pull it LOW |
+| Ctrl_ESPT | `E_STOP_5V` has a 10 kOhm pull-up to +5V (R4), and a BSS138 level shifter (Q1) lets the ThingPlus pull it LOW |
 | Slice_DCMT, Slice_RLHT | bus pin 6 goes straight to the Nano's D2; the firmware enables the internal pull-up |
+| Slice_IOCT, Slice_SOLR | 1 kOhm and 100 kOhm to ground: the pull-down is there |
+| Slice_STPC | 10 kOhm and 47 kOhm to ground, and a 3.3 V Pico pin on the line through 1 kOhm |
+| Slice_TEMP_PICO_S2L, Slice_TEMP_PICO_L4L | no pull-down, and a 3.3 V Pico pin on the line through 1 kOhm |
+| Slice_HEAT | 1 kOhm and 1 MOhm to ground, too weak; JP1 (open by default) adds a 10 kOhm pull-up to +5V |
+| Every other Slice | no pull-down |
 
-So the line idles HIGH and stops only when driven LOW; an open chain reads as
-released on every Slice
-([#20](https://github.com/feastorg/bread-infra/issues/20); the Slice side is
-[feastorg/bread-slice-core#3](https://github.com/feastorg/bread-slice-core/issues/3)).
+So in a stack with a Slice_DCMT or Slice_RLHT, the line idles HIGH and stops only
+when driven LOW, and an open chain reads as released
+([#20](https://github.com/feastorg/bread-infra/issues/20)).
+`bread-slice-core` 0.2.0 reads the line without the pull-up
+(`EStop::Input::NoPullUp`,
+[feastorg/bread-slice-core#3](https://github.com/feastorg/bread-slice-core/issues/3));
+Slice_DCMT and Slice_RLHT still use the default, which enables it.
+
+**By generation.** The rule is for G3: every G3 Slice carries the pull-down, and
+its firmware reads the line without a pull-up (`EStop::Input::NoPullUp`). No G3
+board has been ordered, so each is designed to the rule before it is.
+
+G2 boards in service (Slice_DCMT, Slice_RLHT) have no pull-down. They keep the
+firmware pull-up, which stops an open line floating, and they stop when the line
+is pulled LOW, as their bench records test. A stack that mixes G2 and G3 Slices
+has no open-line stop: the G2 pull-up holds an open chain at run. Such a stack
+stops by pulling the line LOW, or by cutting the Loaf's power.
 
 ## Boot
 
@@ -89,7 +110,7 @@ Slice_RLHT meets this: each relay output drives an optocoupler LED (TCMT1100)
 through 180 Ohm, and an undriven pin lights nothing. Slice_DCMT does not yet:
 the PWM, DIRECTION and BRAKE inputs of both LMD18200 drivers connect only to
 Nano pins, with no resistor, so they float until the firmware drives them
-([feastorg/Slice_DCMT#83](https://github.com/feastorg/Slice_DCMT/issues/83)).
+([feastorg/Slice_DCMT#66](https://github.com/feastorg/Slice_DCMT/issues/66)).
 
 ## Command Watchdog
 

@@ -10,7 +10,169 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Fixed
+- `validate_board.py` checks that a reference into a stock KiCad library names
+  a symbol or footprint that exists, using the installed stock libraries
+  (`/usr/share/kicad`, the Flatpak runtimes, or `KICAD10_SYMBOL_DIR` /
+  `KICAD10_FOOTPRINT_DIR`). It used to pass any stock reference by library name
+  alone, so `Connector:Conn_01x10_Female`, which KiCad 10 no longer has, passed.
+  When no stock libraries are found it says so and skips the check, as before.
+
 ### Added
+- `spec/slice/front-panel.md`: where the Slice case's removable front panel
+  sits on an S or L board, and the rules for connectors behind it, with a
+  dimensioned figure (#43). Connectors stay inside the case with their plugs
+  in; only wires and cables leave, through the slot or a notch.
+- `scripts/build_figures.sh` also builds `spec/*/figures/src/*.tex`.
+
+### Changed
+- E-stop (firmware.md, Slice Interface 1; #20): every Slice pulls pin 6 to
+  ground through 100 kOhm and fits no pull-up, in hardware or firmware; the
+  chain sources the run level through a 1 kOhm resistor. The pull-down moves from
+  the Loaf to the Slice, which an unseated Slice needs. The rule is for G3;
+  G2 boards in service keep their firmware pull-up and stop when the line is
+  pulled LOW.
+- Slice Interface 1: a Slice fits no I²C pull-ups, and the bus level is described
+  for a direct Pi (3.3 V) and a level-shifted one (5 V). Slice_THRM_31856's
+  pull-ups and Slice_SOLR's e-stop pull-down are listed.
+- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
+  workflows at `@v1.5.1`, so a new board starts on the release.
+
+---
+
+## v1.5.1 — 2026-12-06
+
+### Added
+- `spec/slice/design-constraints.md`, Choosing Parts: three tiers (jellybean,
+  common, specialty) by how hard a part is to replace, with a rule for each.
+- `spec/slice/design-constraints.md`, Choosing Parts: prefer parts that are common
+  and will stay available, weighed by what the part does in the design.
+
+### Changed
+- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
+  workflows at `@v1.5.0`, and `templates/ci.yml` validates manifests against
+  `schema-v2.2`, so a new board starts on the release.
+
+### Fixed
+- The format check judges a courtyard by its own shape, not its bounding box,
+  and reads courtyards on both sides. A rotated part's box reached into zones
+  and hole keep-outs its courtyard did not: on Slice_ACAR_S2L, the Atlas
+  carrier's two findings (`zones.corner_towers`, `holes.keepout`) were false.
+  A part with a courtyard on both sides now occupies both. Across every public
+  Slice, those two findings are the only change.
+
+---
+
+## v1.5.0 — 2026-12-04
+
+### Added
+- Core v1 in `spec/slice/formats.yaml`: the status LED is a WS2812B-4020 (D1)
+  at the bottom edge, and its 100 nF capacitor C7 has a set place on the back.
+  A slice declares its core version in `hardware.core` (slice schema 2.2), `v0`
+  when absent, and `validate_board.py` checks the board against that version.
+
+### Fixed
+- The format check tells the status LEDs apart: `formats.yaml` named the v0
+  LED's footprint `WS2812`, which also matched a `WS2812B-4020`. Where no part
+  has the expected footprint, the finding names the nearest one.
+
+### Changed
+- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
+  workflows at `@v1.4.0`, and `templates/ci.yml` validates manifests against
+  `schema-v2.1`, so a new board starts on the release.
+
+---
+
+## v1.4.0 — 2026-12-03
+
+### Added
+- `spec/slice/formats.yaml`: the slice-S-v0 and slice-L-v0 board formats as
+  data, in the board frame: outline, corner radius, bus row, holes and their
+  keep-out, the zones the case imposes (bus-edge strip, no overhang at the
+  bus edge, bus window, boss keep-outs, front opening, corner towers), and
+  the core placement for the nano, nucleo32 and pico templates. Explained in
+  `spec/slice/formats.md`, linked from Slice Interface 1.
+- `validate_board.py` checks a board against the format its slice.yaml
+  declares. Report only by default, so slice CI stays green;
+  `--format enforce` fails on a finding. `hardware.exceptions` in slice.yaml
+  (schema 2.1) excepts a named finding.
+- `templates/ci.yml`: a board's manifest validation against `schema-v2.0`,
+  run when the manifest or the workflow changes. Of the 40 public Slices,
+  only Slice_DCMT and Slice_RLHT checked their manifest in CI.
+
+### Fixed
+- `templates/docs-pipeline.yml` calls the reusable workflows at `@v1.3.0`. At
+  `@v1.2.0` a new board ran main's scripts, the problem v1.3.0 fixed (#38).
+  README "Releasing" now ends by pointing the templates at the new tag.
+- `migrate_manifest_v2.py` matches a board to slice-S-v0 or slice-L-v0 within
+  0.02 mm, Slice Interface 1's tolerance, not 0.5 mm. At 0.5 mm, Slice_AOEM,
+  Slice_TEMP_NUCL_L4L and Slice_THMX (100.116 x 144.894 mm) were given
+  slice-L-v0 and a nominal size. Its docstring says which dropped 1.0 field
+  it reports, and to set a designed 1.0 `concept` to `development`.
+
+### Changed
+- Loaf_ESPT is renamed Ctrl_ESPT and archived as the G2 controller, and
+  LOAF_X08 is imported from OSF as Loaf_x008, the archived G1 backplane.
+  CITATION.md, Slice Interface 1, RFC 0001, firmware.md, the Loaf manifest
+  spec (now with Loaf_x008 as a `hybrid` example) and the fleet worklist use
+  the new names. OSF labels such as LOAF_X08 and LOAF_ESPC stay.
+- Spec text corrected against the boards and repos:
+  - firmware.md no longer lists the amber LED state as not yet met:
+    bread-slice-core 0.2.0 added it (bread-slice-core#3), and Slice_DCMT and
+    Slice_RLHT use it. Its DCMT driver-input gap cites the open Slice_DCMT#66,
+    not the duplicate #83, and its e-stop note says bread-slice-core 0.2.0
+    can read the line without the pull-up.
+  - Slice Interface 1 counts the bus socket as J1 on 27 Slices and J2 on 11,
+    lists the 11 JST-SH boards with the supply each carries (+5V on eight,
+    +3V3 on the ACAR pair and Slice_THRM_31856), and gives a Raspberry Pi,
+    not the archived Ctrl_ESPT, as today's controller.
+  - RFC 0001's SYS-3 gives Loaf_x008 as its example of a loaf with its own
+    controller; Ctrl_ESPT has no slots.
+  - terminology.md records the release tags Loaf_x008 g1-r1 and Ctrl_ESPT
+    g2-r1, and CITATION.md the import tie for x4yqj.
+
+---
+
+## v1.3.0 — 2026-11-27
+
+### Added
+- `scripts/migrate_manifest_v2.py` converts a 1.0 `slice.yaml` or `loaf.yaml`
+  to schema 2.0, taking the board format from the board outline. Tested in
+  `tests/test_migrate_manifest_v2.py`.
+- Manifest schema 2.0 for Slices and Loaves (`schemas/*.schema.v2.json`),
+  described in `slice-manifest-spec.md` and `loaf-manifest-spec.md`. The
+  validator picks it by `schema_version`; 1.0 manifests validate as before.
+  `tests/test_validate_manifest.py` covers both.
+- `pyproject.toml` and `uv.lock` declare and lock the scripts' dependencies
+  (PyYAML, jsonschema; ruff and pyright for development). A `justfile` runs
+  `setup`, `check` and `test`, and `.github/workflows/ci.yml` runs them on
+  this repository's pull requests; nothing ran `tests/` before. The scripts
+  are formatted with ruff, except `validate_board.py` and its test, which
+  #26 rewrites.
+- `spec/terminology.md` — "Generations, Revisions And Interfaces": a
+  generation is a release of BREADS-compatible hardware (G1 = BREAD v1,
+  2021–2023; G2 = BREAD v2, 2024; G3 = the next release, which most
+  `hardware/` designs are heading for), a revision counts respins within one
+  from r1 ("G3 r1"), a release is a tag such as `g3-r1`, and the interface is
+  named separately. The `hw_gen` fields in the schemas and manifest specs,
+  `naming.md` (repo names no longer carry a revision), the bench-record guide
+  and the manifest templates (`hw_gen_current: 3`) follow it.
+- `spec/slice/slice-interface-1.md` — Slice Interface 1, the 10-pin bus
+  every Slice and Loaf uses today: the slot pin map and who drives each
+  signal, power, logic levels and pull-ups as built, e-stop, addressing,
+  and the chain connector. Slice board formats (bus row, mounting holes,
+  outline) are recorded per generation, with the boards that differ. An
+  origins section traces the slot back to 2021.
+- `CITATION.md` lists Oberloier's 2021 dissertation, whose Chapter 3 is an
+  early version of the HardwareX paper.
+- `rfcs/` and RFC 0001, a Draft of Slice Interface 2, the Slice and backplane
+  standard that G4 boards are built to, written against Slice Interface 1:
+  the 2×12 slot and chain connectors, the bus interface block, automatic
+  addressing from SLOT_ID, the relay stop circuit, power and ground, the
+  mechanical datums, the migration list, and the bench tests that gate its
+  acceptance. Nothing in `spec/` changes until it is accepted.
+- `scripts/build_figures.sh` — builds the TikZ and CircuiTikZ figure sources
+  under `rfcs/*/figures/src/` into the committed SVGs.
 - `spec/firmware-layering.md` — the layers of Slice firmware (Slice, the
   shared `bread-slice-core` library, contracts, CRUMBS, device libraries, this
   standard), what each may depend on, what may enter the core library, and how
@@ -30,6 +192,51 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 - `CITATION.md` — how to cite BREAD (Oberloier et al., HardwareX 2023), the
   related papers and thesis, the master OSF project, and which OSF page each
   Slice and Loaf came from.
+
+### Changed
+- `loaf-manifest-spec.md`: a Loaf has no supported-generation list. What it
+  works with is its `hardware.interface`, and `hw_gen_current` says which
+  release it belongs to; Loaf 2.0 drops `hw_gen_supported` for good.
+- Slice_PHDO is renamed Slice_ACAR_S2L, and Slice_ACAR_L2L is its two-channel
+  L sibling. CITATION.md's repository link, Slice Interface 1's JST-SH list,
+  RFC 0001's SNS-3 list and future-ideas.md use the new name. Historical
+  labels such as G1's `SLC_PHDO` stay.
+- Every reusable workflow that runs bread-infra's scripts takes them from
+  `inputs.infra_ref`: `deploy-pages.yml` and `publish-kibot.yml` gain the
+  input in place of a fixed `ref: main`. The default stays `main` on main.
+  A release tag's commit sets it to the tag with `scripts/set_infra_ref.py`,
+  so a board pinned at a tag runs that tag's scripts (README, "Releasing").
+  CI checks the defaults: `main` on branches, the tag name on a tag push.
+  Tags cut before this change (v1.0.0 to v1.2.0) still default to `main`;
+  boards move off main's scripts when they pin the first tag cut this way.
+  (#38)
+- `templates/docs-pipeline.yml` calls the reusable workflows at `@v1.2.0`,
+  the latest tag, in place of `@v1.1.0`. The CHANGELOG gains the v1.2.0
+  section; its entries had stayed under Unreleased. (#39)
+- `validate-manifest.yml` runs the validator on the locked dependencies
+  (`uv run --locked`) when the bread-infra ref it checks out has `uv.lock`.
+  Refs without one, including `schema-v1.0`, keep the unpinned
+  `pip install`. `ci.yml` runs the workflow against each commit here.
+- The template repos dropped their `-r1`/`-r2` suffixes: `Slice_TEMP_NANO_S2L`,
+  `_NUCL_S4L`, `_NUCL_L4L`, `_PICO_S2L`, `_PICO_L4L`. The earlier Nano
+  S2L template is merged into `Slice_TEMP_NANO_S2L` and is no longer
+  public. README, CITATION.md, `concept.md`, `getting-started.md`
+  (which now lists the two Pico templates) and `slice-interface-1.md` use
+  the new names.
+
+### Fixed
+- `scripts/validate_board.py` failed boards that use KiCad's own logic and
+  processor symbol libraries, such as `74xGxx` (Slice_HEAT's level shifters):
+  its list of stock libraries missed `4xxx*`, `74x*`, `Auxiliary_Items`,
+  `Buffer`, `CPLD_*`, `CPU*`, `DSP_*`, `FPGA_*`, `Fiber_Optic`, `GPU`, `LED`
+  and `Security`. The list now covers every library in KiCad 10's stock symbol
+  set; `tests/test_validate_board.py` checks it.
+
+---
+
+## v1.2.0 — 2026-07-13
+
+### Added
 - **Loaf tier.** `schemas/loaf.schema.json`, `templates/loaf.yaml.template`, and
   `spec/loaf/loaf-manifest-spec.md`. The Loaf tier was specified conceptually but
   had no schema, no manifest template, and no manifests -- Grain, with zero repos,
@@ -52,21 +259,6 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   builds a board with no internal copper. Three boards are currently in this
   state: `Slice_AOEM`, `Slice_STPC`, and `Slice_TEMP_PICO_L4L-r1` (a *released*
   template, so every 4-layer PICO Slice cloned from it inherits the fault).
-
-### Fixed
-- `scripts/validate_board.py` failed boards that use KiCad's own logic and
-  processor symbol libraries, such as `74xGxx` (Slice_HEAT's level shifters):
-  its list of stock libraries missed `4xxx*`, `74x*`, `Auxiliary_Items`,
-  `Buffer`, `CPLD_*`, `CPU*`, `DSP_*`, `FPGA_*`, `Fiber_Optic`, `GPU`, `LED`
-  and `Security`. The list now covers every library in KiCad 10's stock symbol
-  set; `tests/test_validate_board.py` checks it.
-- `validate_board.py` checks that a reference into a stock KiCad library names
-  a symbol or footprint that exists, using the installed stock libraries
-  (`/usr/share/kicad`, the Flatpak runtimes, or `KICAD10_SYMBOL_DIR` /
-  `KICAD10_FOOTPRINT_DIR`). It used to pass any stock reference by library name
-  alone, so `Connector:Conn_01x10_Female`, which KiCad 10 no longer has, passed
-  on 26 boards. When no stock libraries are found it says so and skips the
-  check, as before. Tests in `tests/test_validate_board.py`.
 
 ---
 
