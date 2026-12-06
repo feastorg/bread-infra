@@ -36,9 +36,8 @@ H. Heights are above the top copper. The distances are the same on S and L.
 Each Slice's panel is printed for it, so notches cost nothing extra:
 
 - A part that crosses W + 0.3 gets a notch automatically, from the board file.
-- A cable from a plug inside the case is declared, in
-  [bread-mechanical](https://github.com/feastorg/bread-mechanical)
-  `slice-case/design/synth/modifiers/<slice>.yaml`:
+- A cable from a plug inside the case is declared in the Slice's own
+  `slice.yaml` (schema 2.3, [manifest spec](slice-manifest-spec.md)):
 
   ```yaml
   hardware:
