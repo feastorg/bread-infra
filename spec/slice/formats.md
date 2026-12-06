@@ -24,33 +24,40 @@ nothing from other repositories. bread-mechanical will read this file at a
 pinned bread-infra tag, as slices pin bread-infra's workflows, and keep only
 what the case and backplane share in its slot interface. Where the case puts
 a keep-out on the board (the bus window, the bosses, the front opening), the
-number lives here.
+number lives here. [Slice front panel](front-panel.md) explains the front
+opening and its rules.
 
 ## Versions
 
 A format's name carries its version. `slice-S-v0` and `slice-L-v0` are the
-SI1 boards as built today, taken from the public templates. A redesigned core
-or a changed outline is a new pattern, such as `slice-S-v1`, and a slice moves
-to it by changing `hardware.mounting.pattern` in its `slice.yaml`. Nothing
-changes under a board that has not moved.
+SI1 boards as built today, taken from the public templates. A changed outline
+or zone is a new pattern, such as `slice-S-v1`, and a slice moves to it by
+changing `hardware.mounting.pattern` in its `slice.yaml`. Nothing changes
+under a board that has not moved.
+
+The core has its own version, `hardware.core` (schema 2.2), `v0` when absent.
+Core `v1` differs from `v0` in the status LED and its 100 nF capacitor.
 
 ## What the check looks at
 
-The check reads `hardware.mounting.pattern` and `hardware.mcu.form_factor`
-from `slice.yaml`, and the one `.kicad_pcb` in `hardware/`.
+The check reads `hardware.mounting.pattern`, `hardware.mcu.form_factor` and
+`hardware.core` from `slice.yaml`, and the one `.kicad_pcb` in `hardware/`.
 
 - **Outline, corner radius, holes and bus row**, against the format, within
   its `tolerance`. The bus row is the centroid of the bus socket's pads.
 - **Core**: each part of the MCU's core, found by reference (a list accepts
-  any of them) and, where two match, the one with the expected footprint. It
-  must be present, have that footprint, and sit at its position, rotation and
-  side within the core's tolerance. A finding gives the offset.
+  any of them) and, where two match, the one with the expected footprint, else
+  the nearest. It must be present, have that footprint, and sit at its
+  position, rotation and side within the core's tolerance. A finding gives
+  the offset.
 - **Zones**: a keep-out zone may hold only what its `allow` lets in (`bus`,
   the bus socket). A zone with `holds` is where those parts go: a matching
-  part outside it is a finding. A part's extent is its courtyard, or its
-  pads' bounding box where it has no courtyard; the finding says which. A
-  part occupies its own side, and both sides if it has plated through-hole
-  pads. Mounting-hole footprints are left out.
+  part outside it is a finding. A part's extent is its courtyard, on either
+  side, or its pads' bounding box where it has no courtyard; the finding says
+  which. A courtyard is judged by its own shape, so a rotated part's bounding
+  box does not stand in for it. A part occupies its own side, and both sides
+  if it has plated through-hole pads or a courtyard on both sides.
+  Mounting-hole footprints are left out.
 - **Hole keep-out**: no part within `holes.keepout_r` of a hole centre.
 
 Findings are named so an exception can match them: `outline`, `corner_r`,
@@ -70,7 +77,7 @@ hardware:
   exceptions:
     - item: core.led
       reason: LED moved beside the light pipe
-      retire_by: slice-S-v1
+      retire_by: core v1
       issue: 12
 ```
 

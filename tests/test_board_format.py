@@ -56,6 +56,7 @@ def footprint(
     side: str = "F",
     pads: list[str] | None = None,
     crt: tuple[float, float, float, float] | None = (-0.5, -0.5, 0.5, 0.5),
+    crt_other: tuple[float, float, float, float] | None = None,
 ) -> str:
     """One footprint at KiCad (x, y). crt is a local courtyard rect; None for a footprint without one."""
     pads = pads if pads is not None else ['(pad "1" smd rect (at 0 0) (size 0.8 0.8) (layers "F.Cu"))']
@@ -64,6 +65,9 @@ def footprint(
     body += [f"\t\t{p}" for p in pads]
     if crt is not None:
         body.append(f'\t\t(fp_rect (start {crt[0]} {crt[1]}) (end {crt[2]} {crt[3]}) (layer "{side}.CrtYd"))')
+    if crt_other is not None:  # courtyard on the other side too
+        o, c = "B" if side == "F" else "F", crt_other
+        body.append(f'\t\t(fp_rect (start {c[0]} {c[1]}) (end {c[2]} {c[3]}) (layer "{o}.CrtYd"))')
     body.append("\t)")
     return "\n".join(body)
 
@@ -107,6 +111,8 @@ def pcb(
     for p in parts:
         lib, ref, x, y, rot, side = p[:6]
         kw = {"crt": p[6]} if len(p) > 6 else {}
+        if len(p) > 7:
+            kw["crt_other"] = p[7]
         fps.append(footprint(lib, ref, kc(x, y), rot, side, **kw))
     return "(kicad_pcb\n\t(version 20260206)\n" + edge_cuts(ox, oy, w, h, r) + "\n" + "\n".join(fps) + "\n)\n"
 
@@ -148,10 +154,14 @@ class Geometry(unittest.TestCase):
 TABLE = yaml.safe_load((ROOT_DIR / "spec" / "slice" / "formats.yaml").read_text())
 
 
-def core_parts(pattern: str, mcu: str) -> dict[str, tuple]:
+CORES = [(pattern, mcu) for pattern, fmt in TABLE["formats"].items() for mcu in fmt["cores"]]
+
+
+def core_parts(pattern: str, mcu: str, version: str = "v0") -> dict[str, tuple]:
     """The core of one format and MCU as fixture parts, keyed by role, exactly where the table puts them."""
+    parts = TABLE["formats"][pattern]["cores"][mcu]["parts"] | TABLE["core_versions"][version]
     out = {}
-    for role, p in TABLE["formats"][pattern]["cores"][mcu]["parts"].items():
+    for role, p in parts.items():
         ref = p["ref"] if isinstance(p["ref"], str) else p["ref"][-1]
         out[role] = (f"Package:{p['footprint']}", ref, p["at"][0], p["at"][1], p["at"][2], p["side"])
     return out
@@ -172,16 +182,24 @@ class FormatCheck(unittest.TestCase):
         extra: list | None = None,
         exceptions: list | None = None,
         origin: tuple[float, float] = (100.0, 40.0),
+        built: str = "v0",
+        declared: str | None = None,
     ) -> Path:
-        """A slice repo: slice.yaml and a board with the table's core, changed by role."""
+        """A slice repo: slice.yaml and a board with the table's core, changed by role. built is the core
+        version on the board, declared the one in slice.yaml (None leaves the field out)."""
         w, h = TABLE["formats"][pattern or "slice-S-v0"]["board"]
         cores = TABLE["formats"][pattern or "slice-S-v0"]["cores"]
-        core = core_parts(pattern or "slice-S-v0", mcu if mcu is not None and mcu in cores else next(iter(cores)))
+        core = core_parts(
+            pattern or "slice-S-v0", mcu if mcu is not None and mcu in cores else next(iter(cores)), built
+        )
         core.update(change or {})
-        parts = [("Diode:D_SOD-123F", "D1", 30.0, 70.0, 0.0, "F")]  # a D1 that is not the LED, listed first
+        # a diode with the reference the LED does not use, listed first
+        parts: list[tuple] = [("Diode:D_SOD-123F", "D1" if built == "v0" else "D2", 30.0, 70.0, 0.0, "F")]
         parts += [p for role, p in core.items() if role not in drop]
         parts += extra or []
         hw = {"mounting": {"pattern": pattern}, "mcu": {"form_factor": mcu} if mcu else None}
+        if declared is not None:
+            hw["core"] = declared
         if exceptions is not None:
             hw["exceptions"] = exceptions
         (self.repo / "slice.yaml").write_text(yaml.safe_dump({"schema_version": "2.1", "hardware": hw}))
@@ -196,17 +214,44 @@ class FormatCheck(unittest.TestCase):
         return [f["item"] for f in self.findings(repo)[0] if f["level"] == level]
 
     def test_conforming(self):
-        for pattern, mcu in (
-            ("slice-S-v0", "nano"),
-            ("slice-S-v0", "nucleo32"),
-            ("slice-S-v0", "pico"),
-            ("slice-L-v0", "nucleo32"),
-            ("slice-L-v0", "pico"),
-        ):
+        for pattern, mcu in CORES:
+            for built, declared in (("v0", None), ("v0", "v0"), ("v1", "v1")):
+                with self.subTest(pattern=pattern, mcu=mcu, built=built, declared=declared):
+                    found, notes = self.findings(self.board(pattern, mcu, built=built, declared=declared))
+                    self.assertEqual(found, [])
+                    self.assertEqual(notes, [])
+
+    def test_v1_board_declared_v0(self):
+        for pattern, mcu in CORES:
+            for declared in (None, "v0"):
+                with self.subTest(pattern=pattern, mcu=mcu, declared=declared):
+                    found, _ = self.findings(self.board(pattern, mcu, built="v1", declared=declared))
+                    self.assertEqual([f["item"] for f in found], ["core.led"])
+                    self.assertIn("footprint WS2812B-4020, expected WS2812-5050-4PIN", found[0]["msg"])
+
+    def test_v0_board_declared_v1(self):
+        for pattern, mcu in CORES:
             with self.subTest(pattern=pattern, mcu=mcu):
-                found, notes = self.findings(self.board(pattern, mcu))
-                self.assertEqual(found, [])
-                self.assertEqual(notes, [])
+                self.assertEqual(self.items(self.board(pattern, mcu, declared="v1")), ["core.led", "core.led_c"])
+
+    def test_v1_parts(self):
+        got = {p["ref"]: (p["footprint"], p["at"], p["side"]) for p in TABLE["core_versions"]["v1"].values()}
+        self.assertEqual(
+            got,
+            {"D1": ("WS2812B-4020", [50.5, 1.45, 270], "F"), "C7": ("C_0805", [51.1125, 4.675, 0], "B")},
+        )
+
+    def test_5050_led_is_not_the_v1_led(self):
+        led = core_parts("slice-S-v0", "nano", "v1")["led"]
+        repo = self.board(change={"led": ("KMLib_IC_SMD:WS2812-5050-4PIN", *led[1:])}, built="v1", declared="v1")
+        found, _ = self.findings(repo)
+        self.assertEqual([f["item"] for f in found], ["core.led"])
+        self.assertIn("footprint WS2812-5050-4PIN, expected WS2812B-4020", found[0]["msg"])
+
+    def test_unknown_core_version(self):
+        found, _ = self.findings(self.board(declared="v9"))
+        self.assertEqual([f["item"] for f in found], ["core"])
+        self.assertIn("v9", found[0]["msg"])
 
     def test_origin_shift_still_passes(self):
         self.assertEqual(self.findings(self.board(origin=(-12.34, 250.5)))[0], [])
@@ -232,6 +277,12 @@ class FormatCheck(unittest.TestCase):
         found, _ = self.findings(self.board(change={"buck_u": ("Package:TSOT-23-6", *u[1:])}))
         self.assertEqual([f["item"] for f in found], ["core.buck_u"])
         self.assertIn("TSOT-23-6", found[0]["msg"])
+
+    def test_4020_led_is_not_the_v0_led(self):
+        led = core_parts("slice-S-v0", "nano")["led"]
+        found, _ = self.findings(self.board(change={"led": ("KMLib_IC_SMD:WS2812B-4020", *led[1:])}))
+        self.assertEqual([f["item"] for f in found], ["core.led"])
+        self.assertIn("footprint WS2812B-4020, expected WS2812-5050-4PIN", found[0]["msg"])
 
     def test_wrong_side(self):
         u = core_parts("slice-S-v0", "nano")["buck_u"]
@@ -286,6 +337,35 @@ class FormatCheck(unittest.TestCase):
     def test_hole_keepout_and_boss(self):
         repo = self.board(extra=[("Device:R", "R9", 8.0, 8.0, 0.0, "F")])
         self.assertEqual(self.items(repo), ["holes.keepout:R9", "zones.boss_keepout:R9"])
+
+    def test_rotated_courtyard_judged_by_its_shape(self):
+        # A 6 x 6 courtyard turned 45 degrees is a diamond. Near the -A corner tower its bounding box reaches into
+        # the tower and the hole keep-out, but the diamond does neither.
+        square = (-3.0, -3.0, 3.0, 3.0)
+        clear = self.board(extra=[("Device:R", "R9", 56.0, 13.0, 45.0, "F", square)])
+        self.assertEqual(self.items(clear), [])
+        # moved 4 mm toward the front edge, its lower corner is in the tower
+        inside = self.board(extra=[("Device:R", "R9", 60.0, 13.0, 45.0, "F", square)])
+        self.assertEqual(self.items(inside), ["zones.corner_towers:R9"])
+
+    def test_rotated_courtyard_against_a_hole(self):
+        square = (-3.0, -3.0, 3.0, 3.0)
+        # the diamond's nearest point is 6.9 from the hole at (5, 5); its box is 3.9
+        clear = self.board(extra=[("Device:R", "R9", 12.0, 12.0, 45.0, "F", square)])
+        self.assertEqual(self.items(clear), [])
+        inside = self.board(extra=[("Device:R", "R9", 9.0, 9.0, 45.0, "F", square)])
+        self.assertEqual(self.items(inside), ["holes.keepout:R9", "zones.boss_keepout:R9"])
+
+    def test_courtyard_on_both_sides(self):
+        # an SMD part on the back, with a courtyard on the front too, reaches the top-side bus window
+        small, front = (-0.5, -0.5, 0.5, 0.5), (-1.0, -1.0, 1.0, 1.0)
+        repo = self.board(extra=[("Device:R", "R9", 4.0, 45.0, 0.0, "B", small, front)])
+        self.assertEqual(self.items(repo), ["zones.bus_window:R9"])
+
+    def test_hole_inside_a_courtyard_on_both_sides(self):
+        huge = (-12.0, -12.0, 12.0, 12.0)  # hole at (5, 5) is 7 mm from every edge
+        repo = self.board(extra=[("Device:R", "R9", 10.0, 10.0, 0.0, "F", huge, huge)])
+        self.assertIn("holes.keepout:R9", self.items(repo))
 
     def test_outline_bus_and_holes(self):
         repo = self.board()

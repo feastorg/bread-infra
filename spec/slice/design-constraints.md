@@ -52,6 +52,28 @@
 | Emergency Stop Interlock Chain       | Must be wired such that "open state" indicates the device should be in an E-Stop State |
 | Component Selection                  | Prefer through-hole, socket-able chips for easy soldering and replacement              |
 
+## Choosing Parts
+
+Choose parts that are common and will stay available, so a board can still be built and repaired years from now. This applies to every BREAD and FEAST design.
+
+- The maker lists the part as active. Avoid parts marked "not for new designs", last-time-buy or obsolete.
+- More than one large distributor stocks it.
+- Other boards or modules already use it, or another part fits the same footprint.
+
+Weigh this by what the part does in the design. A resistor is easy to replace. A part that sets what the board does, its footprint or its firmware deserves more care.
+
+Sort each part into a tier by how hard it would be to replace:
+
+| Tier | Meaning | Examples | Rule |
+| ---- | ------- | -------- | ---- |
+| 1. Jellybean | Several makers sell the same part in the same footprint | 2N7002, 1N4148, 0805 resistors and capacitors | Use by default |
+| 2. Common | One maker, but active and widely stocked, with a close substitute | IFX007T half-bridge (BTN8982TA fits the same footprint) | Check its status and stock, and name the substitute in the README |
+| 3. Specialty | One maker, and nothing fits in its place | MAX31855K thermocouple converter | Use it only when no lower tier does the job, and say why in the README |
+
+The more a board depends on a part, the harder to try for a lower tier.
+
+Sometimes a specialty part is unavoidable. Use it, and say in the board's README why, and what could replace it.
+
 ## Component Footprint Sizes
 
 The numbers in the **Imperial** and **Metric** columns refer to the dimensions of the component package in thousandths of an inch (Imperial) and tenths of a millimeter (Metric), respectively. For example: **0402 (Imperial) / 1005 (Metric):** This package size is 0.04 inches (1.0 mm) long and 0.02 inches (0.5 mm) wide. This should give a sense of physical size when assigning footprints to a schematic.

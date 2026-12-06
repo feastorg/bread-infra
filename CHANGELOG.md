@@ -10,6 +10,55 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `spec/slice/front-panel.md`: where the Slice case's removable front panel
+  sits on an S or L board, and the rules for connectors behind it, with a
+  dimensioned figure (#43). Connectors stay inside the case with their plugs
+  in; only wires and cables leave, through the slot or a notch.
+- `scripts/build_figures.sh` also builds `spec/*/figures/src/*.tex`.
+
+### Changed
+- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
+  workflows at `@v1.5.1`, so a new board starts on the release.
+
+---
+
+## v1.5.1 — 2026-12-06
+
+### Added
+- `spec/slice/design-constraints.md`, Choosing Parts: three tiers (jellybean,
+  common, specialty) by how hard a part is to replace, with a rule for each.
+- `spec/slice/design-constraints.md`, Choosing Parts: prefer parts that are common
+  and will stay available, weighed by what the part does in the design.
+
+### Changed
+- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
+  workflows at `@v1.5.0`, and `templates/ci.yml` validates manifests against
+  `schema-v2.2`, so a new board starts on the release.
+
+### Fixed
+- The format check judges a courtyard by its own shape, not its bounding box,
+  and reads courtyards on both sides. A rotated part's box reached into zones
+  and hole keep-outs its courtyard did not: on Slice_ACAR_S2L, the Atlas
+  carrier's two findings (`zones.corner_towers`, `holes.keepout`) were false.
+  A part with a courtyard on both sides now occupies both. Across every public
+  Slice, those two findings are the only change.
+
+---
+
+## v1.5.0 — 2026-12-04
+
+### Added
+- Core v1 in `spec/slice/formats.yaml`: the status LED is a WS2812B-4020 (D1)
+  at the bottom edge, and its 100 nF capacitor C7 has a set place on the back.
+  A slice declares its core version in `hardware.core` (slice schema 2.2), `v0`
+  when absent, and `validate_board.py` checks the board against that version.
+
+### Fixed
+- The format check tells the status LEDs apart: `formats.yaml` named the v0
+  LED's footprint `WS2812`, which also matched a `WS2812B-4020`. Where no part
+  has the expected footprint, the finding names the nearest one.
+
 ### Changed
 - E-stop (firmware.md, Slice Interface 1; #20): every Slice pulls pin 6 to
   ground through 100 kOhm and fits no pull-up, in hardware or firmware; the
