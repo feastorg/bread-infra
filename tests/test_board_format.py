@@ -56,6 +56,7 @@ def footprint(
     side: str = "F",
     pads: list[str] | None = None,
     crt: tuple[float, float, float, float] | None = (-0.5, -0.5, 0.5, 0.5),
+    crt_other: tuple[float, float, float, float] | None = None,
 ) -> str:
     """One footprint at KiCad (x, y). crt is a local courtyard rect; None for a footprint without one."""
     pads = pads if pads is not None else ['(pad "1" smd rect (at 0 0) (size 0.8 0.8) (layers "F.Cu"))']
@@ -64,6 +65,9 @@ def footprint(
     body += [f"\t\t{p}" for p in pads]
     if crt is not None:
         body.append(f'\t\t(fp_rect (start {crt[0]} {crt[1]}) (end {crt[2]} {crt[3]}) (layer "{side}.CrtYd"))')
+    if crt_other is not None:  # courtyard on the other side too
+        o, c = "B" if side == "F" else "F", crt_other
+        body.append(f'\t\t(fp_rect (start {c[0]} {c[1]}) (end {c[2]} {c[3]}) (layer "{o}.CrtYd"))')
     body.append("\t)")
     return "\n".join(body)
 
@@ -107,6 +111,8 @@ def pcb(
     for p in parts:
         lib, ref, x, y, rot, side = p[:6]
         kw = {"crt": p[6]} if len(p) > 6 else {}
+        if len(p) > 7:
+            kw["crt_other"] = p[7]
         fps.append(footprint(lib, ref, kc(x, y), rot, side, **kw))
     return "(kicad_pcb\n\t(version 20260206)\n" + edge_cuts(ox, oy, w, h, r) + "\n" + "\n".join(fps) + "\n)\n"
 
@@ -331,6 +337,35 @@ class FormatCheck(unittest.TestCase):
     def test_hole_keepout_and_boss(self):
         repo = self.board(extra=[("Device:R", "R9", 8.0, 8.0, 0.0, "F")])
         self.assertEqual(self.items(repo), ["holes.keepout:R9", "zones.boss_keepout:R9"])
+
+    def test_rotated_courtyard_judged_by_its_shape(self):
+        # A 6 x 6 courtyard turned 45 degrees is a diamond. Near the -A corner tower its bounding box reaches into
+        # the tower and the hole keep-out, but the diamond does neither.
+        square = (-3.0, -3.0, 3.0, 3.0)
+        clear = self.board(extra=[("Device:R", "R9", 56.0, 13.0, 45.0, "F", square)])
+        self.assertEqual(self.items(clear), [])
+        # moved 4 mm toward the front edge, its lower corner is in the tower
+        inside = self.board(extra=[("Device:R", "R9", 60.0, 13.0, 45.0, "F", square)])
+        self.assertEqual(self.items(inside), ["zones.corner_towers:R9"])
+
+    def test_rotated_courtyard_against_a_hole(self):
+        square = (-3.0, -3.0, 3.0, 3.0)
+        # the diamond's nearest point is 6.9 from the hole at (5, 5); its box is 3.9
+        clear = self.board(extra=[("Device:R", "R9", 12.0, 12.0, 45.0, "F", square)])
+        self.assertEqual(self.items(clear), [])
+        inside = self.board(extra=[("Device:R", "R9", 9.0, 9.0, 45.0, "F", square)])
+        self.assertEqual(self.items(inside), ["holes.keepout:R9", "zones.boss_keepout:R9"])
+
+    def test_courtyard_on_both_sides(self):
+        # an SMD part on the back, with a courtyard on the front too, reaches the top-side bus window
+        small, front = (-0.5, -0.5, 0.5, 0.5), (-1.0, -1.0, 1.0, 1.0)
+        repo = self.board(extra=[("Device:R", "R9", 4.0, 45.0, 0.0, "B", small, front)])
+        self.assertEqual(self.items(repo), ["zones.bus_window:R9"])
+
+    def test_hole_inside_a_courtyard_on_both_sides(self):
+        huge = (-12.0, -12.0, 12.0, 12.0)  # hole at (5, 5) is 7 mm from every edge
+        repo = self.board(extra=[("Device:R", "R9", 10.0, 10.0, 0.0, "F", huge, huge)])
+        self.assertIn("holes.keepout:R9", self.items(repo))
 
     def test_outline_bus_and_holes(self):
         repo = self.board()

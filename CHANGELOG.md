@@ -10,6 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Fixed
+- The format check judges a courtyard by its own shape, not its bounding box,
+  and reads courtyards on both sides. A rotated part's box reached into zones
+  and hole keep-outs its courtyard did not: on Slice_ACAR_S2L, the Atlas
+  carrier's two findings (`zones.corner_towers`, `holes.keepout`) were false.
+  A part with a courtyard on both sides now occupies both. Across every public
+  Slice, those two findings are the only change.
+
 ### Added
 - `spec/slice/design-constraints.md`, Choosing Parts: three tiers (jellybean,
   common, specialty) by how hard a part is to replace, with a rule for each.
