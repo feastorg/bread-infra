@@ -85,24 +85,15 @@ when driven LOW, and an open chain reads as released
 [feastorg/bread-slice-core#3](https://github.com/feastorg/bread-slice-core/issues/3));
 Slice_DCMT and Slice_RLHT still use the default, which enables it.
 
-**Moving a stack over.** On a Slice that still has a pull-up, or has no
-pull-down, opening the chain does not stop anything: the pull-up holds the line
-HIGH, or the line floats. Until every step below is done, keep the stop that
-works today, which pulls the line LOW.
+**By generation.** The rule is for G3: every G3 Slice carries the pull-down, and
+its firmware reads the line without a pull-up (`EStop::Input::NoPullUp`). No G3
+board has been ordered, so each is designed to the rule before it is.
 
-Do steps 1 and 2 with the stack out of service: between them the line can sit at
-a level that stops some Slices and not others.
-
-1. Fit the 100 kOhm pull-down on every Slice in the stack. A built board without
-   one needs a resistor from bus pin 6 to ground. Check each Slice off the Loaf:
-   pin 6 to ground measures about 100 kOhm (57 kOhm on Slice_STPC).
-2. Remove every pull-up: the firmware's, Slice_HEAT's JP1 and Ctrl_ESPT's R4. The
-   line now reads LOW, so the stack stays stopped.
-3. Add the run source, through its 1 kOhm resistor and the chain's normally
-   closed contacts.
-4. Open the chain: every Slice must stop. Then, for each Slice in turn, cut pin 6
-   alone with its power still on: that Slice must stop. Only then rely on the
-   open chain.
+G2 boards in service (Slice_DCMT, Slice_RLHT) have no pull-down. They keep the
+firmware pull-up, which stops an open line floating, and they stop when the line
+is pulled LOW, as their bench records test. A stack that mixes G2 and G3 Slices
+has no open-line stop: the G2 pull-up holds an open chain at run. Such a stack
+stops by pulling the line LOW, or by cutting the Loaf's power.
 
 ## Boot
 
