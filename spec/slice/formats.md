@@ -51,10 +51,12 @@ The check reads `hardware.mounting.pattern`, `hardware.mcu.form_factor` and
   the offset.
 - **Zones**: a keep-out zone may hold only what its `allow` lets in (`bus`,
   the bus socket). A zone with `holds` is where those parts go: a matching
-  part outside it is a finding. A part's extent is its courtyard, or its
-  pads' bounding box where it has no courtyard; the finding says which. A
-  part occupies its own side, and both sides if it has plated through-hole
-  pads. Mounting-hole footprints are left out.
+  part outside it is a finding. A part's extent is its courtyard, on either
+  side, or its pads' bounding box where it has no courtyard; the finding says
+  which. A courtyard is judged by its own shape, so a rotated part's bounding
+  box does not stand in for it. A part occupies its own side, and both sides
+  if it has plated through-hole pads or a courtyard on both sides.
+  Mounting-hole footprints are left out.
 - **Hole keep-out**: no part within `holes.keepout_r` of a hole centre.
 
 Findings are named so an exception can match them: `outline`, `corner_r`,
