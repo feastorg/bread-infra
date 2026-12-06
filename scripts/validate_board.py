@@ -388,7 +388,7 @@ def board_geometry(text: str) -> dict:
             drill = _kid(pad, "drill")
             if drill and len(drill) > 1 and drill[1] != "oval" and float(drill[1]) >= 2.5:
                 out["holes"].append((cx, cy, float(drill[1])))
-        crt, edges, crt_sides = [], [], set()
+        crt, loops, open_edges, crt_sides = [], [], {}, set()
         for item in fp:
             if not (isinstance(item, list) and item and str(item[0]).startswith("fp_")):
                 continue
@@ -401,7 +401,7 @@ def board_geometry(text: str) -> dict:
                 crt += [world(float(c[1]) + u, float(c[2]) + v) for u, v in ((r, 0), (-r, 0), (0, r), (0, -r))]
                 rg = r * _GROW
                 loop = [world(float(c[1]) + rg * math.cos(t), float(c[2]) + rg * math.sin(t)) for t in _ANGLES]
-                edges += list(zip(loop, loop[1:] + loop[:1], strict=True))
+                loops.append(list(zip(loop, loop[1:] + loop[:1], strict=True)))
                 continue
             corners = [(float(p[1]), float(p[2])) for k in ("start", "mid", "end") if (p := _kid(item, k))]
             if item[0] == "fp_rect" and len(corners) == 2:
@@ -412,9 +412,10 @@ def board_geometry(text: str) -> dict:
             crt += [world(*p) for p in corners]
             pts = _arc_points(*corners) if item[0] == "fp_arc" and len(corners) == 3 else corners
             w_pts = [world(*p) for p in pts]
-            closed = item[0] in ("fp_rect", "fp_poly")
-            ends = w_pts[1:] + (w_pts[:1] if closed else [])
-            edges += list(zip(w_pts[: len(ends)], ends, strict=True))
+            if item[0] in ("fp_rect", "fp_poly"):  # a closed shape is its own loop
+                loops.append(list(zip(w_pts, w_pts[1:] + w_pts[:1], strict=True)))
+            else:  # lines and arcs close up with each other, one group per side
+                open_edges.setdefault(layer[1], []).extend(zip(w_pts[:-1], w_pts[1:], strict=True))
         box_pts, box_from = (crt, "courtyard") if crt else (pad_box, "pads")
         xs, ys = [p[0] for p in box_pts], [p[1] for p in box_pts]
         box = [min(xs), min(ys), max(xs), max(ys)] if box_pts else None
@@ -423,7 +424,7 @@ def board_geometry(text: str) -> dict:
         out["fps"].append(
             {"ref": ref, "lib": lib, "x": x, "y": y, "rot": fr % 360, "side": side, "tht": tht,
              "both_sides": tht or len(crt_sides) == 2,
-             "box": box, "box_from": box_from, "edges": edges if crt else None}
+             "box": box, "box_from": box_from, "loops": loops + list(open_edges.values()) if crt else None}
         )
         if "PinSocket_1x10" in lib and "Horizontal" in lib and pads:
             row = (sum(p[0] for p in pads) / len(pads), sum(p[1] for p in pads) / len(pads))
@@ -472,7 +473,7 @@ def _seg_dist(p: tuple, a: tuple, b: tuple) -> float:
 
 
 def _encloses(edges: list, p: tuple) -> bool:
-    """Whether point p is inside the region the edges bound (even-odd ray cast)."""
+    """Whether point p is inside the region one loop of edges bounds (even-odd ray cast)."""
     x, y, inside = p[0], p[1], False
     for (ax, ay), (bx, by) in edges:
         if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
@@ -502,16 +503,19 @@ def _hits(f: dict, shape: list[float], kind: str) -> bool:
     courtyard, the courtyard's own edges decide: a rotated part's box covers ground its courtyard does not."""
     if not _overlaps(f["box"], shape, kind):
         return False
-    edges = f.get("edges")
-    if not edges:
+    loops = f.get("loops")
+    if not loops:
         return True
+    edges = [e for loop in loops for e in loop]
     eps = 1e-3
+    # Each loop is enclosure-tested on its own: shapes that overlap, or the same courtyard drawn on both sides,
+    # would cancel in one even-odd count.
     if kind == "circle":
         x, y, r = shape
-        return _encloses(edges, (x, y)) or any(_seg_dist((x, y), a, b) < r - eps for a, b in edges)
+        return any(_encloses(lp, (x, y)) for lp in loops) or any(_seg_dist((x, y), a, b) < r - eps for a, b in edges)
     inner = [shape[0] + eps, shape[1] + eps, shape[2] - eps, shape[3] - eps]
     centre = ((shape[0] + shape[2]) / 2, (shape[1] + shape[3]) / 2)
-    return _encloses(edges, centre) or any(_seg_hits_rect(a, b, inner) for a, b in edges)
+    return any(_encloses(lp, centre) for lp in loops) or any(_seg_hits_rect(a, b, inner) for a, b in edges)
 
 
 def _overlaps(box: list[float], shape: list[float], kind: str) -> bool:

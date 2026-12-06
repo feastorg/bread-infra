@@ -362,6 +362,11 @@ class FormatCheck(unittest.TestCase):
         repo = self.board(extra=[("Device:R", "R9", 4.0, 45.0, 0.0, "B", small, front)])
         self.assertEqual(self.items(repo), ["zones.bus_window:R9"])
 
+    def test_hole_inside_a_courtyard_on_both_sides(self):
+        huge = (-12.0, -12.0, 12.0, 12.0)  # hole at (5, 5) is 7 mm from every edge
+        repo = self.board(extra=[("Device:R", "R9", 10.0, 10.0, 0.0, "F", huge, huge)])
+        self.assertIn("holes.keepout:R9", self.items(repo))
+
     def test_outline_bus_and_holes(self):
         repo = self.board()
         pcb_file = repo / "hardware" / "BREAD_Slice.kicad_pcb"
