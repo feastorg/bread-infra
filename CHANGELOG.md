@@ -10,6 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Fixed
+- `validate_board.py` checks that a reference into a stock KiCad library names
+  a symbol or footprint that exists, using the installed stock libraries
+  (`/usr/share/kicad`, the Flatpak runtimes, or `KICAD10_SYMBOL_DIR` /
+  `KICAD10_FOOTPRINT_DIR`). It used to pass any stock reference by library name
+  alone, so `Connector:Conn_01x10_Female`, which KiCad 10 no longer has, passed.
+  When no stock libraries are found it says so and skips the check, as before.
+
 ### Added
 - `spec/slice/front-panel.md`: where the Slice case's removable front panel
   sits on an S or L board, and the rules for connectors behind it, with a

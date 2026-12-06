@@ -482,6 +482,8 @@ class ExitCodes(unittest.TestCase):
                             sys, "argv", ["validate_board.py", str(repo), "--master-lib", str(lib), *argv]
                         ),
                         mock.patch.dict(os.environ, {"KICAD_CLI": "kicad-cli-not-installed"}),
+                        # the board's footprints are stand-ins, so leave the stock-library check out
+                        mock.patch.object(vb, "find_stock_dir", return_value=None),
                         contextlib.redirect_stdout(out),
                     ):
                         self.assertEqual(vb.main(), code, out.getvalue())
