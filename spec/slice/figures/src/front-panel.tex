@@ -1,0 +1,84 @@
+% Front end of a Slice in its case: plan view and section (spec/slice/front-panel.md).
+% Drawn for the S format, W = 70 and H = 100. Every distance from W is the same on L.
+% Numbers: spec/slice/formats.yaml, and bread-mechanical slice-case case.scad and panel.scad
+% cut at the case's centre plane. Heights are above the top copper.
+\documentclass[border=6pt]{standalone}
+\usepackage{rfc-fig}
+\begin{document}
+\begin{tikzpicture}
+% ---- plan view: x from the bus edge, y up from the bottom edge, mm ----
+\begin{scope}[x=0.115cm, y=0.115cm]
+  \node[font=\small\bfseries, anchor=south] at (53,109) {Plan view, front end};
+  % board
+  \draw[very thick, fill=g3Func] (30,0) -- (65,0) arc (-90:0:5) -- (70,95) arc (0:90:5) -- (30,100);
+  \draw[dashed] (30,0) -- (30,100);
+  \node[note, rotate=90] at (33,50) {rest of the board, bus edge to the left};
+  % opening and towers
+  \draw[zone, fill=g3Act!40] (58.9,9.8) rectangle (70,90.2);
+  \draw[zone, fill=g3Gnd] (58.9,0) rectangle (70,9.8);
+  \draw[zone, fill=g3Gnd] (58.9,90.2) rectangle (70,100);
+  \node[note, font=\scriptsize] at (64.4,95.1) {tower};
+  \node[note, font=\scriptsize] at (64.4,4.9) {tower};
+  % terminal block, wire straight out
+  \draw[fill=g3Ctl] (61.5,62) rectangle (69.8,80);
+  \foreach \y in {65,71,77} { \draw[fill=white] (65,\y) circle (1.5); \draw[thick, g3Stop] (69.8,\y) -- (79,\y); }
+  \node[note, font=\scriptsize, align=center] at (48,71) {terminal\\screws in\\the opening};
+  % jack inside, cable through the notch
+  \draw[fill=g3Key] (50,42) rectangle (55,47);
+  \draw[fill=g3Key!60] (55,43) rectangle (63,46);
+  \draw[thick, g3Stop] (63,44.5) .. controls (67,44.5) and (66,33) .. (70,33);
+  \node[note, font=\scriptsize, align=center] at (49,36.5) {jack and plug\\stay inside};
+  \draw[-{Latex}, g3Note] (82,27) node[note, right, font=\scriptsize, align=left] {cable\\notch} -- (72.6,32);
+  % panel face and pull ridge
+  \fill[g3Mcu] (70.3,-2.3) rectangle (72.3,102.3);
+  \fill[white] (70.3,30.2) rectangle (72.3,35.8);
+  \draw (70.3,-2.3) -- (72.3,-2.3) -- (72.3,30.2) -- (70.3,30.2) -- cycle;
+  \draw (70.3,35.8) -- (72.3,35.8) -- (72.3,102.3) -- (70.3,102.3) -- cycle;
+  % the cable leaves through the notch, in front of the face
+  \draw[thick, g3Stop] (70,33) -- (79,33);
+  % dimensions, from the front edge W
+  \draw[|-|] (58.9,105) -- (70,105) node[midway, above, note, font=\scriptsize] {11.1};
+  \draw[|-|] (76,90.2) -- (76,100) node[midway, right, note, font=\scriptsize] {9.8};
+  \draw[|-|] (76,0) -- (76,9.8) node[midway, right, note, font=\scriptsize] {9.8};
+  \draw[densely dotted] (70,-2.5) -- (70,-9);
+  \node[note, font=\scriptsize, anchor=north] at (70,-9) {front edge W};
+\end{scope}
+% ---- section at the middle of the board: x from the bus edge, height above the top copper, mm ----
+\begin{scope}[shift={(12.2cm,2.6cm)}, x=0.3cm, y=0.3cm]
+  \begin{scope}[shift={(-50,0)}]
+  \node[font=\small\bfseries, anchor=south] at (64,27.5) {Section through the panel};
+  \fill[g3Act!40] (58.9,0) rectangle (70,21.57);
+  \draw[fill=g3Func, very thick] (52,-1.6) rectangle (70,0);
+  \node[note, font=\scriptsize] at (56,-0.8) {board};
+  \draw[fill=g3Gnd] (52,21.57) rectangle (58.9,23.17);
+  \draw[fill=g3Gnd] (52,-6.43) rectangle (70.3,-4.83);
+  \node[note, font=\scriptsize] at (60,-5.63) {lid};
+  \draw[fill=g3Mcu] (59.1,21.57) -- (70.3,21.57) -- (70.3,7.27) -- (72.3,7.27) -- (72.3,22.17) -- (73.8,22.17) -- (73.8,23.17) -- (59.1,23.17) -- cycle;
+  \node[note, font=\scriptsize] at (55.4,22.4) {tray roof};
+  \node[note, font=\scriptsize] at (64.7,22.4) {removable panel};
+  % terminal block and wire
+  \draw[fill=g3Ctl] (61.5,0) rectangle (69.8,10);
+  \draw[fill=white] (64.2,9) rectangle (65.8,10);
+  \draw[very thick, g3Stop] (69.8,3.5) -- (75.2,3.5);
+  \node[note, font=\scriptsize, anchor=south, text=g3Stop] at (74,3.6) {wire};
+  % wire slot
+  \draw[<->, g3Note] (71.3,-4.83) -- (71.3,7.27);
+  \node[note, font=\scriptsize, anchor=west, align=left] at (74.2,-2.6) {wire slot, open\\below the panel};
+  % dimensions
+  \draw[|-|] (77.5,0) -- (77.5,7.27) node[midway, right, note, font=\scriptsize] {7.3};
+  \draw[densely dotted] (72.3,7.27) -- (78,7.27);
+  \draw[densely dotted] (70,0) -- (78,0);
+  \draw[|-|] (57.2,0) -- (57.2,21.57) node[midway, left, note, font=\scriptsize] {21.6};
+  % distances past the front edge W, staggered so the labels stay apart
+  \draw[densely dotted] (70,-1.6) -- (70,-8);
+  \draw[densely dotted] (70.3,-6.43) -- (70.3,-11);
+  \draw[densely dotted] (72.3,7) -- (72.3,-14);
+  \draw[densely dotted] (73.8,22) -- (73.8,-8);
+  \node[note, font=\scriptsize, anchor=north east] at (70.1,-8) {W};
+  \node[note, font=\scriptsize, anchor=north] at (70.3,-11) {+0.3};
+  \node[note, font=\scriptsize, anchor=north] at (72.3,-14) {+2.3};
+  \node[note, font=\scriptsize, anchor=north west] at (73.7,-8) {+3.8};
+  \end{scope}
+\end{scope}
+\end{tikzpicture}
+\end{document}
