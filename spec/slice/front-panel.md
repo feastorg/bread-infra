@@ -33,23 +33,22 @@ H. Heights are above the top copper. The distances are the same on S and L.
 - **A higher cable needs a notch in the panel**, open down into the slot. Make
   it 0.5 wider than the cable on each side, where the cable crosses the face.
 
-Each Slice's panel is printed for it, so notches cost nothing extra:
+Each Slice's panel is printed for it, so notches cost nothing extra. The board
+file says where they go; nothing is added to `slice.yaml`:
 
-- A part that crosses W + 0.3 gets a notch automatically, from the board file.
-- A cable from a plug inside the case is declared in the Slice's own
-  `slice.yaml` (schema 2.3, [manifest spec](slice-manifest-spec.md)):
+- **A cable from a plug inside the case** is marked on the board with a
+  cable-exit footprint at the front edge: no pads and not in the BOM, its
+  courtyard the cable's width and height where it crosses the face.
+- **A part that crosses W + 0.3** is a format-check finding. A Slice that keeps
+  one declares it in `hardware.exceptions`, and the notch follows the part's
+  courtyard.
 
-  ```yaml
-  hardware:
-    enclosure:
-      modifiers:
-        panel_notches:
-          - {y: [14.55, 20.05], top: 10.27}   # Slice_ACAR_S2L's probe cable
-  ```
+The case library that cuts these notches is planned in
+[bread-mechanical#22](https://github.com/feastorg/bread-mechanical/issues/22).
 
 [Slice_ACAR_S2L](https://github.com/feastorg/Slice_ACAR_S2L) is the worked
 example. Its probe jack is turned toward the front and down, the mated plug
-stays inside the case, and the cable leaves through that notch.
+stays inside the case, and the cable leaves through a notch.
 
 ## Exceptions
 
