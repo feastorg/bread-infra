@@ -102,6 +102,36 @@ class Manifests(unittest.TestCase):
                 m["hardware"]["core"] = core
                 self.assertNotEqual(self.check("slice.yaml", m)[1], [])
 
+    def test_enclosure(self):
+        m = copy.deepcopy(SLICE_V2)
+        m["schema_version"] = "2.3"
+        good = {
+            "wall_notches": [{"wall": "far", "along": [20, 30], "z": [0, 5]}],
+            "floor_reliefs": [
+                {"x": [18.5, 21.5], "y": [5.3, 43.8], "depth": "through"},
+                {"x": [1, 2], "y": [3, 4], "depth": 1.2},
+            ],
+            "roof_windows": [{"x": [10, 20], "y": [30, 40]}],
+            "panel_notches": [{"y": [14.55, 20.05], "top": 10.27}],
+        }
+        for key, value in good.items():
+            with self.subTest(key):
+                m["hardware"]["enclosure"] = {"modifiers": {key: value}}
+                self.assertEqual(self.check("slice.yaml", m), ("slice.schema.v2.json", []))
+        bad = {
+            "unknown modifier": {"modifiers": {"lid_cut": []}},
+            "wall outside the enum": {"modifiers": {"wall_notches": [{"wall": "left", "along": [1, 2], "z": [0, 1]}]}},
+            "pair of three": {"modifiers": {"roof_windows": [{"x": [1, 2, 3], "y": [1, 2]}]}},
+            "missing top": {"modifiers": {"panel_notches": [{"y": [1, 2]}]}},
+            "depth zero": {"modifiers": {"floor_reliefs": [{"x": [1, 2], "y": [1, 2], "depth": 0}]}},
+            "extra key": {"modifiers": {"panel_notches": [{"y": [1, 2], "top": 9, "tpo": 1}]}},
+            "unknown block": {"lid": {}},
+        }
+        for name, value in bad.items():
+            with self.subTest(name):
+                m["hardware"]["enclosure"] = value
+                self.assertNotEqual(self.check("slice.yaml", m)[1], [])
+
     def test_rejections(self):
         cases = {
             "dropped field": lambda m: m.update(license={"hardware": "CERN-OHL-S-2.0"}),

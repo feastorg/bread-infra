@@ -94,6 +94,165 @@
             }
           }
         },
+        "enclosure": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Schema 2.3. Where this board needs the printed Slice case to differ from its format's default (bread-mechanical slice-case). Board frame: mm, x from the bus edge, y from the bottom edge, z and top above the top copper (negative = under the board).",
+          "properties": {
+            "modifiers": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "wall_notches": {
+                  "type": "array",
+                  "description": "A notch through a case wall.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "wall",
+                      "along",
+                      "z"
+                    ],
+                    "properties": {
+                      "wall": {
+                        "type": "string",
+                        "enum": [
+                          "bottom",
+                          "top",
+                          "far"
+                        ],
+                        "description": "bottom (-A, the MCU USB side), top (+A) or far (the front end)."
+                      },
+                      "along": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "Extent along the wall: x on bottom and top, y on far."
+                      },
+                      "z": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "Extent in height."
+                      }
+                    }
+                  }
+                },
+                "floor_reliefs": {
+                  "type": "array",
+                  "description": "A pocket in the lid floor, or a window through it.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "x",
+                      "y",
+                      "depth"
+                    ],
+                    "properties": {
+                      "x": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "Extent in x."
+                      },
+                      "y": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "Extent in y."
+                      },
+                      "depth": {
+                        "oneOf": [
+                          {
+                            "const": "through"
+                          },
+                          {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        ],
+                        "description": "through, or the pocket depth in mm."
+                      }
+                    }
+                  }
+                },
+                "roof_windows": {
+                  "type": "array",
+                  "description": "A window through the case roof.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "x",
+                      "y"
+                    ],
+                    "properties": {
+                      "x": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "Extent in x."
+                      },
+                      "y": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "Extent in y."
+                      }
+                    }
+                  }
+                },
+                "panel_notches": {
+                  "type": "array",
+                  "description": "A notch in the front panel for a cable from a plug inside the case, open down into the wire slot (spec/slice/front-panel.md).",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "y",
+                      "top"
+                    ],
+                    "properties": {
+                      "y": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "Extent along the front edge."
+                      },
+                      "top": {
+                        "type": "number",
+                        "description": "Top of the notch, above the top copper."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "core": {
           "type": "string",
           "enum": ["v0", "v1"],

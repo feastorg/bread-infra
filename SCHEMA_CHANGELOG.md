@@ -8,6 +8,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+### Added
+
+- Slice schema 2.3: `hardware.enclosure.modifiers` in
+  `schemas/slice.schema.v2.json`, where the printed case differs from its
+  format's default for one board: `wall_notches`, `floor_reliefs`,
+  `roof_windows` and `panel_notches`, in the board frame. bread-mechanical's
+  `resolve.py` reads them from the board's own `slice.yaml`, in place of its
+  `modifiers/` stand-in files. Optional, so every earlier 2.x manifest stays
+  valid; a manifest that uses it says `schema_version: "2.3"`.
+
 ---
 
 ## schema-v2.2 — 2026-12-04
