@@ -388,16 +388,20 @@ def board_geometry(text: str) -> dict:
             drill = _kid(pad, "drill")
             if drill and len(drill) > 1 and drill[1] != "oval" and float(drill[1]) >= 2.5:
                 out["holes"].append((cx, cy, float(drill[1])))
-        crt = []
+        crt, loops, open_edges, crt_sides = [], [], {}, set()
         for item in fp:
             if not (isinstance(item, list) and item and str(item[0]).startswith("fp_")):
                 continue
             layer = _kid(item, "layer")
-            if not layer or layer[1] != f"{side}.CrtYd":
+            if not layer or layer[1] not in ("F.CrtYd", "B.CrtYd"):  # both: a part may reach both sides
                 continue
+            crt_sides.add(layer[1][0])
             if item[0] == "fp_circle" and (c := _kid(item, "center")) and (e := _kid(item, "end")):
                 r = math.dist((float(c[1]), float(c[2])), (float(e[1]), float(e[2])))
                 crt += [world(float(c[1]) + u, float(c[2]) + v) for u, v in ((r, 0), (-r, 0), (0, r), (0, -r))]
+                rg = r * _GROW
+                loop = [world(float(c[1]) + rg * math.cos(t), float(c[2]) + rg * math.sin(t)) for t in _ANGLES]
+                loops.append(list(zip(loop, loop[1:] + loop[:1], strict=True)))
                 continue
             corners = [(float(p[1]), float(p[2])) for k in ("start", "mid", "end") if (p := _kid(item, k))]
             if item[0] == "fp_rect" and len(corners) == 2:
@@ -406,6 +410,12 @@ def board_geometry(text: str) -> dict:
             if (poly := _kid(item, "pts")) is not None:
                 corners += [(float(xy[1]), float(xy[2])) for xy in _kids(poly, "xy")]
             crt += [world(*p) for p in corners]
+            pts = _arc_points(*corners) if item[0] == "fp_arc" and len(corners) == 3 else corners
+            w_pts = [world(*p) for p in pts]
+            if item[0] in ("fp_rect", "fp_poly"):  # a closed shape is its own loop
+                loops.append(list(zip(w_pts, w_pts[1:] + w_pts[:1], strict=True)))
+            else:  # lines and arcs close up with each other, one group per side
+                open_edges.setdefault(layer[1], []).extend(zip(w_pts[:-1], w_pts[1:], strict=True))
         box_pts, box_from = (crt, "courtyard") if crt else (pad_box, "pads")
         xs, ys = [p[0] for p in box_pts], [p[1] for p in box_pts]
         box = [min(xs), min(ys), max(xs), max(ys)] if box_pts else None
@@ -413,7 +423,8 @@ def board_geometry(text: str) -> dict:
         lib = fp[1].split(":")[-1]
         out["fps"].append(
             {"ref": ref, "lib": lib, "x": x, "y": y, "rot": fr % 360, "side": side, "tht": tht,
-             "box": box, "box_from": box_from}
+             "both_sides": tht or len(crt_sides) == 2,
+             "box": box, "box_from": box_from, "loops": loops + list(open_edges.values()) if crt else None}
         )
         if "PinSocket_1x10" in lib and "Horizontal" in lib and pads:
             row = (sum(p[0] for p in pads) / len(pads), sum(p[1] for p in pads) / len(pads))
@@ -423,6 +434,88 @@ def board_geometry(text: str) -> dict:
 
 
 FORMATS = Path(__file__).resolve().parent.parent / "spec" / "slice" / "formats.yaml"
+
+
+# A courtyard circle, as 32 points. A circle or arc's samples are pushed out to the circumscribed polygon, so
+# the test never shrinks a courtyard.
+_ANGLES = [2 * math.pi * k / 32 for k in range(32)]
+_GROW = 1 / math.cos(math.pi / 32)
+
+
+def _arc_points(start: tuple, mid: tuple, end: tuple) -> list[tuple[float, float]]:
+    """Points along a three-point arc, outside it by at most the sampling error, so the arc's bulge is kept."""
+    (ax, ay), (bx, by), (cx, cy) = start, mid, end
+    d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
+    if abs(d) < 1e-9:
+        return [start, end]
+    ux = ((ax**2 + ay**2) * (by - cy) + (bx**2 + by**2) * (cy - ay) + (cx**2 + cy**2) * (ay - by)) / d
+    uy = ((ax**2 + ay**2) * (cx - bx) + (bx**2 + by**2) * (ax - cx) + (cx**2 + cy**2) * (bx - ax)) / d
+    r = math.dist((ux, uy), start)
+    t0, tm, t1 = (math.atan2(p[1] - uy, p[0] - ux) for p in (start, mid, end))
+    sweep = (t1 - t0) % (2 * math.pi)
+    if (tm - t0) % (2 * math.pi) > sweep:  # the arc runs the other way round
+        sweep -= 2 * math.pi
+    n = max(2, math.ceil(abs(sweep) / (math.pi / 16)))
+    step = sweep / n
+    grow = 1 / math.cos(step / 2)
+    pts = [start]
+    for k in range(n):
+        t = t0 + step * (k + 0.5)
+        pts.append((ux + r * grow * math.cos(t), uy + r * grow * math.sin(t)))
+    return pts + [end]
+
+
+def _seg_dist(p: tuple, a: tuple, b: tuple) -> float:
+    (px, py), (ax, ay), (bx, by) = p, a, b
+    dx, dy = bx - ax, by - ay
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.dist(p, (ax + t * dx, ay + t * dy))
+
+
+def _encloses(edges: list, p: tuple) -> bool:
+    """Whether point p is inside the region one loop of edges bounds (even-odd ray cast)."""
+    x, y, inside = p[0], p[1], False
+    for (ax, ay), (bx, by) in edges:
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            inside = not inside
+    return inside
+
+
+def _seg_hits_rect(a: tuple, b: tuple, rect: list[float]) -> bool:
+    """Whether segment a-b reaches into the rect's interior (Liang-Barsky clip)."""
+    t0, t1 = 0.0, 1.0
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    for p, q in ((-dx, a[0] - rect[0]), (dx, rect[2] - a[0]), (-dy, a[1] - rect[1]), (dy, rect[3] - a[1])):
+        if p == 0:
+            if q <= 0:
+                return False
+        elif p < 0:
+            t0 = max(t0, q / p)
+        else:
+            t1 = min(t1, q / p)
+        if t0 >= t1:
+            return False
+    return True
+
+
+def _hits(f: dict, shape: list[float], kind: str) -> bool:
+    """Whether a part reaches into a rect or circle. Its box decides, and where the box hits and the part has a
+    courtyard, the courtyard's own edges decide: a rotated part's box covers ground its courtyard does not."""
+    if not _overlaps(f["box"], shape, kind):
+        return False
+    loops = f.get("loops")
+    if not loops:
+        return True
+    edges = [e for loop in loops for e in loop]
+    eps = 1e-3
+    # Each loop is enclosure-tested on its own: shapes that overlap, or the same courtyard drawn on both sides,
+    # would cancel in one even-odd count.
+    if kind == "circle":
+        x, y, r = shape
+        return any(_encloses(lp, (x, y)) for lp in loops) or any(_seg_dist((x, y), a, b) < r - eps for a, b in edges)
+    inner = [shape[0] + eps, shape[1] + eps, shape[2] - eps, shape[3] - eps]
+    centre = ((shape[0] + shape[2]) / 2, (shape[1] + shape[3]) / 2)
+    return any(_encloses(lp, centre) for lp in loops) or any(_seg_hits_rect(a, b, inner) for a, b in edges)
 
 
 def _overlaps(box: list[float], shape: list[float], kind: str) -> bool:
@@ -444,18 +537,18 @@ def _fmt_box(f: dict) -> str:
     return f"{f['box_from']} x {b[0]:.2f}..{b[2]:.2f}, y {b[1]:.2f}..{b[3]:.2f}"
 
 
-def _core_findings(geom: dict, core: dict) -> list[tuple[str, str]]:
-    tol, out = core["tolerance"], []
-    for role, part in core["parts"].items():
+def _core_findings(geom: dict, parts: dict[str, dict], tol: dict) -> list[tuple[str, str]]:
+    out = []
+    for role, part in parts.items():
         refs = [part["ref"]] if isinstance(part["ref"], str) else part["ref"]
         cands = [f for f in geom["fps"] if f["ref"] in refs]
         want = part.get("footprint", "")
-        cands.sort(key=lambda f: want not in f["lib"])  # a ref with the expected footprint first
         if not cands:
             out.append((f"core.{role}", f"{'/'.join(refs)} missing"))
             continue
-        f = cands[0]
         x, y, rot = part["at"]
+        # the one with the expected footprint, else the nearest
+        f = min(cands, key=lambda f: (want not in f["lib"], math.dist((f["x"], f["y"]), (x, y))))
         dx, dy = f["x"] - x, f["y"] - y
         drot = (f["rot"] - rot + 180) % 360 - 180
         wrong = []
@@ -526,17 +619,21 @@ def format_findings(repo: Path, table: dict) -> tuple[list[dict], list[str]]:
 
     for f in placed:
         for x, y in want_holes:
-            if not is_bus(f) and _overlaps(f["box"], [x, y, hl["keepout_r"]], "circle"):
+            if not is_bus(f) and _hits(f, [x, y, hl["keepout_r"]], "circle"):
                 msg = f"{_fmt_box(f)} within r{hl['keepout_r']:g} of the hole at ({x:g}, {y:g})"
                 add(f"holes.keepout:{f['ref']}", msg)
 
     mcu = (hw.get("mcu") or {}).get("form_factor")
     notes = []
     core = fmt.get("cores", {}).get(mcu) if mcu else None
+    version = hw.get("core", "v0")
     if core is None:
         notes.append(f"format: core skipped, no {mcu} core in {pattern}" if mcu else "format: core skipped, no MCU")
+    elif version not in table["core_versions"]:
+        add("core", f"hardware.core {version!r} has no entry in formats.yaml")
     else:
-        for item, msg in _core_findings(geom, core):
+        parts = core["parts"] | table["core_versions"][version]
+        for item, msg in _core_findings(geom, parts, core["tolerance"]):
             add(item, msg)
 
     for name, zone in fmt.get("zones", {}).items():
@@ -556,9 +653,9 @@ def format_findings(repo: Path, table: dict) -> tuple[list[dict], list[str]]:
         for f in placed:
             if "bus" in zone.get("allow", []) and is_bus(f):
                 continue
-            if side != "both" and f["side"] != side and not f["tht"]:
+            if side != "both" and f["side"] != side and not f["both_sides"]:
                 continue
-            if any(_overlaps(f["box"], s, k) for k, s in shapes):
+            if any(_hits(f, s, k) for k, s in shapes):
                 add(f"zones.{name}:{f['ref']}", f"{_fmt_box(f)} in {name}", enforced)
 
     exceptions = hw.get("exceptions") or []

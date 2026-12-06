@@ -94,6 +94,12 @@
             }
           }
         },
+        "core": {
+          "type": "string",
+          "enum": ["v0", "v1"],
+          "default": "v0",
+          "description": "Schema 2.2. Version of the board's core: the parts every board of one MCU and format shares (spec/slice/formats.md). v0 when absent."
+        },
         "exceptions": {
           "type": "array",
           "description": "Schema 2.1. Where the board knowingly differs from its format (spec/slice/formats.md). The format check reports a matching finding as excepted, and an exception that matches no finding as a finding.",
