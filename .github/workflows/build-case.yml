@@ -75,8 +75,10 @@ jobs:
           # gives; VRML does not export to STEP anyway. So a stock .wrl reference is read as its .step, in this
           # checkout only.
           sed -i -E 's#(\$\{(KICAD[0-9]+_3DMODEL_DIR|KISYS3DMOD)\}/[^"]*)\.wrl"#\1.step"#g' "$1"
-          # A part marked do-not-populate may still be fitted, and must fit the case: export it too.
+          # A part marked do-not-populate may still be fitted, and must fit the case: export it too. KiBot also takes
+          # do-not-populate from the schematic, so the schematics are moved out of its sight.
           sed -i -E '/\(attr /s/ dnp([ )])/\1/' "$1"
+          mkdir -p _sch && find board/hardware -maxdepth 1 -name '*.kicad_sch' -exec mv {} _sch/ \;
           kibot -c _bread-infra/kibot/board-step.kibot.yaml -b "$1" -d step board_step
           test -s step/board.step
 
