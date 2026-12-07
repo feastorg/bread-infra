@@ -11,6 +11,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Added
+- `build-case.yml` checks every part of the board against its case: `case_findings.py
+  --geometry` writes the board as the format check reads it, and the case library
+  (v0.2.0, pinned) refuses a case that a part would hit, naming the part
+  (bread-mechanical#38).
 - `templates/slice-README.md`: a short README for a Slice repo, what each
   section is for, with format and MCU linked to `slice.yaml` rather than
   copied, optional pin map and safety line, and where the firmware lives (#76).
