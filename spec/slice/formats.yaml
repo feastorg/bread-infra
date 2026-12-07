@@ -10,7 +10,7 @@
 # Sources named below:
 #   SI1         spec/slice/slice-interface-1.md, "Slice board formats"
 #   MEC-n       rfcs/0001-slice-interface-2/07-mechanical.md (proposed for SI2)
-#   slot-if     bread-mechanical slice-case/design/synth/slot-interface-v1.1.json
+#   slot-if     bread-mechanical src/bread_case/slot-interface-v1.1.json
 #   case.scad   bread-mechanical slice-case/design/synth/case.scad (spec.py mirrors it)
 #   templates   hardware/BREAD_Slice.kicad_pcb at the last commit that touched it on origin/main:
 #                 Slice_TEMP_NANO_S2L 83e0926, Slice_TEMP_NUCL_S4L d613b24, Slice_TEMP_PICO_S2L 2e9a303,
