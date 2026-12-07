@@ -99,10 +99,25 @@ artifact. A board the case does not fit fails the job with each reason: a format
 finding the case is built around, an exception it has no response to yet, or a format
 it has not checked.
 
-A board adopts it in its `docs-pipeline.yml`: a `build-case` job calling the workflow,
-and on `deploy-pages` `with: with_case: true` and `build-case` in its `needs:`, so the
-parts are on the board's site under `case/`. A board whose case fails then fails its
-pipeline, and its site is not deployed until the board is fixed or declared.
+A board adopts it in its `docs-pipeline.yml`. It adds the job, and `deploy-pages` waits
+for it and takes the parts, so they are on the board's site under `case/`. Take both
+workflows from the same release: an older `deploy-pages` has no `with_case` input, and
+the whole pipeline then fails to start.
+
+```yaml
+  build-case:
+    uses: feastorg/bread-infra/.github/workflows/build-case.yml@vX.Y.Z
+
+  deploy-pages:
+    uses: feastorg/bread-infra/.github/workflows/deploy-pages.yml@vX.Y.Z
+    needs: [gen-kibot-index, kibot, build-case]
+    with:
+      # ...as before, plus:
+      with_case: true
+```
+
+A board whose case fails then fails its pipeline, and its site is not deployed until the
+board is fixed or the deviation declared.
 
 Run the same steps locally:
 
