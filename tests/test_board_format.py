@@ -423,10 +423,10 @@ class FormatCheck(unittest.TestCase):
         self.assertIn("slice-standard-v0", notes[0])
 
     def test_mcu_without_core_skips_only_the_core(self):
-        found, notes = self.findings(self.board(pattern="slice-L-v0", mcu="nano"))
+        found, notes = self.findings(self.board(pattern="slice-L-v0", mcu="esp32"))
         self.assertEqual(found, [])
         self.assertEqual(len(notes), 1)
-        self.assertIn("no nano core", notes[0])
+        self.assertIn("no esp32 core", notes[0])
 
     def test_report_and_enforce(self):
         led = core_parts("slice-S-v0", "nano")["led"]
