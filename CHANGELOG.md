@@ -10,6 +10,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `board_geometry` gives each courtyard loop its side (`loop_sides`, F or B)
+  and each footprint the box of its through-hole pads (`tht_box`), so the case
+  library can probe a part's back courtyard and its leads against the lid
+  (bread-mechanical#42). Both are new keys; nothing else changes.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.8.0`, so a new board starts on the release.
