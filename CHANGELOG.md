@@ -16,6 +16,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   copied, optional pin map and safety line, and where the firmware lives (#76).
 
 ### Changed
+- `templates/docs-pipeline.yml` builds the board's case (`build-case`) and
+  puts it on the site, as Slice_TEMP_NANO_S2L does since its #14 (#64).
 - `front-panel.md`: the prototype Slices' headers and terminals are excepted
   from the front-edge rule as bench connectors, reached with the case open.
   Per board, the table gives their height and how far short of the panel they
