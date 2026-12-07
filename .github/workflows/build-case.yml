@@ -71,6 +71,10 @@ jobs:
           export KMLIB_LOCAL="$GITHUB_WORKSPACE/_kmlib/kmlib-local"
           set -- board/hardware/*.kicad_pcb
           [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "expected one board file, found: $*"; exit 1; }
+          # KiCad 10's stock model library has .step files only, and KiBot fetches a stock model by the name the board
+          # gives; VRML does not export to STEP anyway. So a stock .wrl reference is read as its .step, in this
+          # checkout only.
+          sed -i -E 's#(\$\{(KICAD[0-9]+_3DMODEL_DIR|KISYS3DMOD)\}/[^"]*)\.wrl"#\1.step"#g' "$1"
           kibot -c _bread-infra/kibot/board-step.kibot.yaml -b "$1" -d step board_step
           test -s step/board.step
 
