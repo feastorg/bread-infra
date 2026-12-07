@@ -88,6 +88,46 @@ python3 scripts/validate_board.py <repo> --master-lib <KiCad-Master-Lib>
 
 A green **Validate Board** is the definition of "this board is done".
 
+### Building a Slice's case
+
+[`build-case.yml`](.github/workflows/build-case.yml) builds a Slice's 3D-printed case
+in the Slice's own CI. It runs the format check on the board, then
+[bread-mechanical](https://github.com/feastorg/bread-mechanical)'s case library,
+pinned at a release tag (`CASE_LIBRARY_REF`), and uploads the tray, lid, front
+panel and USB plug as STLs, with `case.json` (the inputs it used), in the `slice-case`
+artifact. A board the case does not fit fails the job with each reason: a format
+finding the case is built around, an exception it has no response to yet, or a format
+it has not checked.
+
+A board adopts it in its `docs-pipeline.yml`. It adds the job, and `deploy-pages` waits
+for it and takes the parts, so they are on the board's site under `case/`. Take both
+workflows from the same release: an older `deploy-pages` has no `with_case` input, and
+the whole pipeline then fails to start.
+
+```yaml
+  build-case:
+    uses: feastorg/bread-infra/.github/workflows/build-case.yml@vX.Y.Z
+
+  deploy-pages:
+    uses: feastorg/bread-infra/.github/workflows/deploy-pages.yml@vX.Y.Z
+    needs: [gen-kibot-index, kibot, build-case]
+    with:
+      # ...as before, plus:
+      with_case: true
+```
+
+A board whose case fails then fails its pipeline, and its site is not deployed until the
+board is fixed or the deviation declared.
+
+Run the same steps locally:
+
+```sh
+python3 scripts/case_findings.py <repo> --out findings.json
+uv run --project <bread-mechanical> python -m bread_case build \
+  --formats spec/slice/formats.yaml --slice-yaml <repo>/slice.yaml \
+  --findings findings.json --out <empty dir>
+```
+
 ## Development
 
 The scripts' dependencies are declared in `pyproject.toml` and locked in

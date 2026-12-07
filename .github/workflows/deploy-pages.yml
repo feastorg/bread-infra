@@ -16,6 +16,11 @@ on:
         description: "Exact commit to deploy"
         required: true
         type: string
+      with_case:
+        description: "Put this run's slice-case artifact (from build-case) on the site under case/"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -82,6 +87,15 @@ jobs:
             done < <(find _downloads -type f -ipath "*/$pat" -print0)
           done <<< "${{ steps.cfg.outputs.artifacts }}"
           touch docs/.nojekyll
+
+      # A board that calls build-case sets with_case and makes this job need build-case, so the artifact is
+      # there before this runs. It comes from this workflow run; a failure to download it fails the deploy.
+      - name: Download case
+        if: inputs.with_case
+        uses: actions/download-artifact@v5
+        with:
+          name: slice-case
+          path: docs/case
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
