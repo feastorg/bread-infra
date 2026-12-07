@@ -133,7 +133,19 @@ formats:
         holds: "^J[0-9]+$"
         enforced: false
     cores:
-      # No public nano L template: an L board with a nano has no core entry yet.
+      nano: # no Nano L template; the S nano core at the same place, since the bus row is the same distance
+        # from the bottom edge on both formats (Slice_THMX fits it to 0.00 mm)
+        tolerance: {pos: 0.05, rot: 0.1}
+        parts:
+          mcu: {ref: A1, footprint: Arduino_Nano, at: [20.010, 42.360, 0], side: F}
+          buck_u: {ref: U1, footprint: SOIC_05WU-7_DIO, at: [6.150, 17.045, 0], side: B}
+          buck_l: {ref: L1, footprint: L_1210, at: [11.250, 17.045, 0], side: B}
+          buck_cin: {ref: C1, footprint: C_1206, at: [6.200, 20.300, 180], side: B}
+          buck_cbs: {ref: C2, footprint: C_1206, at: [8.550, 13.545, 180], side: B}
+          buck_co1: {ref: C3, footprint: C_1206, at: [11.250, 20.345, 0], side: B}
+          buck_co2: {ref: C4, footprint: C_1206, at: [11.250, 23.400, 0], side: B}
+          buck_pad: {ref: HS1, footprint: Thermal_Pad, at: [9.200, 18.350, 0], side: F}
+          net_tie: {ref: NT1, footprint: NetTie-2, at: [6.100, 24.600, 90], side: B}
       nucleo32: # Slice_TEMP_NUCL_L4L, from its own bottom edge (its outline is 100.12 x 144.89). U1 is TSOT-23-6 there
         tolerance: {pos: 0.05, rot: 0.1}
         parts:

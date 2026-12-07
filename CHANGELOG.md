@@ -19,6 +19,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   When no stock libraries are found it says so and skips the check, as before.
 
 ### Added
+- `spec/slice/formats.yaml`: a nano core for slice-L-v0, the same parts at the
+  same places as slice-S-v0's, since the bus row is the same distance from the
+  bottom edge on both formats. An L board with a Nano was skipped before.
 - `spec/slice/front-panel.md`: where the Slice case's removable front panel
   sits on an S or L board, and the rules for connectors behind it, with a
   dimensioned figure (#43). Connectors stay inside the case with their plugs
