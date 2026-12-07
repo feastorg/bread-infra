@@ -216,10 +216,10 @@ Two outline sizes are in use with the G2 placement:
 - Slice board corners are R5.
 - The mounting holes locate the case, not the Loaf. The case and the
   printed slot guide (bread-mechanical calls it the backplane part) are
-  defined in [bread-mechanical](https://github.com/feastorg/bread-mechanical),
-  `slice-case/design/synth/slot-interface-v1.1.json` and `formats.yaml`.
-  `formats.yaml` gives the row as y 50.0 and records exceptions that predate
-  Slice_STEP's 2026-11-27 hole change.
+  defined in [bread-mechanical](https://github.com/feastorg/bread-mechanical):
+  the slot interface in `src/bread_case/slot-interface-v1.1.json`. Its case
+  library builds a Slice's case from the formats in this repo's
+  `spec/slice/formats.yaml` and the board's own `hardware.exceptions`.
 - **Not defined:** a tolerance (boards that meet a format match its values
   to 0.02 mm; those listed below differ by 0.1 mm or more), and board
   thickness (1.6 to 1.85 mm in the board files; Slice_DCMT is 1.85).

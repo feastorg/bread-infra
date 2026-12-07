@@ -11,6 +11,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Changed
+- `formats.yaml` and Slice Interface 1 name the slot interface at its new
+  path in bread-mechanical, `src/bread_case/slot-interface-v1.1.json` (#70).
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.6.0`, so a new board starts on the release.
 
