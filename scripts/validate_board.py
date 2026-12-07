@@ -384,7 +384,9 @@ def board_geometry(text: str) -> dict:
     the bottom edge (the Edge.Cuts maximum KiCad y). Footprint positions are origins, rot is KiCad's
     footprint rotation, box is the courtyard bounding box, or the pads' where there is no courtyard.
     loops are the courtyard outlines as edge lists, and loop_sides gives each one's side ("F" or "B");
-    tht_box bounds the through-hole pads, whose leads come out on the other side, or is None."""
+    tht_box bounds the through-hole pads, whose leads come out on the other side, or is None. placed is False for a
+    footprint KiCad leaves out of placement (exclude_from_pos_files, board_only): a hole, a solder jumper, a test
+    pad."""
     pcb = parse_sexpr(text)
     pts, radii = [], []
     for g in pcb:
@@ -485,7 +487,8 @@ def board_geometry(text: str) -> dict:
              "box": box, "box_from": box_from, "loops": loops + list(open_edges.values()) if crt else None,
              "loop_sides": loop_sides + [k[0] for k in open_edges] if crt else None,
              "tht_box": [min(p[0] for p in tht_pts), min(p[1] for p in tht_pts), max(p[0] for p in tht_pts),
-                         max(p[1] for p in tht_pts)] if tht_pts else None}
+                         max(p[1] for p in tht_pts)] if tht_pts else None,
+             "placed": not {"exclude_from_pos_files", "board_only"} & set((_kid(fp, "attr") or ["attr"])[1:])}
         )
         if "PinSocket_1x10" in lib and "Horizontal" in lib and pads:
             row = (sum(p[0] for p in pads) / len(pads), sum(p[1] for p in pads) / len(pads))

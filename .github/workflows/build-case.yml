@@ -1,10 +1,11 @@
 name: Build Case
 
-# A Slice builds its own case. bread-infra's format check judges the board and reads its geometry. bread-mechanical's
-# case library, pinned below at a tag and run from its own locked environment, builds the tray, lid, front panel and
-# USB plug from the board's format, core and slice.yaml, and checks every part of the board against them. The parts
-# are uploaded as the `slice-case` artifact, which deploy-pages puts on the board's site. A board the case does not
-# fit fails here, with each reason.
+# A Slice builds its own case. bread-infra's format check judges the board and reads its geometry, and KiBot exports
+# the board as STEP with its 3D models placed. bread-mechanical's case library, pinned below at a tag and run from its
+# own locked environment, builds the tray, lid, front panel and USB plug from the board's format, core and
+# slice.yaml, and checks every part of the board against them, by footprint and by height. The parts are uploaded as
+# the `slice-case` artifact, which deploy-pages puts on the board's site. A board the case does not fit fails here,
+# with each reason.
 
 on:
   workflow_call:
@@ -14,17 +15,85 @@ on:
         required: false
         type: string
         default: "main"
+      master_lib_ref:
+        description: "KiCad-Master-Lib ref for the KMLib 3D models"
+        type: string
+        default: main
 
 permissions:
   contents: read
 
 env:
   # bread-mechanical release holding the case library (src/bread_case)
-  CASE_LIBRARY_REF: v0.2.0
+  CASE_LIBRARY_REF: v0.3.0
 
 jobs:
+  board-step:
+    name: Board STEP
+    runs-on: ubuntu-latest
+    # Pinned by tag and digest, as kibot-ci.yml's Fab job: KiBot 1.9.0-5, KiCad 10.0.4, Debian 13.2.
+    container: ghcr.io/inti-cmnb/kicad10_auto_full:1.9.0-5_k10.0.4_d13.2_b4.2.4LTS@sha256:efa7a5d38324a4bc6d887909df45b70164d44686713be702d3d1f1ca7ac00827
+    steps:
+      - name: Checkout calling repo
+        uses: actions/checkout@v4
+        with:
+          path: board
+
+      - name: Checkout bread-infra (KiBot config)
+        uses: actions/checkout@v4
+        with:
+          repository: feastorg/bread-infra
+          ref: ${{ inputs.infra_ref }}
+          path: _bread-infra
+
+      - name: Checkout KiCad-Master-Lib (KMLib 3D models)
+        uses: actions/checkout@v4
+        with:
+          repository: feastorg/KiCad-Master-Lib
+          ref: ${{ inputs.master_lib_ref }}
+          path: _kmlib
+
+      - name: Ensure cache dir exists
+        run: mkdir -p ~/cache_3d
+
+      # A key per run, restoring the newest: a fixed key is saved once and never again, so models fetched later would
+      # be fetched on every run.
+      - name: Cache 3D models
+        uses: actions/cache@v4
+        with:
+          path: ~/cache_3d
+          key: board-step-3d-${{ github.run_id }}
+          restore-keys: |
+            board-step-3d-
+
+      - name: Export the board as STEP
+        run: |
+          export KIBOT_3D_MODELS="$HOME/cache_3d"
+          export KMLIB_LOCAL="$GITHUB_WORKSPACE/_kmlib/kmlib-local"
+          set -- board/hardware/*.kicad_pcb
+          [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "expected one board file, found: $*"; exit 1; }
+          # KiCad 10's stock model library has .step files only, and KiBot fetches a stock model by the name the board
+          # gives; VRML does not export to STEP anyway. So a stock .wrl reference is read as its .step, in this
+          # checkout only.
+          sed -i -E 's#(\$\{(KICAD[0-9]+_3DMODEL_DIR|KISYS3DMOD)\}/[^"]*)\.wrl"#\1.step"#g' "$1"
+          # A part marked do-not-populate may still be fitted, and must fit the case: export it too. KiBot also takes
+          # do-not-populate from the schematic, so the schematics are moved out of its sight.
+          sed -i -E '/\(attr /s/ dnp([ )])/\1/' "$1"
+          mkdir -p _sch && find board/hardware -maxdepth 1 -name '*.kicad_sch' -exec mv {} _sch/ \;
+          kibot -c _bread-infra/kibot/board-step.kibot.yaml -b "$1" -d step board_step
+          test -s step/board.step
+
+      - name: Upload board STEP
+        uses: actions/upload-artifact@v4
+        with:
+          name: board-step
+          path: step/board.step
+          if-no-files-found: error
+          retention-days: 1
+
   build-case:
     name: Build case
+    needs: board-step
     runs-on: ubuntu-latest
     steps:
       - name: Checkout calling repo
@@ -46,6 +115,12 @@ jobs:
           ref: ${{ env.CASE_LIBRARY_REF }}
           path: _bread-mechanical
 
+      - name: Download board STEP
+        uses: actions/download-artifact@v4
+        with:
+          name: board-step
+          path: step
+
       - name: Set up uv
         uses: astral-sh/setup-uv@v6
 
@@ -62,6 +137,7 @@ jobs:
             --slice-yaml board/slice.yaml \
             --findings findings.json \
             --geometry geometry.json \
+            --board-step step/board.step \
             --out slice-case
 
       - name: Upload case

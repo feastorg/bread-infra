@@ -102,6 +102,23 @@ class Manifests(unittest.TestCase):
                 m["hardware"]["core"] = core
                 self.assertNotEqual(self.check("slice.yaml", m)[1], [])
 
+    def test_heights(self):
+        m = copy.deepcopy(SLICE_V2)
+        m["schema_version"] = "2.3"
+        m["hardware"]["heights"] = {"J3": 45, "U1": 18.5}
+        self.assertEqual(self.check("slice.yaml", m), ("slice.schema.v2.json", []))
+        for label, heights in {
+            "zero": {"J3": 0},
+            "negative": {"J3": -1},
+            "text": {"J3": "45 mm"},
+            "blank ref": {"": 4},
+            "ref with a space": {"J 3": 4},
+            "list": [45],
+        }.items():
+            with self.subTest(label):
+                m["hardware"]["heights"] = heights
+                self.assertNotEqual(self.check("slice.yaml", m)[1], [])
+
     def test_rejections(self):
         cases = {
             "dropped field": lambda m: m.update(license={"hardware": "CERN-OHL-S-2.0"}),

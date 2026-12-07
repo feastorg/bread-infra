@@ -173,6 +173,14 @@ class Geometry(unittest.TestCase):
         self.assertEqual([round(v, 3) for v in j1["tht_box"]], [2.75, 37.72, 4.45, 62.28])
         self.assertIsNone(next(f for f in g["fps"] if f["ref"] == "H1")["tht_box"])  # a bare hole has no leads
 
+    def test_placed_follows_the_footprint_attributes(self):
+        g = vb.board_geometry(pcb(70.0, 100.0, [("Device:R", "R1", 20.0, 30.0, 0.0, "F")]))
+        self.assertTrue(next(f for f in g["fps"] if f["ref"] == "R1")["placed"])
+        jumper = pcb(70.0, 100.0, [("Jumper:SolderJumper", "JP1", 20.0, 30.0, 0.0, "F")]).replace(
+            '(property "Reference" "JP1"', '(attr smd exclude_from_pos_files)\n\t\t(property "Reference" "JP1"'
+        )
+        self.assertFalse(next(f for f in vb.board_geometry(jumper)["fps"] if f["ref"] == "JP1")["placed"])
+
 
 TABLE = yaml.safe_load((ROOT_DIR / "spec" / "slice" / "formats.yaml").read_text())
 
