@@ -94,10 +94,17 @@ A green **Validate Board** is the definition of "this board is done".
 in the Slice's own CI. It runs the format check on the board, then
 [bread-mechanical](https://github.com/feastorg/bread-mechanical)'s case library,
 pinned at a release tag (`CASE_LIBRARY_REF`), and uploads the tray, lid, front
-panel and USB plug as the `slice-case` artifact. `deploy-pages.yml` puts them on the
-board's site under `case/`. A board the case does not fit fails the job with each
-reason: a format finding the case is built around, an exception it has no response
-to yet, or a format it has not checked. Run the same steps locally:
+panel and USB plug as STLs, with `case.json` (the inputs it used), in the `slice-case`
+artifact. A board the case does not fit fails the job with each reason: a format
+finding the case is built around, an exception it has no response to yet, or a format
+it has not checked.
+
+A board adopts it in its `docs-pipeline.yml`: a `build-case` job calling the workflow,
+and on `deploy-pages` `with: with_case: true` and `build-case` in its `needs:`, so the
+parts are on the board's site under `case/`. A board whose case fails then fails its
+pipeline, and its site is not deployed until the board is fixed or declared.
+
+Run the same steps locally:
 
 ```sh
 python3 scripts/case_findings.py <repo> --out findings.json

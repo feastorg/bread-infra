@@ -15,7 +15,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   check's findings and bread-mechanical's case library at a pinned tag, and
   uploads it as the `slice-case` artifact (#64). `scripts/case_findings.py`
   writes the findings and refuses a board the check skipped.
-  `deploy-pages.yml` puts a run's `slice-case` on the board's site under `case/`.
+  With its new `with_case` input, `deploy-pages.yml` puts the run's `slice-case`
+  on the board's site under `case/`.
 
 ### Changed
 - E-stop (firmware.md): the 5 V input is 1 kOhm in series with 100 kOhm to
