@@ -382,7 +382,9 @@ def _rot(x: float, y: float, deg: float) -> tuple[float, float]:
 def board_geometry(text: str) -> dict:
     """The board in the format frame: x mm from the bus edge (the Edge.Cuts minimum x), y mm up from
     the bottom edge (the Edge.Cuts maximum KiCad y). Footprint positions are origins, rot is KiCad's
-    footprint rotation, box is the courtyard bounding box, or the pads' where there is no courtyard."""
+    footprint rotation, box is the courtyard bounding box, or the pads' where there is no courtyard.
+    loops are the courtyard outlines as edge lists, and loop_sides gives each one's side ("F" or "B");
+    tht_box bounds the through-hole pads, whose leads come out on the other side, or is None."""
     pcb = parse_sexpr(text)
     pts, radii = [], []
     for g in pcb:
@@ -424,7 +426,7 @@ def board_geometry(text: str) -> dict:
             dx, dy = _rot(px, py, fr)
             return frame(fx + dx, fy + dy)
 
-        pads, pad_box, tht = [], [], False
+        pads, pad_box, tht_pts, tht = [], [], [], False
         for pad in _kids(fp, "pad"):
             pa, size = _kid(pad, "at"), _kid(pad, "size")
             if not pa:
@@ -437,10 +439,12 @@ def board_geometry(text: str) -> dict:
                 for sx, sy in ((hw, hh), (-hw, hh), (hw, -hh), (-hw, -hh)):
                     dx, dy = _rot(sx, sy, pr)
                     pad_box.append((cx + dx, cy - dy))
+                    if pad[2] == "thru_hole":
+                        tht_pts.append((cx + dx, cy - dy))
             drill = _kid(pad, "drill")
             if drill and len(drill) > 1 and drill[1] != "oval" and float(drill[1]) >= 2.5:
                 out["holes"].append((cx, cy, float(drill[1])))
-        crt, loops, open_edges, crt_sides = [], [], {}, set()
+        crt, loops, loop_sides, open_edges, crt_sides = [], [], [], {}, set()
         for item in fp:
             if not (isinstance(item, list) and item and str(item[0]).startswith("fp_")):
                 continue
@@ -454,6 +458,7 @@ def board_geometry(text: str) -> dict:
                 rg = r * _GROW
                 loop = [world(float(c[1]) + rg * math.cos(t), float(c[2]) + rg * math.sin(t)) for t in _ANGLES]
                 loops.append(list(zip(loop, loop[1:] + loop[:1], strict=True)))
+                loop_sides.append(layer[1][0])
                 continue
             corners = [(float(p[1]), float(p[2])) for k in ("start", "mid", "end") if (p := _kid(item, k))]
             if item[0] == "fp_rect" and len(corners) == 2:
@@ -466,6 +471,7 @@ def board_geometry(text: str) -> dict:
             w_pts = [world(*p) for p in pts]
             if item[0] in ("fp_rect", "fp_poly"):  # a closed shape is its own loop
                 loops.append(list(zip(w_pts, w_pts[1:] + w_pts[:1], strict=True)))
+                loop_sides.append(layer[1][0])
             else:  # lines and arcs close up with each other, one group per side
                 open_edges.setdefault(layer[1], []).extend(zip(w_pts[:-1], w_pts[1:], strict=True))
         box_pts, box_from = (crt, "courtyard") if crt else (pad_box, "pads")
@@ -476,7 +482,10 @@ def board_geometry(text: str) -> dict:
         out["fps"].append(
             {"ref": ref, "lib": lib, "x": x, "y": y, "rot": fr % 360, "side": side, "tht": tht,
              "both_sides": tht or len(crt_sides) == 2,
-             "box": box, "box_from": box_from, "loops": loops + list(open_edges.values()) if crt else None}
+             "box": box, "box_from": box_from, "loops": loops + list(open_edges.values()) if crt else None,
+             "loop_sides": loop_sides + [k[0] for k in open_edges] if crt else None,
+             "tht_box": [min(p[0] for p in tht_pts), min(p[1] for p in tht_pts), max(p[0] for p in tht_pts),
+                         max(p[1] for p in tht_pts)] if tht_pts else None}
         )
         if "PinSocket_1x10" in lib and "Horizontal" in lib and pads:
             row = (sum(p[0] for p in pads) / len(pads), sum(p[1] for p in pads) / len(pads))

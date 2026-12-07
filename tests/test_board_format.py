@@ -150,6 +150,29 @@ class Geometry(unittest.TestCase):
         self.assertEqual(r1["box_from"], "pads")
         self.assertEqual([round(v, 3) for v in r1["box"]], [19.6, 29.6, 20.4, 30.4])
 
+    def test_each_courtyard_loop_has_its_side(self):
+        # a top-side part with a courtyard on the back too (a carrier, an edge-mount jack): one loop each side
+        g = vb.board_geometry(
+            pcb(70.0, 100.0, [("Device:R", "R1", 20.0, 30.0, 0.0, "F", (-1.0, -1.0, 1.0, 1.0), (-2.0, -2.0, 2.0, 2.0))])
+        )
+        r1 = next(f for f in g["fps"] if f["ref"] == "R1")
+        self.assertEqual(len(r1["loops"]), len(r1["loop_sides"]))
+        sizes = {
+            s: round(max(a[0] for a, _ in lp) - min(a[0] for a, _ in lp), 3)
+            for lp, s in zip(r1["loops"], r1["loop_sides"], strict=True)
+        }
+        self.assertEqual(sizes, {"F": 2.0, "B": 4.0})
+        # on the back, KiCad flips the layers: its own courtyard is B.CrtYd
+        g = vb.board_geometry(pcb(70.0, 100.0, [("Device:R", "R2", 20.0, 30.0, 0.0, "B")]))
+        self.assertEqual(next(f for f in g["fps"] if f["ref"] == "R2")["loop_sides"], ["B"])
+
+    def test_tht_box_bounds_the_through_hole_pads_only(self):
+        g = vb.board_geometry(pcb(70.0, 100.0, []))
+        j1 = next(f for f in g["fps"] if f["ref"] == "J1")
+        # ten 1.7 mm pads at 2.54 pitch, centred on the row at (3.6, 50): 50 +- (4.5 * 2.54 + 0.85)
+        self.assertEqual([round(v, 3) for v in j1["tht_box"]], [2.75, 37.72, 4.45, 62.28])
+        self.assertIsNone(next(f for f in g["fps"] if f["ref"] == "H1")["tht_box"])  # a bare hole has no leads
+
 
 TABLE = yaml.safe_load((ROOT_DIR / "spec" / "slice" / "formats.yaml").read_text())
 
