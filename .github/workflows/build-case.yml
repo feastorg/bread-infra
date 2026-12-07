@@ -56,14 +56,15 @@ jobs:
       - name: Ensure cache dir exists
         run: mkdir -p ~/cache_3d
 
-      # The same cache as kibot-ci.yml's Fab job: stock models downloaded by either are reused by both.
+      # A key per run, restoring the newest: a fixed key is saved once and never again, so models fetched later would
+      # be fetched on every run.
       - name: Cache 3D models
         uses: actions/cache@v4
         with:
           path: ~/cache_3d
-          key: cache_3d-v1
+          key: board-step-3d-${{ github.run_id }}
           restore-keys: |
-            cache_3d-
+            board-step-3d-
 
       - name: Export the board as STEP
         run: |
