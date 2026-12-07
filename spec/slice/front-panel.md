@@ -70,10 +70,31 @@ The plugs of Slice_LEPD's PicoBlade headers have not been checked. The
 Once it does, each exception is declared in the Slice's `slice.yaml`
 (`hardware.exceptions`).
 
+The prototype Slices break the first rule by design. Their headers and
+terminals are bench connectors: they sit back from the front edge, inside the
+case, with no access through the panel, and the case is opened to reach them.
+None comes near the panel, so the panel needs no notch for them. Distances are
+from each part's courtyard on the S board (W = 70):
+
+| Slice | Bench connectors | Height above board (mm) | Past W + 0.3 (mm) |
+| --- | --- | --- | --- |
+| Slice_PRTO_THTA_S2L | J1–J11, 1×2 to 1×8 pin headers | 8.5 | none, 16.8 short |
+| Slice_PRTO_CONN_S2L | J3–J9, 2-way screw terminals along the top edge | not measured | none, 12.1 short |
+| Slice_PRTO_CONN_S2L | J18–J20, 2×10 pin headers | 8.5 | none, 39.3 short |
+| Slice_PRTO_SMT_S2L | five 2×2 to 2×10 pin headers, with no reference | 8.5 | none, 21.2 short |
+
+This one rule covers them, and the boards declare nothing in `slice.yaml`. The
+format check lists the THTA and CONN connectors as `zones.front_io`
+advisories. It does not see the SMT board's headers, since the zone holds only
+`J` references.
+
 ## Status
 
 The numbers come from [`formats.yaml`](formats.yaml) and from the case model
 in bread-mechanical (`slice-case/design/synth/case.scad` and `panel.scad`),
-which stay the source. The opening has not been measured on a printed case.
+which stay the source. The prototype Slices' heights come from the stock
+KiCad 3D models of their pin headers. Neither a model nor a drawing of CONN's
+TE 282834-2 terminal blocks was in hand, so their height is not measured.
+The opening has not been measured on a printed case.
 There is no printed L case yet
 ([bread-mechanical#17](https://github.com/feastorg/bread-mechanical/issues/17)).
