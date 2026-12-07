@@ -1,0 +1,17 @@
+# The board as a STEP file with every part's 3D model placed, for the case build's height check
+# (.github/workflows/build-case.yml). KiBot fetches a stock model the container lacks from KiCad's library for any
+# ${KICADn_3DMODEL_DIR} or ${KISYS3DMOD} path, into KIBOT_3D_MODELS. LCSC models are not fetched: a part's height
+# comes from its KiCad model or from slice.yaml hardware.heights.
+kibot:
+  version: 1
+
+outputs:
+  - name: board_step
+    comment: Board and placed 3D models, for the case height check
+    type: export_3d
+    dir: .
+    options:
+      format: step
+      output: board.step
+      download: true
+      download_lcsc: false
