@@ -11,6 +11,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Changed
+- `front-panel.md`: the prototype Slices' headers and terminals are excepted
+  from the front-edge rule as bench connectors, reached with the case open.
+  Per board, the table gives their height and how far short of the panel they
+  stop. This covers their `zones.front_io` advisories.
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.7.0`, so a new board starts on the release.
 
