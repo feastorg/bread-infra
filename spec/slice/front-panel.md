@@ -76,7 +76,7 @@ case, with no access through the panel, and the case is opened to reach them.
 None comes near the panel, so the panel needs no notch for them. Distances are
 from each part's courtyard on the S board (W = 70):
 
-| Slice | Bench connectors | Height above board | Past W + 0.3 |
+| Slice | Bench connectors | Height above board (mm) | Past W + 0.3 (mm) |
 | --- | --- | --- | --- |
 | Slice_PRTO_THTA_S2L | J1–J11, 1×2 to 1×8 pin headers | 8.5 | none, 16.8 short |
 | Slice_PRTO_CONN_S2L | J3–J9, 2-way screw terminals along the top edge | not measured | none, 12.1 short |
