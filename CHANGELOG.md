@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.8.0 — 2026-12-07
+
 ### Added
 - `build-case.yml` checks every part of the board against its case: `case_findings.py
   --geometry` writes the board as the format check reads it, and the case library
