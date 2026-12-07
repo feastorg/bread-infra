@@ -54,6 +54,14 @@ pin 6. To meet the rule:
 - Every Slice pulls the line to ground through 100 kOhm, so it reads LOW when
   any contact opens or the chain is unplugged. A pull-down on the Loaf cannot do
   this for a Slice that is unseated, or whose own connection is broken.
+  A 5 V Slice fits 1 kOhm in series from pin 6 to its MCU pin, with the
+  100 kOhm to ground on the MCU side, as Slice_TEMP_NANO_S2L does.
+- A 3.3 V Slice (Pico, Nucleo) divides the line instead: a series resistor to
+  the MCU pin and one from the pin to ground, summing to about 100 kOhm, so the
+  line sees the same load. The 3.3 V templates fit 33 kOhm and 68 kOhm: at the
+  4.3 V run level the pin sees 2.9 V, below its supply and above a CMOS
+  input-high threshold of 0.7 × 3.3 V = 2.3 V (check the MCU's datasheet); with the line at a full 5 V it sees 3.4 V, which puts at most
+  about 3 µA into the pin's clamp.
 - A Slice asserts e-stop on LOW, as today, and fits no pull-up on the line, in
   hardware or firmware. Pull-ups in parallel (20 to 50 kOhm each inside an
   ATmega328P or ATmega4809) would hold an open line HIGH against the pull-downs.
@@ -64,20 +72,22 @@ pin 6. To meet the rule:
   at 5 V, so a 3.3 V pin, such as a Raspberry Pi's, never connects to it directly.
 
 **Not yet met.** What each board has on the line, from the schematics and boards
-in each repo's `hardware/` (Loafs and Ctrl_ESPT 2026-10-25, Slices 2026-12-04):
+in each repo's `hardware/` (Loafs and Ctrl_ESPT 2026-10-25, Slices on main
+2026-12-06):
 
 | Board | E-stop line |
 | --- | --- |
 | Loaf_x004 | `E_STOP_5V` passes bus pin 6 between the chain connectors (J2, J7) and the four Slice sockets, with no pull resistor |
 | Ctrl_ESPT | `E_STOP_5V` has a 10 kOhm pull-up to +5V (R4), and a BSS138 level shifter (Q1) lets the ThingPlus pull it LOW |
-| Slice_DCMT, Slice_RLHT | bus pin 6 goes straight to the Nano's D2; the firmware enables the internal pull-up |
-| Slice_IOCT, Slice_SOLR | 1 kOhm and 100 kOhm to ground: the pull-down is there |
+| Slice_TEMP_NANO_S2L, Slice_RTDM, Slice_THMX, Slice_VCAC | 1 kOhm in series and 100 kOhm to ground: meets the rule |
+| Slice_DCMT, Slice_HEAT, Slice_RLAY, Slice_RLHT | 1 kOhm in series and 100 kOhm to ground, then a 74LVC1G17 and 1 kOhm to D2: meets the rule with JP1 open (the default); JP1 closed adds a 10 kOhm pull-up to +5V that holds an open chain at run, so it is for the bench only |
+| Slice_TEMP_PICO_S2L, Slice_TEMP_PICO_L4L, Slice_TEMP_NUCL_S4L, Slice_TEMP_NUCL_L4L | 33 kOhm in series and 68 kOhm to ground: meets the 3.3 V rule |
+| Slice_IOCT, Slice_SOLR | 1 kOhm to D2, and a second 1 kOhm to a gate node with 100 kOhm to ground: the pull-down is there, off the MCU side |
 | Slice_STPC | 10 kOhm and 47 kOhm to ground, and a 3.3 V Pico pin on the line through 1 kOhm |
-| Slice_TEMP_PICO_S2L, Slice_TEMP_PICO_L4L | no pull-down, and a 3.3 V Pico pin on the line through 1 kOhm |
-| Slice_HEAT | 1 kOhm and 1 MOhm to ground, too weak; JP1 (open by default) adds a 10 kOhm pull-up to +5V |
+| Slice_ACAR_S2L, Slice_ACAR_L2L, Slice_FPSG | 1 kOhm in series, no pull-down |
 | Every other Slice | no pull-down |
 
-So in a stack with a Slice_DCMT or Slice_RLHT, the line idles HIGH and stops only
+So in a stack with a G2 Slice_DCMT or Slice_RLHT, the line idles HIGH and stops only
 when driven LOW, and an open chain reads as released
 ([#20](https://github.com/feastorg/bread-infra/issues/20)).
 `bread-slice-core` 0.2.0 reads the line without the pull-up

@@ -11,6 +11,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Changed
+- E-stop (firmware.md): the 5 V input is 1 kOhm in series with 100 kOhm to
+  ground on the MCU side. A 3.3 V Slice divides the line instead (33 kOhm and
+  68 kOhm on the templates). The table of what each board has is brought to
+  main as of 2026-12-06.
 - `formats.yaml` and Slice Interface 1 name the slot interface at its new
   path in bread-mechanical, `src/bread_case/slot-interface-v1.1.json` (#70).
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
