@@ -88,6 +88,24 @@ python3 scripts/validate_board.py <repo> --master-lib <KiCad-Master-Lib>
 
 A green **Validate Board** is the definition of "this board is done".
 
+### Building a Slice's case
+
+[`build-case.yml`](.github/workflows/build-case.yml) builds a Slice's 3D-printed case
+in the Slice's own CI. It runs the format check on the board, then
+[bread-mechanical](https://github.com/feastorg/bread-mechanical)'s case library,
+pinned at a release tag (`CASE_LIBRARY_REF`), and uploads the tray, lid, front
+panel and USB plug as the `slice-case` artifact. `deploy-pages.yml` puts them on the
+board's site under `case/`. A board the case does not fit fails the job with each
+reason: a format finding the case is built around, an exception it has no response
+to yet, or a format it has not checked. Run the same steps locally:
+
+```sh
+python3 scripts/case_findings.py <repo> --out findings.json
+uv run --project <bread-mechanical> python -m bread_case build \
+  --formats spec/slice/formats.yaml --slice-yaml <repo>/slice.yaml \
+  --findings findings.json --out <empty dir>
+```
+
 ## Development
 
 The scripts' dependencies are declared in `pyproject.toml` and locked in

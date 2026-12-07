@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `build-case.yml`: a Slice builds its own case in its CI, from the format
+  check's findings and bread-mechanical's case library at a pinned tag, and
+  uploads it as the `slice-case` artifact (#64). `scripts/case_findings.py`
+  writes the findings and refuses a board the check skipped.
+  `deploy-pages.yml` puts a run's `slice-case` on the board's site under `case/`.
+
 ### Changed
 - E-stop (firmware.md): the 5 V input is 1 kOhm in series with 100 kOhm to
   ground on the MCU side. A 3.3 V Slice divides the line instead (33 kOhm and

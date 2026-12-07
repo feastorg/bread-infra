@@ -83,6 +83,17 @@ jobs:
           done <<< "${{ steps.cfg.outputs.artifacts }}"
           touch docs/.nojekyll
 
+      # A board that calls build-case in the same run has a `slice-case` artifact: its case parts go on the
+      # site under case/. A board that does not has none, and this step leaves the site as it was.
+      - name: Download case (if built)
+        continue-on-error: true
+        uses: actions/download-artifact@v5
+        with:
+          name: slice-case
+          path: docs/case
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.kibot_run_id }}
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
