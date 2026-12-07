@@ -8,6 +8,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+### Added
+
+- Slice schema 2.3: `hardware.heights` in `schemas/slice.schema.v2.json`, a
+  map of part reference to how far the part stands off the board on its own
+  side, in mm, for a part its 3D model does not show. The case build checks it
+  against the case (bread-mechanical#40). Optional, so every 2.0 to 2.2
+  manifest stays valid; a manifest that uses it says `schema_version: "2.3"`.
+
 ---
 
 ## schema-v2.2 — 2026-12-04
