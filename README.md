@@ -47,6 +47,7 @@ Board repos also need [`templates/ci.yml`](templates/ci.yml) at
 `.github/workflows/ci.yml`, which validates the manifest,
 [`templates/hardware.Makefile`](templates/hardware.Makefile) at
 `hardware/Makefile`, and [`templates/gitignore`](templates/gitignore) at `.gitignore`.
+A Slice's `README.md` starts from [`templates/slice-README.md`](templates/slice-README.md).
 
 ### Migrating a board to KiCad 10
 

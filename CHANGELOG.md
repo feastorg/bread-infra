@@ -10,6 +10,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `templates/slice-README.md`: a short README for a Slice repo, what each
+  section is for, with format and MCU linked to `slice.yaml` rather than
+  copied (#76).
+
 ---
 
 ## v1.7.0 — 2026-12-07
