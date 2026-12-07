@@ -1,9 +1,10 @@
 name: Build Case
 
-# A Slice builds its own case. bread-infra's format check judges the board; bread-mechanical's case library,
-# pinned below at a tag and run from its own locked environment, builds the tray, lid, front panel and USB plug
-# from the board's format, core and slice.yaml. The parts are uploaded as the `slice-case` artifact, which
-# deploy-pages puts on the board's site. A board the case does not fit fails here, with each reason.
+# A Slice builds its own case. bread-infra's format check judges the board and reads its geometry. bread-mechanical's
+# case library, pinned below at a tag and run from its own locked environment, builds the tray, lid, front panel and
+# USB plug from the board's format, core and slice.yaml, and checks every part of the board against them. The parts
+# are uploaded as the `slice-case` artifact, which deploy-pages puts on the board's site. A board the case does not
+# fit fails here, with each reason.
 
 on:
   workflow_call:
@@ -19,7 +20,7 @@ permissions:
 
 env:
   # bread-mechanical release holding the case library (src/bread_case)
-  CASE_LIBRARY_REF: v0.1.0
+  CASE_LIBRARY_REF: v0.2.0
 
 jobs:
   build-case:
@@ -51,7 +52,7 @@ jobs:
       - name: Format check
         run: |
           uv run --no-project --with pyyaml python3 _bread-infra/scripts/case_findings.py board \
-            --out findings.json
+            --out findings.json --geometry geometry.json
 
       - name: Build case
         run: |
@@ -60,6 +61,7 @@ jobs:
             --formats _bread-infra/spec/slice/formats.yaml \
             --slice-yaml board/slice.yaml \
             --findings findings.json \
+            --geometry geometry.json \
             --out slice-case
 
       - name: Upload case
