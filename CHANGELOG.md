@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.7.0 — 2026-12-07
+
 ### Added
 - `build-case.yml`: a Slice builds its own case in its CI, from the format
   check's findings and bread-mechanical's case library at a pinned tag, and
