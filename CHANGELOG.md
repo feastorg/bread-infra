@@ -10,13 +10,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
-### Fixed
-- `validate_board.py` checks that a reference into a stock KiCad library names
-  a symbol or footprint that exists, using the installed stock libraries
-  (`/usr/share/kicad`, the Flatpak runtimes, or `KICAD10_SYMBOL_DIR` /
-  `KICAD10_FOOTPRINT_DIR`). It used to pass any stock reference by library name
-  alone, so `Connector:Conn_01x10_Female`, which KiCad 10 no longer has, passed.
-  When no stock libraries are found it says so and skips the check, as before.
+---
+
+## v1.6.0 — 2026-12-06
 
 ### Added
 - `spec/slice/formats.yaml`: a nano core for slice-L-v0, the same parts at the
@@ -40,6 +36,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   pull-ups and Slice_SOLR's e-stop pull-down are listed.
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.5.1`, so a new board starts on the release.
+
+### Fixed
+- `validate_board.py` checks that a reference into a stock KiCad library names
+  a symbol or footprint that exists, using the installed stock libraries
+  (`/usr/share/kicad`, the Flatpak runtimes, or `KICAD10_SYMBOL_DIR` /
+  `KICAD10_FOOTPRINT_DIR`). It used to pass any stock reference by library name
+  alone, so `Connector:Conn_01x10_Female`, which KiCad 10 no longer has, passed.
+  When no stock libraries are found it says so and skips the check, as before.
 
 ---
 
