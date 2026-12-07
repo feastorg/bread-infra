@@ -19,6 +19,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   on the board's site under `case/`.
 
 ### Changed
+- `front-panel.md`: the prototype Slices' headers and terminals are excepted
+  from the front-edge rule as bench connectors, reached with the case open.
+  Per board, the table gives their height and how far short of the panel they
+  stop. This covers their `zones.front_io` advisories.
 - E-stop (firmware.md): the 5 V input is 1 kOhm in series with 100 kOhm to
   ground on the MCU side. A 3.3 V Slice divides the line instead (33 kOhm and
   68 kOhm on the templates). The table of what each board has is brought to
