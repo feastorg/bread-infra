@@ -59,8 +59,8 @@ pin 6. To meet the rule:
 - A 3.3 V Slice (Pico, Nucleo) divides the line instead: a series resistor to
   the MCU pin and one from the pin to ground, summing to about 100 kOhm, so the
   line sees the same load. The 3.3 V templates fit 33 kOhm and 68 kOhm: at the
-  4.3 V run level the pin sees 2.9 V, above the input-high threshold and below
-  its supply; with the line at a full 5 V it sees 3.4 V, which puts at most
+  4.3 V run level the pin sees 2.9 V, below its supply and above a CMOS
+  input-high threshold of 0.7 × 3.3 V = 2.3 V (check the MCU's datasheet); with the line at a full 5 V it sees 3.4 V, which puts at most
   about 3 µA into the pin's clamp.
 - A Slice asserts e-stop on LOW, as today, and fits no pull-up on the line, in
   hardware or firmware. Pull-ups in parallel (20 to 50 kOhm each inside an
@@ -80,7 +80,7 @@ in each repo's `hardware/` (Loafs and Ctrl_ESPT 2026-10-25, Slices on main
 | Loaf_x004 | `E_STOP_5V` passes bus pin 6 between the chain connectors (J2, J7) and the four Slice sockets, with no pull resistor |
 | Ctrl_ESPT | `E_STOP_5V` has a 10 kOhm pull-up to +5V (R4), and a BSS138 level shifter (Q1) lets the ThingPlus pull it LOW |
 | Slice_TEMP_NANO_S2L, Slice_RTDM, Slice_THMX, Slice_VCAC | 1 kOhm in series and 100 kOhm to ground: meets the rule |
-| Slice_DCMT, Slice_HEAT, Slice_RLAY, Slice_RLHT | 1 kOhm in series and 100 kOhm to ground, then a 74LVC1G17 and 1 kOhm to D2: meets the rule; JP1 (open by default) adds a 10 kOhm pull-up to +5V for the bench |
+| Slice_DCMT, Slice_HEAT, Slice_RLAY, Slice_RLHT | 1 kOhm in series and 100 kOhm to ground, then a 74LVC1G17 and 1 kOhm to D2: meets the rule with JP1 open (the default); JP1 closed adds a 10 kOhm pull-up to +5V that holds an open chain at run, so it is for the bench only |
 | Slice_TEMP_PICO_S2L, Slice_TEMP_PICO_L4L, Slice_TEMP_NUCL_S4L, Slice_TEMP_NUCL_L4L | 33 kOhm in series and 68 kOhm to ground: meets the 3.3 V rule |
 | Slice_IOCT, Slice_SOLR | 1 kOhm to D2, and a second 1 kOhm to a gate node with 100 kOhm to ground: the pull-down is there, off the MCU side |
 | Slice_STPC | 10 kOhm and 47 kOhm to ground, and a 3.3 V Pico pin on the line through 1 kOhm |
