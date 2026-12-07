@@ -62,7 +62,7 @@ metadata:
 | `hardware.mounting.pattern` | yes | board format: `slice-S-v0` (70 x 100) or `slice-L-v0` (100 x 145), per Slice Interface 1 and [formats.yaml](formats.yaml); `null` if the board meets neither | bread-mechanical, format check |
 | `hardware.mcu.form_factor` | no | `nano`, `nucleo32` or `pico`; `mcu: null` for none | bread-mechanical (USB port), format check |
 | `hardware.core` | no (2.2) | version of the board's core, `v0` or `v1`; `v0` when absent. See [Slice board formats](formats.md#versions) | format check |
-| `hardware.heights` | no (2.3) | how far a part stands off the board on its own side, in mm, by reference (`J3: 45.0`), for a part its 3D model does not show: a module on headers, a card in a socket, a part with no model. Used in place of the model's height | case build (bread-mechanical) |
+| `hardware.heights` | no (2.3) | how far a part stands off the board on its own side, in mm, by reference (`J3: 45.0`), for a part its 3D model does not show: a module on headers, a card in a socket, a part with no model. The larger of it and the model's height counts | case build (bread-mechanical) |
 | `hardware.exceptions` | no (2.1) | where the board knowingly differs from its format: a list of `item` (what differs, as the format check names it, e.g. `holes`, `core.led`, `zones.front_io:J2`), `reason`, and optionally `retire_by` (the change that would remove it) and `issue` (a number or URL). See [Slice board formats](formats.md#exceptions) | format check (`validate_board.py`) |
 | `interfaces.host.address_default` | no | default 7-bit I2C address, decimal; `null` if set at run time | whoever sets up the bus |
 | `metadata.tags` | no | free tags | site index |

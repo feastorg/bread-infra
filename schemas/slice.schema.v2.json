@@ -102,7 +102,7 @@
         },
         "heights": {
           "type": "object",
-          "description": "Schema 2.3. How far a part stands off the board on its own side, in mm, by reference, for a part its 3D model does not show: a module on headers, a card in a socket, a part with no model. The case build checks it against the case and prefers it to the model's height.",
+          "description": "Schema 2.3. How far a part stands off the board on its own side, in mm, by reference, for a part its 3D model does not show: a module on headers, a card in a socket, a part with no model. The case build checks it against the case; the larger of it and the model's height counts.",
           "propertyNames": { "pattern": "^\\S+$" },
           "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
         },
