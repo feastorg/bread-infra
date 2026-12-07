@@ -13,7 +13,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ### Added
 - `templates/slice-README.md`: a short README for a Slice repo, what each
   section is for, with format and MCU linked to `slice.yaml` rather than
-  copied (#76).
+  copied, optional pin map and safety line, and where the firmware lives (#76).
+
+### Changed
+- `front-panel.md`: the prototype Slices' headers and terminals are excepted
+  from the front-edge rule as bench connectors, reached with the case open.
+  Per board, the table gives their height and how far short of the panel they
+  stop. This covers their `zones.front_io` advisories.
 
 ---
 

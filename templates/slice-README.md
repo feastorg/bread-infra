@@ -16,6 +16,10 @@ part (sensor, driver, interface IC). -->
 
 **Site:** [schematic, board renders, fab outputs and case](https://feastorg.github.io/<repo>/)
 
+<!-- Only for a board that switches mains or carries high current (VCAC, RLAY, RLHT):
+give its rating and link its hazard notes. Delete this line on every other board. -->
+**Safety:** <e.g. switches 230 V AC at up to 10 A; read [the hazard notes](docs/…) before wiring.>
+
 ## Connections
 
 <!-- Every connector a user wires to, in the order they sit on the board. Leave out
@@ -26,16 +30,32 @@ silkscreen marks it, wherever a wrong guess would damage something. -->
 | --- | --- | --- |
 | J2 | <label> | <pin 1: …, pin 2: …> |
 
+## Nano pin map
+
+<!-- Optional, but include it on any board with firmware: the MCU pin, the net it
+drives or reads, and what for. D2 is the e-stop on every Slice. Rename the section
+for a Pico or Nucleo board. -->
+
+| Pin | Net | Purpose |
+| --- | --- | --- |
+| D2 | ESTOP | E-stop input, LOW = stop |
+
 ## Status
 
 <!-- Has this board been built? Tested, and how far? Link the bench records in
-docs/bench/. State what is known not to work, and link the open issues for it. -->
+docs/bench/. State what is known not to work, and link the open issues for it.
+Give the revision as the silkscreen title shows it, so the README and the board
+agree. -->
 
-- Built: <yes / no; which generation and revision>
+- Built: <yes / no; the revision on the silkscreen title, e.g. G3 r1 MM-YYYY>
 - Tested: <what, with a link to docs/bench/>
 - Known issues: <link to issues, or "none open">
 
 ## Use
 
-<!-- Optional. Anything beyond plugging it into a Loaf: jumpers to set, calibration,
-firmware to flash, settings in software. Leave the section out if there is nothing. -->
+<!-- Anything beyond plugging it into a Loaf: jumpers to set, calibration, settings in
+software. Always say where the firmware lives. -->
+
+Firmware: <`firmware/` in this repo, or the repo that holds it>. It reads the e-stop
+(D2 on a Nano) with no internal pull-up, as [Slice firmware](https://github.com/feastorg/bread-infra/blob/main/spec/slice/firmware.md#e-stop-input)
+requires of a G3 board.
