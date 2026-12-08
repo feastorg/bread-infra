@@ -18,6 +18,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   Slices, the four AQ boards' J2, IAQM's U2-U5 and AOEM's J2-J9 gain it; none
   of them builds a case today.
 
+### Fixed
+- `templates/docs-pipeline.yml` sets the token's permissions: read at the top,
+  contents write for `gen-kibot-index`, and pages and id-token write for
+  `deploy-pages`, as the called workflows declare. Without them CodeQL raised
+  `actions/missing-workflow-permissions` five times on every board.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.9.0`, and `templates/ci.yml` validates manifests against

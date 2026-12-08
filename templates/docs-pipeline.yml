@@ -23,6 +23,10 @@ on:
       - ".github/workflows/**"
   workflow_dispatch:
 
+# Read-only unless a job needs more: each called workflow limits its own token, and a caller's grant caps it.
+permissions:
+  contents: read
+
 jobs:
   # Fails if the board is not aligned with BREADS: KiCad 10 file format, a real
   # (error-severity) schematic-parity gate, every library reference resolving,
@@ -42,6 +46,8 @@ jobs:
   gen-kibot-index:
     if: github.event_name != 'pull_request'
     uses: feastorg/bread-infra/.github/workflows/publish-kibot.yml@v1.9.0
+    permissions:
+      contents: write # commits the KiBot index
     needs: [kibot]
     with:
       kibot_run_id: ${{ needs.kibot.outputs.kibot_run_id }}
@@ -49,6 +55,10 @@ jobs:
   deploy-pages:
     if: github.event_name != 'pull_request'
     uses: feastorg/bread-infra/.github/workflows/deploy-pages.yml@v1.9.0
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     needs: [gen-kibot-index, kibot, build-case]
     with:
       kibot_run_id: ${{ needs.kibot.outputs.kibot_run_id }}
