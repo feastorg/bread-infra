@@ -8,6 +8,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+### Added
+
+- Slice schema 2.4: `hardware.legend` in `schemas/slice.schema.v2.json`, the
+  text the case engraves on the front panel: a `name` and `groups`, each a
+  `header` over its `refs`' pads with optional pin `labels` of 3 characters or
+  fewer (#65). Optional: without it the panel carries the name alone. A
+  manifest that uses it says `schema_version: "2.4"`.
+
 ---
 
 ## schema-v2.3 — 2026-12-07

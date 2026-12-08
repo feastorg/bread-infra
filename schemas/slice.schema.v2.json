@@ -100,6 +100,39 @@
           "default": "v0",
           "description": "Schema 2.2. Version of the board's core: the parts every board of one MCU and format shares (spec/slice/formats.md). v0 when absent."
         },
+        "legend": {
+          "type": "object",
+          "description": "Schema 2.4. The text the case engraves on the Slice's front panel: its name, and headers over its connectors with optional pin labels, placed by the parts' pads. Without it the panel carries the name alone: the id without slice-, in capitals (slice-aqph is AQPH), left off where it does not fit.",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string" },
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["header"],
+                "additionalProperties": false,
+                "properties": {
+                  "header": { "type": "string", "minLength": 1 },
+                  "refs": { "type": "array", "items": { "type": "string", "pattern": "^\\S+$" } },
+                  "labels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["ref", "text"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "ref": { "type": "string", "pattern": "^\\S+$" },
+                        "pads": { "type": "array", "items": { "type": ["integer", "string"] } },
+                        "text": { "type": "string", "minLength": 1, "maxLength": 3 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "heights": {
           "type": "object",
           "description": "Schema 2.3. How far a part stands off the board on its own side, in mm, by reference, for a part its 3D model does not show: a module on headers, a card in a socket, a part with no model. The case build checks it against the case; the larger of it and the model's height counts.",

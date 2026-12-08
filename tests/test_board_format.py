@@ -144,6 +144,15 @@ class Geometry(unittest.TestCase):
         self.assertAlmostEqual(ra["y"], rb["y"], places=6)
         self.assertAlmostEqual(a["bus"]["y"], b["bus"]["y"], places=6)
 
+    def test_pads_are_named_and_placed(self):
+        g = vb.board_geometry(pcb(70.0, 100.0, []))
+        j1 = next(f for f in g["fps"] if f["ref"] == "J1")
+        # the bus socket's ten pads, 1 to 10 at 2.54 pitch down from 50 + 4.5 * 2.54
+        self.assertEqual([p[0] for p in j1["pads"]], [str(n) for n in range(1, 11)])
+        self.assertAlmostEqual(j1["pads"][0][2], 50.0 + 4.5 * 2.54, places=3)
+        self.assertAlmostEqual(j1["pads"][9][2], 50.0 - 4.5 * 2.54, places=3)
+        self.assertTrue(all(abs(p[1] - 3.6) < 1e-3 for p in j1["pads"]))
+
     def test_pad_box_without_courtyard(self):
         g = vb.board_geometry(pcb(70.0, 100.0, [("Device:R", "R1", 20.0, 30.0, 0.0, "F", None)]))
         r1 = next(f for f in g["fps"] if f["ref"] == "R1")

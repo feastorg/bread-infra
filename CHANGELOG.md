@@ -10,6 +10,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `board_geometry` gives each footprint its pads, `[name, x, y]`, which the case
+  library's panel legend is placed by (#65).
+- Slice schema 2.4: `hardware.legend`, the panel's engraved text (see
+  SCHEMA_CHANGELOG).
+
 ### Fixed
 - The format check judges a part with no courtyard by its pads' own shapes:
   a circle as a circle, an oval as a stadium, rotated with the pad, and any
