@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.10.0 — 2026-12-07
+
 ### Added
 - The format check finds a part that crosses W + 0.3, the back of the front
   panel's face (`zones.front_edge:<ref>`, a `beyond_x` zone in `formats.yaml`),
@@ -17,6 +21,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   case library notches the panel for it (bread-mechanical#26). On the 40 public
   Slices, the four AQ boards' J2, IAQM's U2-U5 and AOEM's J2-J9 gain it; none
   of them builds a case today.
+- `build-case.yml` pins the case library at bread-mechanical v0.4.0, which
+  notches the panel for each excepted `zones.front_edge` part (bread-mechanical#26).
 
 ### Fixed
 - `templates/docs-pipeline.yml` sets the token's permissions: read at the top,
