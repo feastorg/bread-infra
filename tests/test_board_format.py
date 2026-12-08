@@ -190,7 +190,10 @@ CORES = [(pattern, mcu) for pattern, fmt in TABLE["formats"].items() for mcu in 
 
 def core_parts(pattern: str, mcu: str, version: str = "v0") -> dict[str, tuple]:
     """The core of one format and MCU as fixture parts, keyed by role, exactly where the table puts them."""
-    parts = TABLE["formats"][pattern]["cores"][mcu]["parts"] | TABLE["core_versions"][version]
+    core = TABLE["formats"][pattern]["cores"][mcu]
+    parts = core["parts"] | TABLE["core_versions"][version]
+    for role, over in (core.get("versions") or {}).get(version, {}).items():
+        parts[role] = parts[role] | over
     out = {}
     for role, p in parts.items():
         ref = p["ref"] if isinstance(p["ref"], str) else p["ref"][-1]
@@ -263,7 +266,9 @@ class FormatCheck(unittest.TestCase):
     def test_v0_board_declared_v1(self):
         for pattern, mcu in CORES:
             with self.subTest(pattern=pattern, mcu=mcu):
-                self.assertEqual(self.items(self.board(pattern, mcu, declared="v1")), ["core.led", "core.led_c"])
+                # a v0 nano board's Nano is soldered; v1 takes the socketed one only
+                want = (["core.mcu"] if mcu == "nano" else []) + ["core.led", "core.led_c"]
+                self.assertEqual(self.items(self.board(pattern, mcu, declared="v1")), want)
 
     def test_v1_parts(self):
         got = {p["ref"]: (p["footprint"], p["at"], p["side"]) for p in TABLE["core_versions"]["v1"].values()}
@@ -365,6 +370,19 @@ class FormatCheck(unittest.TestCase):
     def test_overhang(self):
         repo = self.board(extra=[("Device:R", "R9", 0.2, 80.0, 0.0, "F")])
         self.assertIn("zones.bus_edge_overhang:R9", self.items(repo))
+
+    def test_core_v1_takes_the_socketed_nano_only(self):
+        # bread-infra#71: the case's USB port and plug are checked against a Nano on headers
+        for pattern in ("slice-S-v0", "slice-L-v0"):
+            mcu = core_parts(pattern, "nano", "v1")["mcu"]
+            soldered = ("Module:Arduino_Nano", *mcu[1:])
+            with self.subTest(pattern=pattern):
+                self.assertEqual(mcu[0], "Package:Arduino_Nano_Headers")
+                self.assertEqual(self.items(self.board(pattern, built="v1", declared="v1")), [])
+                repo = self.board(pattern, change={"mcu": soldered}, built="v1", declared="v1")
+                self.assertEqual(self.items(repo), ["core.mcu"])
+                # core v0 is judged as before: either Nano passes
+                self.assertEqual(self.items(self.board(pattern, change={"mcu": soldered})), [])
 
     def test_front_edge(self):
         # a jack whose courtyard reaches 70.4, past W + 0.3 on the S board (the panel face's back): a finding, on

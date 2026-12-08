@@ -697,6 +697,8 @@ def format_findings(repo: Path, table: dict) -> tuple[list[dict], list[str]]:
         add("core", f"hardware.core {version!r} has no entry in formats.yaml")
     else:
         parts = core["parts"] | table["core_versions"][version]
+        for role, over in (core.get("versions") or {}).get(version, {}).items():  # this core's own, per version
+            parts[role] = parts[role] | over
         for item, msg in _core_findings(geom, parts, core["tolerance"]):
             add(item, msg)
 

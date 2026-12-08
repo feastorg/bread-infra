@@ -11,6 +11,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Changed
+- At core v1 the nano core takes only the socketed Nano
+  (`Arduino_Nano_Headers`) for its MCU: a soldered `Arduino_Nano` is a
+  `core.mcu` finding (#71). A core can now change parts per core version, under
+  `versions` in `formats.yaml`. Core v0 is judged as before.
+
+### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.10.0`, so a new board starts on the release.
 

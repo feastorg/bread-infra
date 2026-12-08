@@ -70,6 +70,8 @@ formats:
       # Keyed by slice.yaml hardware.mcu.form_factor. parts: the same in every core version.
       nano: # Slice_TEMP_NANO_S2L
         tolerance: {pos: 0.05, rot: 0.1}
+        versions: # per core version, over parts by role: core v1 takes the socketed Nano only (bread-infra#71)
+          v1: {mcu: {footprint: Arduino_Nano_Headers}}
         parts:
           mcu: {ref: A1, footprint: Arduino_Nano, at: [20.010, 42.360, 0], side: F}
           buck_u: {ref: U1, footprint: SOIC_05WU-7_DIO, at: [6.150, 17.045, 0], side: B} # fleet standard
@@ -141,6 +143,8 @@ formats:
       nano: # no Nano L template; the S nano core at the same place, since the bus row is the same distance
         # from the bottom edge on both formats (Slice_THMX fits it to 0.00 mm)
         tolerance: {pos: 0.05, rot: 0.1}
+        versions: # as slice-S-v0
+          v1: {mcu: {footprint: Arduino_Nano_Headers}}
         parts:
           mcu: {ref: A1, footprint: Arduino_Nano, at: [20.010, 42.360, 0], side: F}
           buck_u: {ref: U1, footprint: SOIC_05WU-7_DIO, at: [6.150, 17.045, 0], side: B}

@@ -36,7 +36,10 @@ changing `hardware.mounting.pattern` in its `slice.yaml`. Nothing changes
 under a board that has not moved.
 
 The core has its own version, `hardware.core` (schema 2.2), `v0` when absent.
-Core `v1` differs from `v0` in the status LED and its 100 nF capacitor.
+Core `v1` differs from `v0` in the status LED and its 100 nF capacitor, and
+on the nano core in the Nano: `v1` takes the socketed Nano only
+(`Arduino_Nano_Headers`), which the case's USB port and plug are checked
+against. A core lists what its versions change under `versions`.
 
 ## What the check looks at
 
