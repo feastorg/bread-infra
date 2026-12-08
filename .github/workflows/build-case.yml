@@ -25,7 +25,7 @@ permissions:
 
 env:
   # bread-mechanical release holding the case library (src/bread_case)
-  CASE_LIBRARY_REF: v0.3.0
+  CASE_LIBRARY_REF: v0.4.0
 
 jobs:
   board-step:
