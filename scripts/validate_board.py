@@ -384,7 +384,8 @@ def board_geometry(text: str) -> dict:
     the bottom edge (the Edge.Cuts maximum KiCad y). Footprint positions are origins, rot is KiCad's
     footprint rotation, box is the courtyard bounding box, or the pads' where there is no courtyard.
     loops are the courtyard outlines as edge lists, and loop_sides gives each one's side ("F" or "B");
-    tht_box bounds the through-hole pads, whose leads come out on the other side, or is None. placed is False for a
+    tht_box bounds the through-hole pads, whose leads come out on the other side, or is None. pad_loops are the
+    pads' own outlines, as loops: what a part with no courtyard is judged by. placed is False for a
     footprint KiCad leaves out of placement (exclude_from_pos_files, board_only): a hole, a solder jumper, a test
     pad."""
     pcb = parse_sexpr(text)
@@ -428,7 +429,7 @@ def board_geometry(text: str) -> dict:
             dx, dy = _rot(px, py, fr)
             return frame(fx + dx, fy + dy)
 
-        pads, pad_box, tht_pts, tht = [], [], [], False
+        pads, pad_box, tht_pts, pad_loops, tht = [], [], [], [], False
         for pad in _kids(fp, "pad"):
             pa, size = _kid(pad, "at"), _kid(pad, "size")
             if not pa:
@@ -440,9 +441,11 @@ def board_geometry(text: str) -> dict:
                 hw, hh, pr = float(size[1]) / 2, float(size[2]) / 2, float(pa[3]) if len(pa) > 3 else 0.0
                 for sx, sy in ((hw, hh), (-hw, hh), (hw, -hh), (-hw, -hh)):
                     dx, dy = _rot(sx, sy, pr)
-                    pad_box.append((cx + dx, cy - dy))
                     if pad[2] == "thru_hole":
                         tht_pts.append((cx + dx, cy - dy))
+                shape = [(cx + dx, cy - dy) for dx, dy in (_rot(sx, sy, pr) for sx, sy in _pad_outline(pad[3], hw, hh))]
+                pad_box += shape
+                pad_loops.append(list(zip(shape, shape[1:] + shape[:1], strict=True)))
             drill = _kid(pad, "drill")
             if drill and len(drill) > 1 and drill[1] != "oval" and float(drill[1]) >= 2.5:
                 out["holes"].append((cx, cy, float(drill[1])))
@@ -488,7 +491,8 @@ def board_geometry(text: str) -> dict:
              "loop_sides": loop_sides + [k[0] for k in open_edges] if crt else None,
              "tht_box": [min(p[0] for p in tht_pts), min(p[1] for p in tht_pts), max(p[0] for p in tht_pts),
                          max(p[1] for p in tht_pts)] if tht_pts else None,
-             "placed": not {"exclude_from_pos_files", "board_only"} & set((_kid(fp, "attr") or ["attr"])[1:])}
+             "placed": not {"exclude_from_pos_files", "board_only"} & set((_kid(fp, "attr") or ["attr"])[1:]),
+             "pad_loops": pad_loops}
         )
         if "PinSocket_1x10" in lib and "Horizontal" in lib and pads:
             row = (sum(p[0] for p in pads) / len(pads), sum(p[1] for p in pads) / len(pads))
@@ -504,6 +508,18 @@ FORMATS = Path(__file__).resolve().parent.parent / "spec" / "slice" / "formats.y
 # the test never shrinks a courtyard.
 _ANGLES = [2 * math.pi * k / 32 for k in range(32)]
 _GROW = 1 / math.cos(math.pi / 32)
+
+
+def _pad_outline(shape: str, hw: float, hh: float) -> list[tuple[float, float]]:
+    """A pad's outline about its centre, unrotated: a circle as a 32-gon around it, an oval as a stadium around it,
+    anything else (rect, roundrect, trapezoid, custom) as its size rectangle, which holds it."""
+    if shape in ("circle", "oval"):
+        r, half = min(hw, hh) * _GROW, abs(hw - hh)  # circumscribed: the polygon holds the curve
+        ends = [math.pi * k / 16 - math.pi / 2 for k in range(17)]  # a half turn, -90 to +90 degrees
+        arc = [(half + r * math.cos(t), r * math.sin(t)) for t in ends]  # the +x end
+        pts = arc + [(-x, -y) for x, y in arc]  # and the -x end, round the other way
+        return pts if hw >= hh else [(-y, x) for x, y in pts]  # long along y: turned a quarter
+    return [(hw, hh), (-hw, hh), (-hw, -hh), (hw, -hh)]
 
 
 def _arc_points(start: tuple, mid: tuple, end: tuple) -> list[tuple[float, float]]:
@@ -567,7 +583,7 @@ def _hits(f: dict, shape: list[float], kind: str) -> bool:
     courtyard, the courtyard's own edges decide: a rotated part's box covers ground its courtyard does not."""
     if not _overlaps(f["box"], shape, kind):
         return False
-    loops = f.get("loops")
+    loops = f.get("loops") or f.get("pad_loops")  # a part with no courtyard is judged by its pads' own shapes
     if not loops:
         return True
     edges = [e for loop in loops for e in loop]

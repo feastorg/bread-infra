@@ -394,6 +394,37 @@ class FormatCheck(unittest.TestCase):
         inside = self.board(extra=[("Device:R", "R9", 60.0, 13.0, 45.0, "F", square)])
         self.assertEqual(self.items(inside), ["zones.corner_towers:R9"])
 
+    def test_pads_judged_by_their_shape(self):
+        # bread-infra#62: a part with no courtyard is judged by its pads. A round pad, d 2.06, on a footprint turned
+        # 45 degrees: its size square, turned, reaches 1.46 from the centre, the copper 1.03. The bus window ends at
+        # x 6.4, so a pad at x 7.6 has its square in the window and its copper clear of it; at x 7.3, both in it.
+        pad = '(pad "1" thru_hole circle (at 0 0 45) (size 2.06 2.06) (drill 1) (layers "*.Cu"))'
+
+        def part(x):
+            repo = self.board()
+            pcb_file = repo / "hardware" / "BREAD_Slice.kicad_pcb"
+            text = pcb_file.read_text()
+            ox, oy, h = 100.0, 40.0, 100.0
+            fp = footprint(
+                "Connector:Pad", "P9", (round(ox + x, 4), round(oy + h - 60.0, 4)), 45.0, pads=[pad], crt=None
+            )
+            pcb_file.write_text(text[: text.rindex(")")] + fp + "\n)\n")
+            return repo
+
+        self.assertNotIn("zones.bus_window:P9", self.items(part(7.6)))
+        self.assertIn("zones.bus_window:P9", self.items(part(7.3)))
+        # an oval pad, 3 x 1.5 turned 90 with the footprint: long along y, so 0.75 wide in x
+        oval = '(pad "1" thru_hole oval (at 0 0 90) (size 3 1.5) (drill 0.8) (layers "*.Cu"))'
+        g = vb.board_geometry(
+            footprint("Connector:Pad", "P8", (110.0, 50.0), 90.0, pads=[oval], crt=None).join(
+                ["(kicad_pcb\n" + edge_cuts(100.0, 40.0, 70.0, 100.0, 5.0) + "\n", "\n)\n"]
+            )
+        )
+        (loop,) = next(f for f in g["fps"] if f["ref"] == "P8")["pad_loops"]
+        xs, ys = [a[0] for a, _ in loop], [a[1] for a, _ in loop]
+        self.assertAlmostEqual(max(xs) - min(xs), 1.5, delta=0.02)
+        self.assertAlmostEqual(max(ys) - min(ys), 3.0, delta=0.02)
+
     def test_rotated_courtyard_against_a_hole(self):
         square = (-3.0, -3.0, 3.0, 3.0)
         # the diamond's nearest point is 6.9 from the hole at (5, 5); its box is 3.9
