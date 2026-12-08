@@ -713,6 +713,8 @@ def format_findings(repo: Path, table: dict) -> tuple[list[dict], list[str]]:
             shapes.append(("rect", zone["rect"]))
         if zone.get("beyond") == "bus_edge":
             shapes.append(("rect", [-1e6, -1e6, 0.0, 1e6]))
+        if "beyond_x" in zone:  # everything past a line parallel to the front edge
+            shapes.append(("rect", [zone["beyond_x"], -1e6, 1e6, 1e6]))
         side = zone.get("side", "both")
         for f in placed:
             if "bus" in zone.get("allow", []) and is_bus(f):
