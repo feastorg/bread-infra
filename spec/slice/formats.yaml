@@ -49,6 +49,9 @@ formats:
       bus_edge_overhang: # nothing but the bus socket crosses the bus edge
         beyond: bus_edge
         allow: [bus]
+      front_edge: # front-panel.md: nothing rigid reaches past W + 0.3, the back of the panel face (case.scad case_E1 =
+        # W + board_clear 0.3). A part that does is excepted in slice.yaml, and the case notches the panel for it.
+        beyond_x: 70.3
       bus_window: # slot-if bus_edge_zone.case_bus_window: "within 6.4 of the bus edge and |A| <= 15.4, only the bus socket"
         rect: [0.0, 34.6, 6.4, 65.4]
         side: F
@@ -119,6 +122,8 @@ formats:
       bus_edge_overhang: # as slice-S-v0
         beyond: bus_edge
         allow: [bus]
+      front_edge: # as slice-S-v0: W + 0.3
+        beyond_x: 100.3
       bus_window: # slot-if case_bus_window, as slice-S-v0 (the bus row is 50.0 up on both formats)
         rect: [0.0, 34.6, 6.4, 65.4]
         side: F

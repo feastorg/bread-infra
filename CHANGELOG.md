@@ -10,6 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- The format check finds a part that crosses W + 0.3, the back of the front
+  panel's face (`zones.front_edge:<ref>`, a `beyond_x` zone in `formats.yaml`),
+  so front-panel.md's rule is checked. A Slice that keeps one excepts it, and the
+  case library notches the panel for it (bread-mechanical#26). On the 40 public
+  Slices, the four AQ boards' J2, IAQM's U2-U5 and AOEM's J2-J9 gain it; none
+  of them builds a case today.
+
 ### Fixed
 - `templates/docs-pipeline.yml` sets the token's permissions: read at the top,
   contents write for `gen-kibot-index`, and pages and id-token write for
