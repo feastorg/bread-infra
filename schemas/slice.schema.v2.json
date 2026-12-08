@@ -102,7 +102,7 @@
         },
         "legend": {
           "type": "object",
-          "description": "Schema 2.4. The text the case engraves on the Slice's front panel: its name, and headers over its connectors with optional pin labels, placed by the parts' pads. Without it the panel carries the name alone, the id without Slice_.",
+          "description": "Schema 2.4. The text the case engraves on the Slice's front panel: its name, and headers over its connectors with optional pin labels, placed by the parts' pads. Without it the panel carries the name alone: the id without slice-, in capitals (slice-aqph is AQPH), left off where it does not fit.",
           "additionalProperties": false,
           "properties": {
             "name": { "type": "string" },
