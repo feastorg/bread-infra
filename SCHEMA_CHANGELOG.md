@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+---
+
+## schema-v2.4 — 2026-12-08
+
 ### Added
 
 - Slice schema 2.4: `hardware.legend` in `schemas/slice.schema.v2.json`, the

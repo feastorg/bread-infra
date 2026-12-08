@@ -10,7 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.11.0 — 2026-12-08
+
 ### Added
+- `build-case.yml` pins the case library at bread-mechanical v0.5.0, which
+  engraves the Slice's legend on the panel: `hardware.legend`, or the id's name
+  alone (bread-mechanical#50, #65).
 - `board_geometry` gives each footprint its pads, `[name, x, y]`, which the case
   library's panel legend is placed by (#65).
 - Slice schema 2.4: `hardware.legend`, the panel's engraved text (see
