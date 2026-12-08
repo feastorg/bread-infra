@@ -425,6 +425,50 @@ class FormatCheck(unittest.TestCase):
         self.assertAlmostEqual(max(xs) - min(xs), 1.5, delta=0.02)
         self.assertAlmostEqual(max(ys) - min(ys), 3.0, delta=0.02)
 
+    def test_a_box_that_reaches_a_zone_is_not_a_finding_when_the_pads_do_not(self):
+        # two small pads on a diagonal: their box reaches the bus window (x <= 6.4, y 34.6..65.4) at its corner,
+        # neither pad does, so the part is judged by its pads' own outlines (_hits with pad_loops)
+        pads = [
+            '(pad "1" smd rect (at -2 2 0) (size 1 1) (layers "F.Cu"))',
+            '(pad "2" smd rect (at 2 3.7 0) (size 1 1) (layers "F.Cu"))',
+        ]
+        repo = self.board()
+        pcb_file = repo / "hardware" / "BREAD_Slice.kicad_pcb"
+        text = pcb_file.read_text()
+        # centre at board (8.2, 68.2): pad 1 spans x 5.7..6.7, y 65.7..66.7 (above the window), pad 2 x 9.7..10.7,
+        # y 64.0..65.0 (right of it); their box, x 5.7..10.7, y 64.0..66.7, takes in the window's corner
+        fp = footprint("Connector:Pad", "P7", (108.2, 71.8), 0.0, pads=pads, crt=None)
+        pcb_file.write_text(text[: text.rindex(")")] + fp + "\n)\n")
+        g = vb.board_geometry(pcb_file.read_text())
+        box = next(f for f in g["fps"] if f["ref"] == "P7")["box"]
+        self.assertLess(box[0], 6.4)  # the box reaches into the window ...
+        self.assertLess(box[1], 65.4)
+        self.assertNotIn("zones.bus_window:P7", self.items(repo))
+
+    def test_a_round_pad_outline_holds_its_circle(self):
+        # every edge of the 32-gon is outside the circle: the closest point of each edge to the centre is >= r
+        r = 1.03
+        pts = vb._pad_outline("circle", r, r)
+        edges = list(zip(pts, pts[1:] + pts[:1], strict=True))
+        self.assertGreaterEqual(min(vb._seg_dist((0.0, 0.0), a, b) for a, b in edges), r - 1e-9)
+        stadium = vb._pad_outline("oval", 2.0, 1.0)  # its round ends too
+        edges = list(zip(stadium, stadium[1:] + stadium[:1], strict=True))
+        self.assertGreaterEqual(min(vb._seg_dist((1.0, 0.0), a, b) for a, b in edges), 1.0 - 1e-9)
+
+    def test_an_oval_pad_turns_the_right_way(self):
+        # an oval 3 x 1.5 at 30 degrees on an unrotated footprint: its long axis runs up-right in the board frame
+        oval = '(pad "1" thru_hole oval (at 0 0 30) (size 3 1.5) (drill 0.8) (layers "*.Cu"))'
+        g = vb.board_geometry(
+            footprint("Connector:Pad", "P6", (110.0, 50.0), 0.0, pads=[oval], crt=None).join(
+                ["(kicad_pcb\n" + edge_cuts(100.0, 40.0, 70.0, 100.0, 5.0) + "\n", "\n)\n"]
+            )
+        )
+        (loop,) = next(f for f in g["fps"] if f["ref"] == "P6")["pad_loops"]
+        far = max((a for a, _ in loop), key=lambda p: (p[0] - 10.0) ** 2 + (p[1] - 90.0) ** 2)
+        # KiCad turns counter-clockwise as seen on the board, y up: the far end of the long axis is at +x, +y
+        self.assertGreater(far[0], 10.0)
+        self.assertGreater(far[1], 90.0)
+
     def test_rotated_courtyard_against_a_hole(self):
         square = (-3.0, -3.0, 3.0, 3.0)
         # the diamond's nearest point is 6.9 from the hole at (5, 5); its box is 3.9

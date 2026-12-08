@@ -512,7 +512,8 @@ _GROW = 1 / math.cos(math.pi / 32)
 
 def _pad_outline(shape: str, hw: float, hh: float) -> list[tuple[float, float]]:
     """A pad's outline about its centre, unrotated: a circle as a 32-gon around it, an oval as a stadium around it,
-    anything else (rect, roundrect, trapezoid, custom) as its size rectangle, which holds it."""
+    anything else as its size rectangle. That holds a rect or roundrect, not a trapezoid's flare or a custom pad's
+    primitives past its size; no courtyard-less part on the Slices has either."""
     if shape in ("circle", "oval"):
         r, half = min(hw, hh) * _GROW, abs(hw - hh)  # circumscribed: the polygon holds the curve
         ends = [math.pi * k / 16 - math.pi / 2 for k in range(17)]  # a half turn, -90 to +90 degrees
