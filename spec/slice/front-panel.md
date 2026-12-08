@@ -46,8 +46,10 @@ file says where they go; nothing is added to `slice.yaml`:
 The case library cuts the notch for an excepted part
 ([bread-mechanical#26](https://github.com/feastorg/bread-mechanical/issues/26)):
 over the part's courtyard, 0.5 wider on each side, from the slot up to 0.5
-above the part's height (its 3D model, or `hardware.heights`), or the full
-height where the part has neither. Cable-exit footprints are not read yet.
+above the part's height. The height must come from the part's 3D model;
+`hardware.heights` can raise it, for a mated plug larger than the jack, but
+cannot set it alone. Without a model height the notch runs the full height.
+Cable-exit footprints are not read yet.
 
 [Slice_ACAR_S2L](https://github.com/feastorg/Slice_ACAR_S2L) is the worked
 example. Its probe jack is turned toward the front and down, the mated plug
