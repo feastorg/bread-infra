@@ -10,16 +10,20 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.9.0 — 2026-12-07
+
 ### Added
 - `board_geometry` gives each courtyard loop its side (`loop_sides`, F or B)
   and each footprint the box of its through-hole pads (`tht_box`), so the case
   library can probe a part's back courtyard and its leads against the lid
   (bread-mechanical#42). Both are new keys; nothing else changes.
-- `build-case.yml` checks each part's height against the case (bread-mechanical#40).
-  A new `board-step` job exports the board as STEP with its 3D models placed,
-  using KiBot in the Fab job's container, with its own 3D model cache and a
-  config of its own (`kibot/board-step.kibot.yaml`), so no board's KiBot
-  config changes. Stock
+- `build-case.yml` checks each part's height against the case, with the case
+  library at bread-mechanical v0.3.0 (bread-mechanical#40). A new `board-step`
+  job exports the board as STEP with its 3D models placed, using KiBot in the
+  Fab job's container, with its own 3D model cache and a config of its own
+  (`kibot/board-step.kibot.yaml`), so no board's KiBot config changes. Stock
   models are fetched as `.step`, the only format KiCad 10's library has, and
   do-not-populate parts are exported too. The case library refuses a case a
   part stands out of, and `case.json` lists the parts with no height.
