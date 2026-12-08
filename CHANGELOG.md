@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Fixed
+- The format check judges a part with no courtyard by its pads' own shapes:
+  a circle as a circle, an oval as a stadium, rotated with the pad, and any
+  other pad by its size rectangle (#62). It took each pad's size rectangle,
+  so a rotated round pad reached 41% further than its copper.
+  `board_geometry` writes the outlines as `pad_loops`.
+
 ### Changed
 - At core v1 the nano core takes only the socketed Nano
   (`Arduino_Nano_Headers`) for its MCU: a soldered `Arduino_Nano` is a
