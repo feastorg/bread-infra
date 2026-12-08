@@ -67,7 +67,8 @@ formats:
         holds: "^J[0-9]+$" # connectors, by reference, the bus socket excepted; judged on the board, so one may cross the front edge
         enforced: false # v0: reported, never a failure
     cores:
-      # Keyed by slice.yaml hardware.mcu.form_factor. parts: the same in every core version.
+      # Keyed by slice.yaml hardware.mcu.form_factor. parts: the same in every core version, but for the
+      # core_versions parts above and a core's own versions, which change parts by role.
       nano: # Slice_TEMP_NANO_S2L
         tolerance: {pos: 0.05, rot: 0.1}
         versions: # per core version, over parts by role: core v1 takes the socketed Nano only (bread-infra#71)
