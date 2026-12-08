@@ -341,9 +341,10 @@ class FormatCheck(unittest.TestCase):
         self.assertEqual(self.findings(repo)[0], [])
 
     def test_connector_leaving_the_front_edge(self):
-        # a terminal whose courtyard crosses the far edge leaves through the panel: inside front_io
+        # a terminal whose courtyard crosses the far edge is inside front_io (judged on the board), but reaches 71.0,
+        # past the panel face's back at W + 0.3 (front-panel.md): one front_edge finding, nothing else
         repo = self.board(extra=[("Connector:Screw_Terminal", "J2", 66.0, 50.0, 0.0, "F", (-5.0, -3.0, 5.0, 3.0))])
-        self.assertEqual(self.findings(repo)[0], [])
+        self.assertEqual([f["item"] for f in self.findings(repo)[0]], ["zones.front_edge:J2"])
 
     def test_part_in_bus_strip(self):
         repo = self.board(extra=[("Device:R", "R9", 0.6, 80.0, 0.0, "B")])
@@ -364,6 +365,20 @@ class FormatCheck(unittest.TestCase):
     def test_overhang(self):
         repo = self.board(extra=[("Device:R", "R9", 0.2, 80.0, 0.0, "F")])
         self.assertIn("zones.bus_edge_overhang:R9", self.items(repo))
+
+    def test_front_edge(self):
+        # a jack whose courtyard reaches 70.4, past W + 0.3 on the S board (the panel face's back): a finding, on
+        # either format, and an exception makes it excepted
+        jack = ("Connector:BNC", "J9", 67.4, 50.0, 0.0, "F", (-2.0, -5.0, 3.0, 5.0))
+        self.assertIn("zones.front_edge:J9", self.items(self.board(extra=[jack])))
+        flush = ("Connector:BNC", "J9", 67.2, 50.0, 0.0, "F", (-2.0, -5.0, 3.0, 5.0))  # 70.2: short of the line
+        self.assertNotIn("zones.front_edge:J9", self.items(self.board(extra=[flush])))
+        under = ("Device:R", "R9", 67.4, 50.0, 0.0, "B", (-2.0, -5.0, 3.0, 5.0))  # the bottom side too
+        self.assertIn("zones.front_edge:R9", self.items(self.board(extra=[under])))
+        excepted = self.board(extra=[jack], exceptions=[{"item": "zones.front_edge:J9", "reason": "a BNC jack"}])
+        self.assertIn("zones.front_edge:J9", self.items(excepted, "excepted"))
+        l_jack = ("Connector:BNC", "J9", 97.4, 70.0, 0.0, "F", (-2.0, -5.0, 3.0, 5.0))
+        self.assertIn("zones.front_edge:J9", self.items(self.board(pattern="slice-L-v0", extra=[l_jack])))
 
     def test_hole_keepout_and_boss(self):
         repo = self.board(extra=[("Device:R", "R9", 8.0, 8.0, 0.0, "F")])

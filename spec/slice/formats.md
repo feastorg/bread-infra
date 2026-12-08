@@ -58,6 +58,9 @@ The check reads `hardware.mounting.pattern`, `hardware.mcu.form_factor` and
   box does not stand in for it. A part occupies its own side, and both sides
   if it has plated through-hole pads or a courtyard on both sides.
   Mounting-hole footprints are left out.
+- **Front edge** (`zones.front_edge`): no part past W + 0.3, the back of the
+  front panel's face ([front panel](front-panel.md)). A Slice that keeps one
+  declares it in `hardware.exceptions`, and the case notches the panel for it.
 - **Hole keep-out**: no part within `holes.keepout_r` of a hole centre.
 
 Findings are named so an exception can match them: `outline`, `corner_r`,

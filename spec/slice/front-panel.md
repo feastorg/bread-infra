@@ -43,8 +43,11 @@ file says where they go; nothing is added to `slice.yaml`:
   one declares it in `hardware.exceptions`, and the notch follows the part's
   courtyard.
 
-The case library that cuts these notches is planned in
-[bread-mechanical#22](https://github.com/feastorg/bread-mechanical/issues/22).
+The case library cuts the notch for an excepted part
+([bread-mechanical#26](https://github.com/feastorg/bread-mechanical/issues/26)):
+over the part's courtyard, 0.5 wider on each side, from the slot up to 0.5
+above the part's height (its 3D model, or `hardware.heights`), or the full
+height where the part has neither. Cable-exit footprints are not read yet.
 
 [Slice_ACAR_S2L](https://github.com/feastorg/Slice_ACAR_S2L) is the worked
 example. Its probe jack is turned toward the front and down, the mated plug
@@ -66,9 +69,10 @@ These ten Slices do not meet the rule today:
 | Slice_THMX | the plugs of eight thermocouple jacks |
 
 The plugs of Slice_LEPD's PicoBlade headers have not been checked. The
-[format check](formats.md#what-the-check-looks-at) does not test this rule yet.
-Once it does, each exception is declared in the Slice's `slice.yaml`
-(`hardware.exceptions`).
+[format check](formats.md#what-the-check-looks-at) finds a part that crosses
+W + 0.3 (`zones.front_edge:<ref>`). It cannot see a plug, so the USB, audio
+and thermocouple sockets above pass it. Each exception is declared in the
+Slice's `slice.yaml` (`hardware.exceptions`).
 
 The prototype Slices break the first rule by design. Their headers and
 terminals are bench connectors: they sit back from the front edge, inside the
