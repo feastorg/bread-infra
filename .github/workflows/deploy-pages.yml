@@ -32,8 +32,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # Staging and uploading the site is one job and deploying it another. Deploying in the job that uploaded
+  # failed on about 1 in 7 runs: deploy-pages found no artifact seconds after the upload reported success.
+  # And re-running that job uploaded a second github-pages artifact, which deploy-pages refuses. A deploy
+  # job that needs build starts after the upload is done, and re-running it reuses the one artifact.
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -84,6 +91,13 @@ jobs:
         with:
           path: ./_site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

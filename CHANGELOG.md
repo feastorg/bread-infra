@@ -14,6 +14,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.12.1`, so a new board starts on the release.
 
+### Fixed
+- `deploy-pages.yml` uploads the site in a `build` job and deploys it in
+  a `deploy` job that needs it. Deploying in the job that uploaded failed
+  on about 1 in 7 runs with no `github-pages` artifact found, and a re-run
+  of that job then failed on a second `github-pages` artifact. A failed
+  deploy can now be re-run on its own (#110).
+
 ---
 
 ## v1.12.1 — 2026-12-08
