@@ -1,4 +1,4 @@
-# Design Contraints
+# Design Constraints
 
 ## General PCB Constraints
 

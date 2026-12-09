@@ -1,4 +1,4 @@
-# Design Contraints
+# Design Constraints (Legacy)
 
 This is for classic two layer boards BREADS has originally been constrained to.
 
