@@ -1,4 +1,4 @@
-# Slice Concept
+# Slice Definition
 
 A **Slice** is a **Standardized Logic Interface and Capability Element**.
 
