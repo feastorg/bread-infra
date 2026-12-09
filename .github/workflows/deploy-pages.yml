@@ -1,5 +1,9 @@
 name: Deploy to GitHub Pages
 
+# The board's documentation is published on feastorg.github.io, under /hardware/<repo>/. A board's own Pages
+# site keeps what only its CI makes: its KiBot outputs, renders and case, an outputs.json the hub reads, and
+# redirects from every page its old docs site had to the matching page on the hub. No Jekyll site is built.
+
 on:
   workflow_call:
     inputs:
@@ -12,10 +16,6 @@ on:
         required: false
         type: string
         default: "main"
-      commit_sha:
-        description: "Exact commit to deploy"
-        required: true
-        type: string
       with_case:
         description: "Put this run's slice-case artifact (from build-case) on the site under case/"
         required: false
@@ -35,11 +35,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo @ commit
+      - name: Checkout repo
         uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.commit_sha }}
-          fetch-depth: 0
 
       - name: Install PyYAML
         run: pip install --user pyyaml
@@ -51,42 +48,13 @@ jobs:
           ref: ${{ inputs.infra_ref }}
           path: _infra
 
-      - name: Inject FEAST theme assets (if configured)
-        run: |
-          python _infra/scripts/inject_feast_assets.py
-
-      - name: Load artifact list
-        id: cfg
-        run: |
-          python3 - <<'PY'
-          import os, yaml
-          cfg = yaml.safe_load(open("docs/kibot/config.kibot.site.yml"))
-          arts = cfg.get("artifacts", [])
-          with open(os.environ["GITHUB_OUTPUT"], "a") as g:
-              g.write("artifacts<<EOF\n")
-              g.write("\n".join(arts))
-              g.write("\nEOF\n")
-          PY
-
-      - name: Download latest KiBot artifact (from KiBot run)
+      - name: Download KiBot outputs (from the KiBot run)
         uses: actions/download-artifact@v5
         with:
           name: kibot-site
           path: _downloads
           repository: ${{ github.repository }}
           run-id: ${{ inputs.kibot_run_id }}
-
-      - name: Stage selected KiBot outputs into docs/kibot (build-only)
-        run: |
-          set -euo pipefail
-          mkdir -p docs/kibot
-          while IFS= read -r pat; do
-            [ -z "$pat" ] && continue
-            while IFS= read -r -d '' SRC; do
-              cp -f "$SRC" "docs/kibot/$(basename "$SRC")"
-            done < <(find _downloads -type f -ipath "*/$pat" -print0)
-          done <<< "${{ steps.cfg.outputs.artifacts }}"
-          touch docs/.nojekyll
 
       # A board that calls build-case sets with_case and makes this job need build-case, so the artifact is
       # there before this runs. It comes from this workflow run; a failure to download it fails the deploy.
@@ -95,16 +63,21 @@ jobs:
         uses: actions/download-artifact@v5
         with:
           name: slice-case
-          path: docs/case
+          path: _case
+
+      - name: Stage the site
+        run: >-
+          python3 _infra/scripts/stage_board_site.py
+          --repo "${{ github.event.repository.name }}"
+          --artifacts _downloads
+          --config docs/kibot/config.kibot.site.yml
+          --docs docs
+          ${{ inputs.with_case && '--case _case' || '' }}
+          --commit "${{ github.sha }}"
+          --out _site
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
-
-      - name: Build Jekyll site
-        uses: actions/jekyll-build-pages@v1
-        with:
-          source: ./docs
-          destination: ./_site
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -11,9 +11,24 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Changed
+- `deploy-pages.yml` no longer builds a Jekyll docs site. A board's
+  documentation is published on feastorg.github.io, under
+  `/hardware/<repo>/`. The board's own Pages site keeps its KiBot outputs
+  (`kibot/`), its renders (`renders/`), its case (`case/`) and an
+  `outputs.json` listing them, staged by the new
+  `scripts/stage_board_site.py`. Its root, `kibot/` and every page of the old
+  docs site redirect to the matching page on feastorg.github.io (#101).
+- `deploy-pages.yml` builds from the run's own commit: its `commit_sha` input
+  is gone, along with the commit it named.
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.11.0`, and `templates/ci.yml` validates manifests against
   `schema-v2.4`, so a new board starts on the release.
+
+### Removed
+- `publish-kibot.yml`, which committed `📄 KiBot index + board renders (auto)`
+  to every board's `main` on each build, and the scripts only it and the old
+  docs site used: `generate_kibot_index.py` and `inject_feast_assets.py`.
+  Boards pinned to an earlier release keep running that release's copies.
 
 ---
 
