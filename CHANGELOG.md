@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.12.1 — 2026-12-08
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.12.0`, so a new board starts on the release. The
@@ -21,10 +25,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   `config.kibot.4layer.yaml` autoscales (`scaling: 0`) instead of drawing
   at 2.2×, which cut a 70 × 100 mm Slice off at the top and bottom. The
   autoscale margins (20 mm across, 50 mm down) keep the board inside the
-  frame and above the title block. A
-  board picks this up when its `hardware/config.kibot.yaml` is copied
-  from the template again. Gerbers, drill and position files are
-  unchanged (#102).
+  frame and above the title block. A board picks this up when its
+  `hardware/config.kibot.yaml` is copied from the template again.
+  Gerbers, drill and position files are unchanged (#102).
 
 ---
 
