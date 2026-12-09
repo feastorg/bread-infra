@@ -40,8 +40,23 @@ It is not meant to be triggered directly.
 
 To use in other repos, copy [`templates/docs-pipeline.yml`](templates/docs-pipeline.yml)
 to `.github/workflows/docs-pipeline.yml`. It wires up board validation, KiBot ERC/DRC,
-and the docs site, and it runs on **pull requests** as well as pushes — hardware checks
-that only run after merge cannot stop anything from breaking.
+and the board's Pages site, and it runs on **pull requests** as well as pushes — hardware
+checks that only run after merge cannot stop anything from breaking.
+
+A board's documentation, its `docs/` folder, is published on
+[feastorg.github.io](https://feastorg.github.io/hardware/), under `/hardware/<repo>/`.
+`deploy-pages.yml` gives the board's own Pages site what only its CI makes, staged by
+[`scripts/stage_board_site.py`](scripts/stage_board_site.py):
+
+| Path | What |
+| --- | --- |
+| `kibot/<file>` | the outputs `docs/kibot/config.kibot.site.yml` lists under `artifacts` |
+| `renders/<image>` | the board images it lists under `images` |
+| `case/<part>.stl` | the printed case, when the board builds one |
+| `outputs.json` | what the site holds, for feastorg.github.io to read |
+
+Its root, `kibot/` and every page the board's old docs site had redirect to the matching
+page on feastorg.github.io. Nothing is committed back to the board's `main`.
 
 Board repos also need [`templates/ci.yml`](templates/ci.yml) at
 `.github/workflows/ci.yml`, which validates the manifest,
@@ -111,7 +126,7 @@ the whole pipeline then fails to start.
 
   deploy-pages:
     uses: feastorg/bread-infra/.github/workflows/deploy-pages.yml@vX.Y.Z
-    needs: [gen-kibot-index, kibot, build-case]
+    needs: [kibot, build-case]
     with:
       # ...as before, plus:
       with_case: true
