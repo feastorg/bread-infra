@@ -19,7 +19,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ### Fixed
 - `PCB.pdf` fits the page: `pcb_print` in `config.kibot.2layer.yaml` and
   `config.kibot.4layer.yaml` autoscales (`scaling: 0`) instead of drawing
-  at 2.2×, which cut a 70 × 100 mm Slice off at the top and bottom. A
+  at 2.2×, which cut a 70 × 100 mm Slice off at the top and bottom. The
+  autoscale margins (20 mm across, 50 mm down) keep the board inside the
+  frame and above the title block. A
   board picks this up when its `hardware/config.kibot.yaml` is copied
   from the template again. Gerbers, drill and position files are
   unchanged (#102).
