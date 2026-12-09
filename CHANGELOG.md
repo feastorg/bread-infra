@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.12.0 — 2026-12-08
+
 ### Changed
 - `deploy-pages.yml` no longer builds a Jekyll docs site. A board's
   documentation is published on feastorg.github.io, under
