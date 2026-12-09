@@ -10,6 +10,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Changed
+- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
+  workflows at `@v1.12.0`, so a new board starts on the release. The
+  pipeline has no `gen-kibot-index` job, so no job in it writes to the
+  board's repository.
+
 ---
 
 ## v1.12.0 — 2026-12-08
