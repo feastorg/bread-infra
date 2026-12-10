@@ -1,7 +1,7 @@
 lcsc,footprint,footprint_hash,package,status,fit,method,angle,offset_x_mm,offset_y_mm,residual_mm,pin1,notes,checked
 C1790,Capacitor_SMD:C_0805_2012Metric,2034006fc014c74d,C0805,green,fits,axis,0,0.000,0.000,0.050,"n/a, not polarized",,2026-12-10
 C7484,Package_TO_SOT_SMD:SOT-23-5,36d548f0f34abe64,SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR,green,fits,geometry,180,0.033,0.000,0.159,ok,,2026-12-10
-C7848,Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm,68ee931e4412ef46,TSSOP-20_L6.5-W4.4-P0.65-LS6.4-BL,green,fits,geometry,270,0.000,-0.000,0.008,ok,,2026-12-10
+C7848,Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm,68ee931e4412ef46,TSSOP-20_L6.5-W4.4-P0.65-LS6.4-BL,green,fits,geometry,270,0.000,0.000,0.008,ok,,2026-12-10
 C8545,Package_TO_SOT_SMD:SOT-23,78898048b5aba4f2,SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR,green,fits,geometry,180,0.021,0.000,0.059,ok,,2026-12-10
 C12891,Capacitor_SMD:C_1206_3216Metric,4970a1e196597c56,C1206,green,fits,axis,0,0.000,0.000,0.118,"n/a, not polarized",,2026-12-10
 C13585,Capacitor_SMD:C_1206_3216Metric,4970a1e196597c56,C1206,green,fits,axis,0,0.000,0.000,0.118,"n/a, not polarized",,2026-12-10
@@ -26,7 +26,7 @@ C139356,Package_SO:SSOP-8_2.95x2.8mm_P0.65mm,3e81065f7bff9398,MSOP-8_L2.9-W2.8-P
 C149504,Resistor_SMD:R_0805_2012Metric,291cd86a603c3a1f,R0805,green,fits,axis,0,0.000,0.000,0.087,"n/a, not polarized",,2026-12-10
 C149504,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-10
 C151394,Package_TO_SOT_SMD:SOT-23-5,636fc6a5151dd1ce,SOT-25-5_L3.0-W1.8-P0.95-LS3.0-BL,green,fits,geometry,270,0.052,0.000,0.254,ok,,2026-12-10
-C160404,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,3f04132aadc2cdc4,CONN-SMD_4P-P1.00_SM04B-SRSS-TB-LF-SN,green,fits,geometry,0,-0.000,-0.062,0.000,ok,pad counts differ (5 vs 6) but the 4 shared names align,2026-12-10
+C160404,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,3f04132aadc2cdc4,CONN-SMD_4P-P1.00_SM04B-SRSS-TB-LF-SN,green,fits,geometry,0,0.000,-0.062,0.000,ok,pad counts differ (5 vs 6) but the 4 shared names align,2026-12-10
 C237168,Capacitor_SMD:C_0805_2012Metric,2034006fc014c74d,C0805,green,fits,axis,0,0.000,0.000,0.050,"n/a, not polarized",,2026-12-10
 C400894,Package_TO_SOT_SMD:TO-252-2,f1850f0142b00779,TO-252-3_L6.6-W6.1-P4.57-LS9.9-BR-CW,green,fits,geometry,180,-1.782,0.000,0.306,ok,,2026-12-10
 C2045343,Inductor_SMD:L_1210_3225Metric,e4ce490a1fb1aab3,IND-SMD_L3.2-W2.5_CMI3225XX,green,fits,axis,0,0.000,0.000,0.200,"n/a, not polarized",,2026-12-10
