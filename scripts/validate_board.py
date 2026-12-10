@@ -895,6 +895,90 @@ def prefab_findings(parts: list[dict]) -> list[tuple[str, str]]:
     return out
 
 
+def _pad_distance(pad: list, px: float, py: float) -> float:
+    """Distance from (px, py), in the pad's own frame (centre at 0, 0, unrotated), to the pad's copper outline:
+    negative inside. A roundrect's corners are rounded; a trapezoid, chamfered or custom pad is taken as its
+    rectangle."""
+    size = _kid(pad, "size") or ["size", "0", "0"]
+    hw, hh = float(size[1]) / 2, float(size[2]) / 2
+    shape = pad[3] if len(pad) > 3 else "rect"
+    x, y = abs(px), abs(py)
+    if shape == "circle":
+        return math.hypot(x, y) - hw
+    if shape == "oval":
+        r = min(hw, hh)
+        x, y = max(x - (hw - r), 0.0), max(y - (hh - r), 0.0)
+        return math.hypot(x, y) - r
+    r = 0.0
+    if shape == "roundrect" and (ratio := _kid(pad, "roundrect_rratio")):
+        r = float(ratio[1]) * 2 * min(hw, hh)
+    qx, qy = x - (hw - r), y - (hh - r)
+    return math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r
+
+
+def vias_in_pads(text: str) -> list[dict]:
+    """Each via, or plated hole of another net, inside or touching an SMD pad: {ref, pad, paste, what}.
+
+    A pad's centre is its footprint's position plus its offset turned by the footprint's rotation; its outline is
+    turned by the pad's own angle, which the .kicad_pcb stores including the footprint's rotation. Both use
+    KiCad's convention (_rot). A via counts where its copper reaches the pad and it spans the pad's layer; a
+    plated hole where its drill does. paste is whether the pad has a paste layer, so JLC's stencil puts solder
+    on it, and the hole wicks it away. A pad with no paste layer of its own takes paste from a paste-only pad of
+    its footprint centred on it (a TO-252 tab's stencil apertures); a paste-only pad is not a pad to check."""
+    pcb = parse_sexpr(text)
+    holes = []  # (x, y, radius, net, layers, what)
+    for v in _kids(pcb, "via"):
+        at, size = _kid(v, "at"), _kid(v, "size")
+        if not (at and size):
+            continue
+        layers = [str(x) for x in (_kid(v, "layers") or ["layers", "F.Cu", "B.Cu"])[1:]]
+        through = len(layers) < 2 or {layers[0], layers[-1]} == {"F.Cu", "B.Cu"}
+        net = (_kid(v, "net") or ["net", ""])[-1]
+        what = f"via at ({float(at[1]):g}, {float(at[2]):g})"
+        holes.append((float(at[1]), float(at[2]), float(size[1]) / 2, net, None if through else set(layers), what))
+    pads = []  # (ref, footprint, pad)
+    for fp in _kids(pcb, "footprint"):
+        ref = next((p[2] for p in _kids(fp, "property") if len(p) > 2 and p[1] == "Reference"), "?")
+        at = _kid(fp, "at") or ["at", "0", "0"]
+        fx, fy, fr = float(at[1]), float(at[2]), float(at[3]) if len(at) > 3 else 0.0
+        for pad in _kids(fp, "pad"):
+            pa = _kid(pad, "at")
+            if not pa or len(pad) < 3:
+                continue
+            dx, dy = _rot(float(pa[1]), float(pa[2]), fr)
+            cx, cy, angle = fx + dx, fy + dy, float(pa[3]) if len(pa) > 3 else 0.0
+            net = (_kid(pad, "net") or ["net", ""])[-1]
+            pads.append((ref, pad, cx, cy, angle, net, fp))
+            drill = _kid(pad, "drill")
+            if pad[2] == "thru_hole" and drill:
+                dims = [float(d) for d in drill[1:] if not isinstance(d, list) and d != "oval"]
+                if dims:
+                    holes.append((cx, cy, max(dims) / 2, net, None, f"plated hole {ref} pad {pad[1]}"))
+    def pad_layers(pad: list) -> list[str]:
+        return [str(x) for x in (_kid(pad, "layers") or ["layers"])[1:]]
+
+    paste_only = [
+        (fp, cx, cy) for _, pad, cx, cy, _, _, fp in pads if not any(x.endswith(".Cu") for x in pad_layers(pad))
+    ]
+    out = []
+    for ref, pad, cx, cy, angle, net, fp in pads:
+        copper = next((x for x in pad_layers(pad) if x.endswith(".Cu")), None)
+        if pad[2] != "smd" or copper is None:
+            continue
+        paste = any(x.endswith(".Paste") for x in pad_layers(pad)) or any(
+            f is fp and _pad_distance(pad, *_rot(px - cx, py - cy, -angle)) < 0 for f, px, py in paste_only
+        )
+        for hx, hy, hr, hnet, hlayers, what in holes:
+            if what.startswith("plated hole") and (what.startswith(f"plated hole {ref} ") or (net and hnet == net)):
+                continue  # a part's own holes, or a hole of the pad's net
+            if hlayers is not None and copper not in hlayers:
+                continue
+            lx, ly = _rot(hx - cx, hy - cy, -angle)
+            if _pad_distance(pad, lx, ly) <= hr + 1e-6:
+                out.append({"ref": ref, "pad": str(pad[1]), "paste": paste, "what": what})
+    return out
+
+
 def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     """Is every fitted part ready to order from JLC (docs/jlc-ordering.md)? Without --prefab, one advisory line;
     with it, each part not ready, by reference, and each one a problem."""
@@ -908,11 +992,13 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     findings = prefab_findings(parts)
     no_mpn = sum(1 for _, m in findings if "no MPN" in m)
     no_lcsc = len(findings) - sum(1 for _, m in findings if m == "no MPN")
+    vias = [v for pcb in sorted(hw.glob("*.kicad_pcb")) for v in vias_in_pads(pcb.read_text(errors="ignore"))]
+    in_paste = [v for v in vias if v["paste"]]
     if not enforce:
-        if findings:
+        if findings or in_paste:
             print(
                 f"  prefab (advisory): {len(parts)} fitted parts, {no_mpn} without an MPN, {no_lcsc} with a "
-                "missing or malformed LCSC; --prefab lists them and fails"
+                f"missing or malformed LCSC, {len(in_paste)} via(s) in pads with paste; --prefab lists them and fails"
             )
         else:
             print(f"  prefab (advisory): all {len(parts)} fitted parts are ready to order")
@@ -922,6 +1008,13 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     for ref, msg in findings:
         print(f"    {ref}: {msg}")
         problems.append(f"prefab {ref}: {msg}")
+    for v in in_paste:
+        msg = f"pad {v['pad']} has paste and a {v['what']} in or touching it; the hole wicks the solder away"
+        print(f"    {v['ref']}: {msg}")
+        problems.append(f"prefab {v['ref']}: {msg}")
+    for v in vias:
+        if not v["paste"]:
+            print(f"  prefab info: {v['ref']} pad {v['pad']} (no paste) has a {v['what']} in or touching it")
     if skipped:
         print(f"  prefab: not checked: {', '.join(f'{ref} ({why})' for ref, why in skipped)}")
 

@@ -207,5 +207,132 @@ class Prefab(unittest.TestCase):
         self.assertIn("0 not ready to order", out)
 
 
+def via(x: float, y: float, size: float = 0.6, layers: str = '"F.Cu" "B.Cu"', net: str = "GND") -> str:
+    return f'\t(via (at {x} {y}) (size {size}) (drill {size / 2}) (layers {layers}) (net "{net}"))\n'
+
+
+def fp_at(ref: str, x: float, y: float, rot: float, pads: list[str], side: str = "F.Cu", attr: str = "") -> str:
+    """A footprint at (x, y), turned rot; pads are written as given."""
+    body = "".join(f"\t\t(pad {p})\n" for p in pads)
+    attr_s = f"\t\t(attr {attr})\n" if attr else ""
+    return (
+        f'\t(footprint "Lib:{ref}" (layer "{side}") (at {x} {y} {rot})\n'
+        f'\t\t(property "Reference" "{ref}" (at 0 0 0))\n{attr_s}{body}\t)\n'
+    )
+
+
+def smd(
+    name: str,
+    x: float,
+    y: float,
+    angle: float,
+    w: float,
+    h: float,
+    paste: bool = True,
+    shape: str = "rect",
+    side: str = "F",
+    net: str = "N1",
+    extra: str = "",
+) -> str:
+    layers = f'"{side}.Cu" "{side}.Mask"' + (f' "{side}.Paste"' if paste else "")
+    return f'"{name}" smd {shape} (at {x} {y} {angle}) (size {w} {h}) {extra}(layers {layers}) (net "{net}")'
+
+
+class ViaInPad(unittest.TestCase):
+    """Pad centres turn with the footprint by KiCad's convention, checked against the tracks of the fleet's boards:
+    a pad at (1, 0) on a footprint turned 90 sits at (0, -1) from it, y pointing down. The pad's own angle in the
+    file already includes the footprint's."""
+
+    def hits(self, *items: str) -> list[tuple[str, str, bool]]:
+        text = "(kicad_pcb (version 20260206)\n" + "".join(items) + ")\n"
+        return [(v["ref"], v["pad"], v["paste"]) for v in vb.vias_in_pads(text)]
+
+    def test_via_in_a_pad_with_paste(self):
+        self.assertEqual(self.hits(fp_at("C1", 10, 10, 0, [smd("1", 1, 0, 0, 1, 1)]), via(11, 10)), [("C1", "1", True)])
+
+    def test_via_in_a_pad_without_paste_is_reported_apart(self):
+        pad = smd("1", 0, 0, 0, 12, 12, paste=False)
+        self.assertEqual(self.hits(fp_at("HS1", 10, 10, 0, [pad]), via(13, 12)), [("HS1", "1", False)])
+
+    def test_touching_counts_and_a_gap_does_not(self):
+        pad = fp_at("C1", 0, 0, 0, [smd("1", 0, 0, 0, 2, 2)])
+        self.assertEqual(len(self.hits(pad, via(1.3, 0, size=0.6))), 1)  # ring edge on the pad edge
+        self.assertEqual(self.hits(pad, via(1.31, 0, size=0.6)), [])
+
+    def test_pad_centre_turns_with_the_footprint(self):
+        part = fp_at("U1", 10, 10, 90, [smd("1", 1, 0, 90, 0.4, 0.4)])
+        self.assertEqual(len(self.hits(part, via(10, 9, size=0.2))), 1)
+        self.assertEqual(self.hits(part, via(10, 11, size=0.2)), [])  # where the other sense would put it
+
+    def test_pad_outline_turns_with_its_angle(self):
+        # A 3 x 0.4 pad at 90 runs along y.
+        part = fp_at("U1", 0, 0, 90, [smd("1", 0, 0, 90, 3, 0.4)])
+        self.assertEqual(len(self.hits(part, via(0, 1.2, size=0.2))), 1)
+        self.assertEqual(self.hits(part, via(1.2, 0, size=0.2)), [])
+
+    def test_bottom_side_pad(self):
+        part = fp_at("U1", 10, 10, 90, [smd("1", 1, 0, 90, 0.4, 0.4, side="B")], side="B.Cu")
+        self.assertEqual(self.hits(part, via(10, 9, size=0.2)), [("U1", "1", True)])
+
+    def test_roundrect_corner_and_circle(self):
+        rr = fp_at("C1", 0, 0, 0, [smd("1", 0, 0, 0, 2, 2, shape="roundrect", extra="(roundrect_rratio 0.25) ")])
+        self.assertEqual(self.hits(rr, via(1.05, 1.05, size=0.2)), [])  # in the square's corner, off the round one
+        self.assertEqual(len(self.hits(rr, via(0.9, 0.9, size=0.2))), 1)
+        circle = fp_at("TP1", 0, 0, 0, [smd("1", 0, 0, 0, 2, 2, shape="circle")])
+        self.assertEqual(self.hits(circle, via(0.9, 0.9, size=0.2)), [])
+
+    def test_plated_hole_of_another_net(self):
+        pad = smd("1", 0, 0, 0, 3, 3, net="N1")
+        hole = '"1" thru_hole circle (at 0.5 0) (size 1.5 1.5) (drill 0.8) (layers "*.Cu" "*.Mask") (net "{}")'
+        other = self.hits(fp_at("U1", 0, 0, 0, [pad]), fp_at("J1", 0, 0, 0, [hole.format("N2")]))
+        self.assertEqual(other, [("U1", "1", True)])
+        self.assertEqual(self.hits(fp_at("U1", 0, 0, 0, [pad]), fp_at("J1", 0, 0, 0, [hole.format("N1")])), [])
+        self.assertEqual(self.hits(fp_at("U1", 0, 0, 0, [pad, hole.format("N2")])), [])  # the part's own hole
+
+    def test_blind_via_on_the_other_side(self):
+        part = fp_at("U1", 0, 0, 0, [smd("1", 0, 0, 0, 2, 2, side="B")], side="B.Cu")
+        self.assertEqual(self.hits(part, via(0, 0, layers='"F.Cu" "In1.Cu"')), [])
+        self.assertEqual(len(self.hits(part, via(0, 0, layers='"In2.Cu" "B.Cu"'))), 1)
+
+    def test_paste_only_aperture_gives_its_pad_paste(self):
+        tab = smd("2", 0, 0, 0, 6, 6, paste=False)
+        aperture = '"" smd rect (at 1 1 0) (size 2 2) (layers "F.Paste")'
+        self.assertEqual(self.hits(fp_at("Q1", 0, 0, 0, [tab, aperture]), via(2, 2)), [("Q1", "2", True)])
+
+    def test_check_fails_on_paste_and_notes_the_rest(self):
+        with tempfile.TemporaryDirectory() as d:
+            hw = Path(d)
+            (hw / "b.kicad_sch").write_text("(kicad_sch (version 20260306))\n")
+            ready = fp_at("R1", 0, 0, 0, [smd("1", 0, 0, 0, 1, 1)], attr="smd")
+            (hw / "b.kicad_pcb").write_text(
+                "(kicad_pcb (version 20260206)\n"
+                + ready.replace(
+                    "(at 0 0 0))\n",
+                    '(at 0 0 0))\n\t\t(property "MPN" "x" (at 0 0 0))\n\t\t(property "LCSC" "C17414" (at 0 0 0))\n',
+                    1,
+                )
+                + fp_at("HS1", 50, 50, 0, [smd("1", 0, 0, 0, 12, 12, paste=False)], attr="smd exclude_from_bom")
+                + via(50, 50)
+                + fp_at("TP9", 70, 70, 0, [smd("1", 0, 0, 0, 1, 1)])
+                + via(70, 70)
+                + ")\n"
+            )
+            problems, out = vb_check(hw, enforce=True)
+            self.assertEqual(len(problems), 1, out)
+            self.assertIn("prefab TP9: pad 1 has paste and a via at (70, 70)", problems[0])
+            self.assertIn("prefab info: HS1 pad 1 (no paste) has a via at (50, 50)", out)
+            problems, out = vb_check(hw, enforce=False)
+            self.assertEqual(problems, [])
+            self.assertIn("1 via(s) in pads with paste", out)
+
+
+def vb_check(hw: Path, enforce: bool) -> tuple[list[str], str]:
+    problems: list[str] = []
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        vb.check_prefab(hw, problems, enforce=enforce)
+    return problems, buf.getvalue()
+
+
 if __name__ == "__main__":
     unittest.main()
