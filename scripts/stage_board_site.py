@@ -40,6 +40,7 @@ JLC = [
     "*_hand_assembly.csv",
     "*_JLC_panel_top.png",
     "*_JLC_panel_bottom.png",
+    "*_JLC_alignment.csv",
 ]
 # docs/ files that built the old site and have no page of their own on the hub.
 NOT_PAGES = {"_config.yml", "index.md", "readme.md"}

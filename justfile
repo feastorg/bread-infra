@@ -34,6 +34,12 @@ check: fmt-check lint typecheck
 test:
     uv run python -m unittest discover tests
 
+# Check a board's JLC parts against JLC's own footprints and write their rows to data/jlc-placement.csv.
+# Local only: it asks EasyEDA for each part not yet fetched and keeps the answers in $JLC_ANSWER_STORE
+# (docs/jlc-ordering.md, "Placement alignment"). Name C-numbers to fetch only those.
+jlc-fetch repo *lcsc:
+    uv run python scripts/jlc_align.py fetch {{repo}} {{lcsc}}
+
 # Remove local environment and caches
 clean:
     rm -rf .venv .ruff_cache .mypy_cache

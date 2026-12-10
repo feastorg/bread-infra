@@ -21,6 +21,8 @@ package = false
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+# Vendored as delivered (vendor/jlcfootprint/VENDORED.md).
+extend-exclude = ["vendor"]
 
 [tool.ruff.format]
 # Markdown: ruff would reformat the Python in specs' and RFCs' code blocks, which are laid out for reading.
@@ -34,5 +36,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
 include = ["scripts", "tests"]
+# scripts/ puts both on sys.path at run time: vendor/ for jlcfootprint, scripts/ for the tests.
+extraPaths = ["vendor", "scripts"]
 # Typed in #26, which rewrites its imports.
 ignore = ["tests/test_validate_board.py"]

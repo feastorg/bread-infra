@@ -34,6 +34,7 @@ in each CI run's `kibot-site` artifact, and on the board's site under `kibot/`.
 | `<board>_JLC_BOM.csv` | Comment, Designator, Footprint, LCSC Part #: the parts whose `LCSC` is a C-number | PCB Assembly, "Add BOM file" |
 | `<board>_JLC_CPL.csv` | Designator, Mid X, Mid Y, Layer, Rotation for the same parts, in panel coordinates | PCB Assembly, "Add CPL file" |
 | `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part | not uploaded: buy and solder these |
+| `<board>_JLC_alignment.csv` | each JLC part's check against JLC's own footprint (below) | not uploaded: read it before the preview |
 | `<board>_JLC_panel_top.png`, `<board>_JLC_panel_bottom.png` | the panel, each side | not uploaded: to check the rails |
 
 `<board>` is the board's repo name, e.g. `Slice_HEAT_JLC_BOM.csv`, so the files of boards
@@ -41,8 +42,84 @@ ordered together never mix. `hardware/Makefile` passes it to KiBot as `-E BOARD=
 GitHub repo in CI, otherwise the name of the folder above `hardware/`, and `make pcb_fab
 BOARD=<name>` sets it by hand. KiBot run without it falls back to the KiCad file name.
 
-The BOM has one line per C-number. The CPL rotations carry KiBot's built-in JLC
-corrections (`_rot_footprint_jlcpcb`), which cover common packages only.
+The BOM has one line per C-number. The CPL's rotations and positions come from the
+placement alignment below, per C-number.
+
+## Placement alignment
+
+JLC places each part by the EasyEDA footprint of its C-number, not by our KiCad footprint.
+Where the two are drawn turned or with their origins apart, the part comes out turned or
+moved: on HEAT, C400894's DPAK is drawn half a turn from KiCad's `TO-252-2`, and
+C99124's origin sits 1.84 mm from KiCad's, towards the leads. KiBot's built-in table goes
+by package name and cannot see either.
+
+`scripts/jlc_align.py` aligns our footprint's pads onto JLC's, by pad number, with the
+`jlcfootprint` resolver from kicad-jlcpcb-tools (`vendor/jlcfootprint/VENDORED.md`). For
+each part it finds the quarter turn and the origin offset that put JLC's pads on ours,
+and checks that pin 1, a diode's cathode or a capacitor's positive terminal lands on the
+pad of the same name. A pad with no pin function on the board takes the schematic
+symbol's pin name.
+
+The results live in `data/jlc-placement.csv`, one row per C-number, footprint and
+footprint hash (the pads and their pin functions):
+
+| Column | Meaning |
+| --- | --- |
+| `angle` | degrees KiBot adds to the placed angle (a bottom part's is mirrored first, as for JLC) |
+| `offset_x_mm`, `offset_y_mm` | where JLC's package origin sits in our footprint's own frame (KiCad axes, y down, a bottom part read as if on top) |
+| `residual_mm` | RMS distance between paired pad centres after the correction |
+| `status`, `fit`, `method` | the resolver's verdict; `notes` says why |
+| `pin1` | `ok`; `ok, ...` with a caveat; `n/a` for a part with no polarity; anything else fails |
+| `checked` | the date the row was written |
+
+`make pcb_fab` starts with `jlc_align.py check`, which reads only the table. It fails,
+and names the command to run, when a JLC part:
+
+- has no row: the part, or its footprint, was never checked;
+- has a row for another hash: its footprint or pin functions changed since;
+- has a verdict other than green or yellow: its pads do not fit JLC's, its pin order is
+  mirrored, its polarity is contradictory or unknown, or EasyEDA has no footprint for it;
+- misses by more than 0.5 mm RMS after the correction. The fit already requires every
+  JLC pad to land at least half on our copper of its number; the residual bounds how far
+  the land patterns differ. Our footprints' lead pads often sit further out than JLC's:
+  0.306 mm on HEAT's DPAKs (C400894), 0.300 mm on its MSOP-8 (C139356);
+- has pin 1 or its polarity unconfirmed;
+- shares its C-number with a part on another footprint that needs another correction
+  (KiBot's rule is per C-number).
+
+Otherwise it writes `<board>_JLC_alignment.csv` and `Generated/jlc_align.kibot.yaml`, a
+KiBot config that imports `config.kibot.yaml` and replaces its `jlc_rotations` filter with
+one `rotations_and_offsets` rule per C-number (KiBot 1.9.0's `rot_footprint` filter,
+fields `field: _field_lcsc_part`, `regex`, `angle`, `offset_x`, `offset_y`:
+<https://github.com/INTI-CMNB/KiBot/blob/v1.9.0/docs/source/configuration/filters/rot_footprint.rst>). The
+panel run uses it with `-c`, so the CPL names JLC's origin and angle for every part. A
+yellow part passes, marked "check it in JLC's preview" in the report.
+`validate_board.py --prefab` runs the same check.
+
+`hardware/Makefile` finds the script in `INFRA`, `../_bread-infra` as CI checks it out;
+for a local `make pcb_fab`, set `INFRA` to a bread-infra clone.
+
+### Checking a new part
+
+The fetch is local and never runs in CI. It keeps EasyEDA's answers in an answer store:
+a private file library with an `index.csv` (path, maker, mpn, kind, title, revision,
+source_url, retrieved, sha256, licence_note, used_by), named by `JLC_ANSWER_STORE` or
+`--store`. The answers never go into this repo. In bread-infra:
+
+```sh
+just jlc-fetch <path to Slice_X>            # every JLC part on the board
+just jlc-fetch <path to Slice_X> C99124     # only this C-number
+```
+
+For each C-number not yet fetched it asks EasyEDA's Pro host for the part's device
+record, footprint and symbol, one request every 2 s, with the User-Agent
+`bread-infra-jlc-align/1.0` (`JLC_USER_AGENT` overrides it), never a browser's. These
+endpoints are undocumented: they are the ones kicad-jlcpcb-tools uses. The answers are
+kept as delivered in the store under `footprints/easyeda/` (`lookup/<C-number>.json`,
+`documents/<uuid>.json`) and indexed in its `index.csv`.
+A refusal (403, 429) ends the run: do not retry it another way. The command then writes
+the board's rows to `data/jlc-placement.csv`. Commit the answers in the store and the
+table here.
 
 ## The JLC panel
 
@@ -112,7 +189,7 @@ information only.
 5. Upload the BOM and the CPL. Check that every BOM line matched a part, and that no part
    JLC reports as missing should have been on the hand-assembly list.
 6. Check every part's placement and rotation in JLC's placement preview, and fix any that
-   is off before paying. This step is not automated: the rotation corrections are a table
-   of common packages, and a part outside it, or a footprint drawn in another orientation,
-   comes out turned.
+   is off before paying, starting with the parts `<board>_JLC_alignment.csv` marks "check
+   it in JLC's preview". The alignment comes from EasyEDA's footprint for each C-number;
+   the preview is the check that JLC places by the same one.
 7. Order the hand-assembly parts from the list.

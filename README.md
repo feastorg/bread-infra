@@ -9,6 +9,8 @@ infrastructure for BREADS-compatible hardware repos.
 - **`templates/`** — Copy-paste manifest templates for new repos
 - **`.github/workflows/`** — Reusable CI workflows (KiBot, docs deployment, manifest validation)
 - **`scripts/`** — Build and validation helper scripts
+- **`data/`** — Tables the scripts read: `jlc-placement.csv`, JLC's rotation and origin per part ([`docs/jlc-ordering.md`](docs/jlc-ordering.md))
+- **`vendor/`** — Third-party code kept as delivered, each with its licence and source
 
 Start with [`spec/terminology.md`](spec/terminology.md) for the active
 definitions of BREAD, BREADS, Slices, Loaves, and Grains.
