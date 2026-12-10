@@ -10,6 +10,27 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- The board KiBot templates make the files for a JLC assembly order, in
+  `Generated/JLC/`: `<board>_JLC_gerbers.zip`, `<board>_JLC_BOM.csv` and
+  `<board>_JLC_CPL.csv` for the parts whose `LCSC` field is a C-number, with
+  KiBot's JLC rotation corrections in the CPL, and
+  `<board>_hand_assembly.csv` for every other fitted part. DNP parts are in
+  none of them. `templates/hardware.Makefile`'s `pcb_fab` makes them, so they
+  are in the `kibot-site` artifact; a board takes the new config and Makefile
+  together. The existing outputs are unchanged. (#82)
+- `stage_board_site.py` publishes the JLC files on a board's site without a
+  `config.kibot.site.yml` entry, as it does the iBoM.
+- `validate_board.py --prefab`: every fitted part needs an `MPN`, and every
+  SMD part an `LCSC` of a C-number or `hand`, listed by reference. SMD or
+  through-hole comes from the footprint's KiCad attribute. Without the flag
+  the validator prints one advisory line and does not fail on it: two-thirds
+  of the fleet's parts have no MPN yet.
+- `templates/slice-README.md` carries the pre-fab checklist from #82 under
+  "Before ordering".
+- `docs/jlc-ordering.md`: the `LCSC` field convention, and which file goes
+  where on a JLC order.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.12.2`, so a new board starts on the release.
