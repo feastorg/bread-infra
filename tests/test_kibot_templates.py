@@ -73,6 +73,9 @@ class KiBotTemplates(unittest.TestCase):
         self.assertRegex(mk, r"(?m)^EXTRA_OPS=.* -E BOARD=\$\(BOARD\)")
         self.assertIn("$(GITHUB_REPOSITORY)", mk)
 
+    def test_jlc_bom_has_one_line_per_lcsc_number(self):
+        self.assertEqual(outputs(CONFIGS[0])["jlc_bom"]["options"]["group_fields"], ["LCSC", "value"])
+
     def test_cpl_holds_the_bom_parts_with_jlc_rotations(self):
         out = outputs(CONFIGS[0])
         cpl, bom = out["jlc_cpl"]["options"], out["jlc_bom"]["options"]

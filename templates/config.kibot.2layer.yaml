@@ -242,8 +242,8 @@ outputs:
       format: CSV
       exclude_filter: [_mechanical, jlc_parts]
       ref_separator: ","
-      group_fields: &jlc_group
-        [part, part lib, value, footprint, footprint lib, voltage, tolerance, current, power, MPN, LCSC]
+      # One line per C-number: JLC orders by it, so parts from different symbols share a line.
+      group_fields: [LCSC, value]
       columns:
         - field: Value
           name: Comment
@@ -290,7 +290,7 @@ outputs:
       output: "@BOARD@_hand_assembly.%x"
       format: CSV
       exclude_filter: [_mechanical, hand_parts]
-      group_fields: *jlc_group
+      group_fields: [part, part lib, value, footprint, footprint lib, voltage, tolerance, current, power, MPN, LCSC]
       columns:
         - field: References
           name: Reference

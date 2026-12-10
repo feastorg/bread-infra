@@ -40,8 +40,8 @@ ordered together never mix. `hardware/Makefile` passes it to KiBot as `-E BOARD=
 GitHub repo in CI, otherwise the name of the folder above `hardware/`, and `make pcb_fab
 BOARD=<name>` sets it by hand. KiBot run without it falls back to the KiCad file name.
 
-The CPL rotations carry KiBot's built-in JLC corrections (`_rot_footprint_jlcpcb`), which
-cover common packages only.
+The BOM has one line per C-number. The CPL rotations carry KiBot's built-in JLC
+corrections (`_rot_footprint_jlcpcb`), which cover common packages only.
 
 Most boards have SMD parts on both sides, since the buck converter sits on the bottom, so
 the order is a two-sided assembly.
