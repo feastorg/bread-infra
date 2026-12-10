@@ -795,9 +795,42 @@ def check_format(repo: Path, problems: list[str], enforce: bool = False, table: 
 LCSC_PART = re.compile(r"^C\d+$")
 
 
+def root_sheet_uuid(hw: Path) -> str | None:
+    """The uuid of the project's root sheet (the schematic named after a .kicad_pro), or None without one."""
+    for pro in sorted(hw.glob("*.kicad_pro")):
+        root = pro.with_suffix(".kicad_sch")
+        if root.exists():
+            try:
+                uuid = _kid(parse_sexpr(root.read_text(errors="ignore")), "uuid")
+            except (IndexError, ValueError):
+                return None
+            return uuid[1] if uuid else None
+    return None
+
+
+def symbol_refs(sym: list, root: str | None) -> set[str]:
+    """A placed symbol's references in this project: its instance paths under the root sheet.
+
+    A symbol copied in from another project keeps that project's instances beside ours, and their references
+    can name other parts here (a C2 that was C1 there). With no root sheet to tell, every instance counts. A
+    symbol with no instances at all takes its Reference property."""
+    insts = _kids(sym, "instances")
+    if not insts:
+        props = {p[1]: p[2] for p in _kids(sym, "property") if len(p) > 2}
+        return {props.get("Reference", "")}
+    return {
+        r[1]
+        for inst in insts
+        for proj in _kids(inst, "project")
+        for path in _kids(proj, "path")
+        if (root is None or path[1] == f"/{root}" or path[1].startswith(f"/{root}/")) and (r := _kid(path, "reference"))
+    }
+
+
 def _symbol_fields(hw: Path) -> dict[str, dict]:
     """Each schematic reference's fields and its in_bom, on_board and dnp flags, from every sheet."""
     out: dict[str, dict] = {}
+    root = root_sheet_uuid(hw)
     for sch in sorted(hw.glob("*.kicad_sch")):
         try:
             tree = parse_sexpr(sch.read_text(errors="ignore"))
@@ -808,14 +841,7 @@ def _symbol_fields(hw: Path) -> dict[str, dict]:
                 continue
             fields = {p[1]: p[2] for p in _kids(sym, "property") if len(p) > 2}
             flags = {k: (_kid(sym, k) or [k, ""])[1] for k in ("in_bom", "on_board", "dnp")}
-            refs = {
-                r[1]
-                for inst in _kids(sym, "instances")
-                for proj in _kids(inst, "project")
-                for path in _kids(proj, "path")
-                if (r := _kid(path, "reference"))
-            } or {fields.get("Reference", "")}
-            for ref in refs:
+            for ref in symbol_refs(sym, root):
                 entry = out.setdefault(ref, {"fields": {}, "flags": flags})
                 for k, v in fields.items():  # a multi-unit part: the first unit to fill a field wins
                     if v and not entry["fields"].get(k):

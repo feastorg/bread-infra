@@ -130,6 +130,7 @@ def symbol_pin_names(hw: Path) -> dict[str, dict[str, str]]:
     of `~` is no name."""
     vb = validate_board
     out: dict[str, dict[str, str]] = {}
+    root = vb.root_sheet_uuid(hw)
     for sch in sorted(hw.glob("*.kicad_sch")):
         try:
             tree = vb.parse_sexpr(sch.read_text(errors="ignore"))
@@ -152,16 +153,8 @@ def symbol_pin_names(hw: Path) -> dict[str, dict[str, str]]:
             lib_id = vb._kid(sym, "lib_id")
             if not lib_id or lib_id[1] not in lib:
                 continue
-            props = {p[1]: p[2] for p in vb._kids(sym, "property") if len(p) > 2}
-            refs = {
-                r[1]
-                for inst in vb._kids(sym, "instances")
-                for proj in vb._kids(inst, "project")
-                for path in vb._kids(proj, "path")
-                if (r := vb._kid(path, "reference"))
-            } or {props.get("Reference", "")}
             names = pins(lib[lib_id[1]])
-            for ref in refs:
+            for ref in vb.symbol_refs(sym, root):
                 out.setdefault(ref, {}).update(names)
     return out
 
