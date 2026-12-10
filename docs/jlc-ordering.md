@@ -1,0 +1,76 @@
+# Ordering a board from JLC
+
+JLC makes the board and places the stocked SMD parts. Everything else is soldered by
+hand: through-hole parts, connectors, modules (Nano, Pico, Nucleo and other carriers),
+parts JLC does not stock, and parts JLC prices far above the distributors'. CI makes the
+files for both halves from the schematic.
+
+## The `LCSC` field
+
+Each fitted symbol carries one field, `LCSC`, holding one of:
+
+| Value | Meaning |
+| --- | --- |
+| a JLC/LCSC part number, e.g. `C17414` | JLC places it |
+| `hand` | soldered by hand |
+
+A part whose `LCSC` is empty also goes on the hand-assembly list, so a part is never
+dropped from both. The pre-fab check (below) still asks for a value on every SMD part,
+so leaving one empty is never a decision nobody made. Before giving a part a C-number,
+check the LCSC listing's package against the footprint.
+
+Every fitted part also needs an `MPN`: the hand-assembly list is a shopping list.
+
+A part marked DNP in KiCad is in none of the JLC files.
+
+## The files
+
+`make pcb_fab` (the KiBot CI Fab job) writes them to `hardware/Generated/JLC/`. They are
+in each CI run's `kibot-site` artifact, and on the board's site under `kibot/`.
+
+| File | What it is | Where it goes |
+| --- | --- | --- |
+| `<board>_JLC_gerbers.zip` | Gerbers and drill files | JLC's order page, "Add gerber file" |
+| `<board>_JLC_BOM.csv` | Comment, Designator, Footprint, LCSC Part #: the parts whose `LCSC` is a C-number | PCB Assembly, "Add BOM file" |
+| `<board>_JLC_CPL.csv` | Designator, Mid X, Mid Y, Layer, Rotation for the same parts | PCB Assembly, "Add CPL file" |
+| `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part | not uploaded: buy and solder these |
+
+`<board>` is the board's repo name, e.g. `Slice_HEAT_JLC_BOM.csv`, so the files of boards
+ordered together never mix. `hardware/Makefile` passes it to KiBot as `-E BOARD=...`: the
+GitHub repo in CI, otherwise the name of the folder above `hardware/`, and `make pcb_fab
+BOARD=<name>` sets it by hand. KiBot run without it falls back to the KiCad file name.
+
+The BOM has one line per C-number. The CPL rotations carry KiBot's built-in JLC
+corrections (`_rot_footprint_jlcpcb`), which cover common packages only.
+
+Most boards have SMD parts on both sides, since the buck converter sits on the bottom, so
+the order is a two-sided assembly.
+
+A board takes these files once its `hardware/config.kibot.yaml` and `hardware/Makefile`
+are the current templates (`templates/config.kibot.2layer.yaml` or `4layer`, and
+`templates/hardware.Makefile`). Copy both: the Makefile names outputs only the new config
+defines.
+
+## Ordering
+
+1. Run the pre-fab check, and fix what it lists:
+
+   ```sh
+   python3 scripts/validate_board.py <board repo> --master-lib <KiCad-Master-Lib> --prefab
+   ```
+
+   Without `--prefab` the validator prints one advisory line on the same check and does
+   not fail on it. Footprints with nothing to buy are skipped and listed: no copper pad
+   (an NPTH mounting hole, a logo), a solder jumper (`allow_soldermask_bridges`), or an
+   SMD footprint with no pad on a paste layer (a test or thermal pad).
+2. Tick the README's "Before ordering" checklist.
+3. Take the four files from the CI run of the commit being ordered.
+4. On JLC, upload the Gerber zip and set the board options. Turn on PCB Assembly, and pick
+   the side or sides the BOM's parts are on (the CPL's `Layer` column).
+5. Upload the BOM and the CPL. Check that every BOM line matched a part, and that no part
+   JLC reports as missing should have been on the hand-assembly list.
+6. Check every part's placement and rotation in JLC's placement preview, and fix any that
+   is off before paying. This step is not automated: the rotation corrections are a table
+   of common packages, and a part outside it, or a footprint drawn in another orientation,
+   comes out turned.
+7. Order the hand-assembly parts from the list.
