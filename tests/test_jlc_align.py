@@ -256,6 +256,27 @@ class Check(unittest.TestCase):
         parts, _ = ja.board_parts(self.repo)
         self.assertEqual([q.pin_function for q in parts[0].pads], ["G", "D", "S"])
 
+    def test_pin_names_ignore_another_projects_instances(self):
+        # A diode copied in from another project, where it was Q1, must not rename our Q1's pins.
+        root = "66043bca-a260-4915-9fce-8a51d324c687"
+
+        def placed(ref: str, lib: str, path: str) -> str:
+            return (
+                f'\t(symbol (lib_id "{lib}") (at 0 0 0) (unit 1) (in_bom yes) (on_board yes) (dnp no)\n'
+                f'\t\t(property "Reference" "{ref}" (at 0 0 0))\n\t\t(property "MPN" "x" (at 0 0 0))\n'
+                f'\t\t(property "LCSC" "C99124" (at 0 0 0))\n'
+                f'\t\t(instances (project "p" (path "{path}" (reference "Q1") (unit 1))))\n\t)\n'
+            )
+
+        (self.hw / "b.kicad_pro").write_text("{}\n")
+        (self.hw / "b.kicad_sch").write_text(
+            f'(kicad_sch (version 20260306)\n\t(uuid "{root}")\n{SCH_LIB}'
+            + placed("Q1", "Device:Q", f"/{root}")
+            + placed("D7", "Device:D", "/f365b6a7-e6ac-433f-bafa-d173330fa0b6")
+            + ")\n"
+        )
+        self.assertEqual(ja.symbol_pin_names(self.hw), {"Q1": {"1": "G", "2": "D", "3": "S"}})
+
     def test_a_part_with_no_row_fails_and_names_the_command(self):
         lines, problems, rules = ja.check(self.repo, {})
         self.assertEqual(rules, {})

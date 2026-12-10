@@ -171,6 +171,39 @@ class Prefab(unittest.TestCase):
         parts, _ = vb.prefab_parts(self.hw)
         self.assertEqual([(p["ref"], p["lcsc"]) for p in parts], [("R1", "C17414"), ("R101", "C17414")])
 
+    def test_another_projects_instances_are_not_this_boards_parts(self):
+        # The fleet's core sheet came from an "Ingredients" project: its C2 still carries that project's
+        # instance, which named it C1, and it sits in the file before our C1.
+        root = "66043bca-a260-4915-9fce-8a51d324c687"
+
+        def placed(ref: str, old_ref: str, fields: dict[str, str]) -> str:
+            props = "".join(f'\t\t(property "{k}" "{v}" (at 0 0 0))\n' for k, v in {"Reference": ref, **fields}.items())
+            return (
+                '\t(symbol (lib_id "Device:C") (at 0 0 0) (unit 1)\n'
+                f"\t\t(in_bom yes) (on_board yes) (dnp no)\n{props}"
+                f'\t\t(instances (project "b" (path "/{root}" (reference "{ref}") (unit 1)))\n'
+                f'\t\t\t(project "Ingredients" (path "/f365b6a7-e6ac-433f-bafa-d173330fa0b6"'
+                f' (reference "{old_ref}") (unit 1))))\n\t)\n'
+            )
+
+        (self.hw / "b.kicad_pro").write_text("{}\n")
+        (self.hw / "b.kicad_sch").write_text(
+            f'(kicad_sch (version 20260306)\n\t(uuid "{root}")\n'
+            + placed("C2", "C1", {"MPN": "CL31B104KBCNNNC", "LCSC": "C24497"})
+            + placed("C1", "C4", {"MPN": "CL31A226KAHNNNE", "LCSC": "C12891"})
+            + ")\n"
+        )
+        (self.hw / "b.kicad_pcb").write_text(
+            "(kicad_pcb (version 20260206)\n"
+            + "".join(footprint(r, "Capacitor_SMD:C_1206", "smd") for r in ("C1", "C2"))
+            + ")\n"
+        )
+        parts, _ = vb.prefab_parts(self.hw)
+        self.assertEqual(
+            [(p["ref"], p["mpn"], p["lcsc"]) for p in parts],
+            [("C1", "CL31A226KAHNNNE", "C12891"), ("C2", "CL31B104KBCNNNC", "C24497")],
+        )
+
     def test_parts_in_reference_order(self):
         for ref in ("R10", "C2", "R2", "R1"):
             self.part(ref, "Resistor_SMD:R_0805", "smd", {})
