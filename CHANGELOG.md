@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.13.0 — 2026-12-10
+
 ### Added
 - The board KiBot templates make the files for a JLC assembly order, in
   `Generated/JLC/`: `<board>_JLC_gerbers.zip`, `<board>_JLC_BOM.csv` and
