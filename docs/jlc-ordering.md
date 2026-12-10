@@ -30,10 +30,11 @@ in each CI run's `kibot-site` artifact, and on the board's site under `kibot/`.
 
 | File | What it is | Where it goes |
 | --- | --- | --- |
-| `<board>_JLC_gerbers.zip` | Gerbers and drill files | JLC's order page, "Add gerber file" |
+| `<board>_JLC_gerbers.zip` | Gerbers and drill files of the JLC panel (below) | JLC's order page, "Add gerber file" |
 | `<board>_JLC_BOM.csv` | Comment, Designator, Footprint, LCSC Part #: the parts whose `LCSC` is a C-number | PCB Assembly, "Add BOM file" |
-| `<board>_JLC_CPL.csv` | Designator, Mid X, Mid Y, Layer, Rotation for the same parts | PCB Assembly, "Add CPL file" |
+| `<board>_JLC_CPL.csv` | Designator, Mid X, Mid Y, Layer, Rotation for the same parts, in panel coordinates | PCB Assembly, "Add CPL file" |
 | `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part | not uploaded: buy and solder these |
+| `<board>_JLC_panel_top.png`, `<board>_JLC_panel_bottom.png` | the panel, each side | not uploaded: to check the rails |
 
 `<board>` is the board's repo name, e.g. `Slice_HEAT_JLC_BOM.csv`, so the files of boards
 ordered together never mix. `hardware/Makefile` passes it to KiBot as `-E BOARD=...`: the
@@ -42,6 +43,26 @@ BOARD=<name>` sets it by hand. KiBot run without it falls back to the KiCad file
 
 The BOM has one line per C-number. The CPL rotations carry KiBot's built-in JLC
 corrections (`_rot_footprint_jlcpcb`), which cover common packages only.
+
+## The JLC panel
+
+JLC's Standard PCBA needs edge rails and fiducials. We add our own, the same on every
+board, so JLC adds nothing. The `jlc_panel` output (KiBot's `panelize`, which runs KiKit)
+puts the one board in a panel with:
+
+- 5 mm rails on the two side edges, 2 mm from the board: the board's top and bottom in
+  KiCad, since x runs from the bus edge to the front edge (`spec/slice/formats.yaml`,
+  "Board frame"). No rail on the bus or front edge;
+- tabs 3 mm wide, at most 25 mm apart, joined to the board by mouse bites: 0.5 mm holes at
+  0.8 mm, tangent to the board edge, so the board's outline, notches and holes stay as
+  drawn. No V-cut;
+- 3 fiducials on each side, on the rails at three of the four corners: 1 mm copper, 2 mm
+  mask opening, 3.85 mm from the panel's top or bottom edge and 15 mm from its end;
+- 4 tooling holes of 2 mm, on the rails, 2.5 mm from the edge and 5 mm from the end.
+
+`pcb_fab` makes the panel's PCB in `hardware/Generated/Panel/`, then runs KiBot again on it
+for the Gerber zip, the CPL and the two renders; the BOM and the hand-assembly list come
+from the board. After assembly, snap the rails off at the mouse bites and sand the stubs.
 
 Most boards have SMD parts on both sides, since the buck converter sits on the bottom, so
 the order is a two-sided assembly.
@@ -64,7 +85,10 @@ JLC reads none of these from the Gerbers: set each on the order form. A value ma
 | Surface finish | lead-free HASL | chosen for the fleet. Most boards' KiCad stackups still say Immersion gold; the form is what counts |
 | PCB Assembly | on, both sides | every core-v1 board has SMD parts on the bottom (bread-infra #117); confirm with the CPL's `Layer` column |
 | Assembly files | `<board>_JLC_BOM.csv` and `<board>_JLC_CPL.csv` | the Gerber zip goes on the PCB part of the form |
-| Other options (colour, PCBA type, tooling) | check on the form | not set by our files |
+| Edge rails and fiducials | added by customer (label: check on the form) | the panel carries our own rails and fiducials |
+| Tooling holes | added by customer (label: check on the form) | the panel carries our own 4 tooling holes |
+| Remove the rails | not selected | the rails are snapped off by hand after assembly |
+| Other options (colour, PCBA type) | check on the form | not set by our files |
 
 The pre-fab check fails on a via in or touching an SMD pad that takes paste: the hole
 draws the solder away from the joint. A via in a pad with no paste is listed as

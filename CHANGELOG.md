@@ -11,6 +11,18 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Added
+- The JLC Gerbers and CPL come from a JLC panel of the board: 5 mm rails on
+  its two side edges with mouse bites, 3 fiducials on each side and 4
+  tooling holes, all on the rails, so JLC adds none. `pcb_fab` makes the
+  panel with KiBot's `panelize` output (`jlc_panel`), then runs KiBot again
+  on the panel's PCB for `<board>_JLC_gerbers.zip`, `<board>_JLC_CPL.csv`
+  in panel coordinates, and `<board>_JLC_panel_top.png` and `_bottom.png`.
+  The BOM, the hand-assembly list and the single-board outputs are
+  unchanged. `stage_board_site.py` publishes the renders.
+- `docs/jlc-ordering.md` describes the panel and the order form's rail,
+  fiducial and tooling-hole settings.
+
+### Added
 - `validate_board.py --prefab` fails on a via, or a plated hole of another
   net, in or touching an SMD pad that takes paste: the hole draws the
   solder away from the joint. A via in a pad with no paste (a heatsink pad,

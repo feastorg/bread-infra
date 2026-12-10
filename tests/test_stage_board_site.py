@@ -115,17 +115,21 @@ class StageBoardSite(unittest.TestCase):
             "BREAD_Slice_JLC_BOM.csv",
             "BREAD_Slice_JLC_CPL.csv",
             "BREAD_Slice_hand_assembly.csv",
+            "BREAD_Slice_JLC_panel_top.png",
+            "BREAD_Slice_JLC_panel_bottom.png",
         ):
             write(self.art / "JLC" / f)
         self.assertEqual(self.run_stage(), 0)
         manifest = json.loads((self.out / "outputs.json").read_text())
         self.assertEqual(
-            manifest["outputs"][-4:],
+            manifest["outputs"][-6:],
             [
                 "kibot/BREAD_Slice_JLC_gerbers.zip",
                 "kibot/BREAD_Slice_JLC_BOM.csv",
                 "kibot/BREAD_Slice_JLC_CPL.csv",
                 "kibot/BREAD_Slice_hand_assembly.csv",
+                "kibot/BREAD_Slice_JLC_panel_top.png",
+                "kibot/BREAD_Slice_JLC_panel_bottom.png",
             ],
         )
         for f in manifest["outputs"]:
