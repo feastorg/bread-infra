@@ -26,6 +26,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   rule per C-number. `validate_board.py --prefab` runs the same check.
 
 ### Changed
+- `docs/jlc-ordering.md` gives why the surface finish is lead-free HASL rather
+  than OSP, and maps JLC's BOM import to the "LCSC Part #" column.
 - The CPL's rotations and positions come from the alignment, per C-number,
   in place of KiBot's built-in table by package name. The template's
   `jlc_cpl` names a `jlc_rotations` filter, KiBot's JLC rotator, which the

@@ -159,7 +159,7 @@ JLC reads none of these from the Gerbers: set each on the order form. A value ma
 | Layers | the board's copper layer count: 2, or 4 on a 4-layer board | `hardware/config.kibot.yaml` is the 2- or 4-layer template to match |
 | PCB thickness | 1.6 mm | the case is built around a 1.6 mm board, and the slot takes 1.4 to 1.8 mm (`spec/slice/formats.yaml`). The KiCad stackups say 1.6 or 1.67 mm; the form is what counts |
 | Via covering | Tented | the Gerbers tent every via (`tent_vias: true`). JLC may propose Epoxy Filled & Capped when vias sit in pads with no paste, such as a heatsink pad or a net tie: set it back to Tented |
-| Surface finish | lead-free HASL | chosen for the fleet. Most boards' KiCad stackups still say Immersion gold; the form is what counts |
+| Surface finish | lead-free HASL | chosen for the fleet. Two-sided assembly means two reflows, then hand-soldered through-hole parts; OSP's budget of thermal cycles and its 3 to 6 month shelf life are tighter, and JLC recommends HASL for hand-soldered and through-hole boards. OSP or ENIG only for a future fine-pitch or BGA board built soon after delivery. Most boards' KiCad stackups still say Immersion gold; the form is what counts |
 | PCB Assembly | on, both sides | every core-v1 board has SMD parts on the bottom (bread-infra #117); confirm with the CPL's `Layer` column |
 | Assembly files | `<board>_JLC_BOM.csv` and `<board>_JLC_CPL.csv` | the Gerber zip goes on the PCB part of the form |
 | Edge rails and fiducials | added by customer (label: check on the form) | the panel carries our own rails and fiducials |
@@ -186,8 +186,10 @@ information only.
 2. Tick the README's "Before ordering" checklist.
 3. Take the four files from the CI run of the commit being ordered.
 4. On JLC, upload the Gerber zip and set the options in "Order form settings" above.
-5. Upload the BOM and the CPL. Check that every BOM line matched a part, and that no part
-   JLC reports as missing should have been on the hand-assembly list.
+5. Upload the BOM and the CPL. On the BOM import, map the "LCSC Part #" column as the part
+   number, so every line takes our C-number instead of a match by its comment. Check that
+   every BOM line matched a part, and that no part JLC reports as missing should have been
+   on the hand-assembly list.
 6. Check every part's placement and rotation in JLC's placement preview, and fix any that
    is off before paying, starting with the parts `<board>_JLC_alignment.csv` marks "check
    it in JLC's preview". The alignment comes from EasyEDA's footprint for each C-number;
