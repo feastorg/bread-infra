@@ -6,6 +6,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SPEC = importlib.util.spec_from_file_location(
     "validate_board", Path(__file__).resolve().parent.parent / "scripts" / "validate_board.py"
@@ -175,13 +176,28 @@ class Prefab(unittest.TestCase):
             self.part(ref, "Resistor_SMD:R_0805", "smd", {})
         self.assertEqual(list(self.findings()), ["C2", "R1", "R2", "R10"])
 
-    def run_check(self, enforce: bool) -> tuple[list[str], str]:
+    def run_check(self, enforce: bool, aligned: bool = True) -> tuple[list[str], str]:
+        """check_prefab's problems and output; aligned stands in for jlc_align's table (tests/test_jlc_align.py)."""
         self.write()
         problems: list[str] = []
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            vb.check_prefab(self.hw, problems, enforce=enforce)
+            if aligned:
+                with mock.patch.object(vb, "jlc_alignment", return_value=[]):
+                    vb.check_prefab(self.hw, problems, enforce=enforce)
+            else:
+                vb.check_prefab(self.hw, problems, enforce=enforce)
         return problems, buf.getvalue()
+
+    def test_flag_fails_a_part_not_aligned_with_jlcs_footprint(self):
+        self.part("R1", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C17414"})
+        problems, out = self.run_check(enforce=True, aligned=False)
+        self.assertEqual(len(problems), 1, out)
+        self.assertIn("prefab R1 C17414 on Resistor_SMD:R_0805: not checked against JLC's footprint", problems[0])
+        self.assertIn("just jlc-fetch", problems[0])
+        problems, out = self.run_check(enforce=False, aligned=False)
+        self.assertEqual(problems, [])
+        self.assertIn("1 JLC part(s) not aligned with JLC's footprint", out)
 
     def test_advisory_by_default(self):
         self.part("R1", "Resistor_SMD:R_0805", "smd", {})
@@ -329,7 +345,7 @@ class ViaInPad(unittest.TestCase):
 def vb_check(hw: Path, enforce: bool) -> tuple[list[str], str]:
     problems: list[str] = []
     buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
+    with contextlib.redirect_stdout(buf), mock.patch.object(vb, "jlc_alignment", return_value=[]):
         vb.check_prefab(hw, problems, enforce=enforce)
     return problems, buf.getvalue()
 

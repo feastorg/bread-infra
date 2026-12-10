@@ -10,7 +10,27 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- Placement alignment: `scripts/jlc_align.py` checks every JLC part against
+  JLC's own footprint for its C-number, with the `jlcfootprint` resolver
+  vendored from kicad-jlcpcb-tools at `a1231689` (MIT,
+  `vendor/jlcfootprint/`). `data/jlc-placement.csv` holds each part's angle,
+  origin offset, residual and pin-1 or polarity verdict, keyed by C-number,
+  footprint and footprint hash. `just jlc-fetch <board repo> [C...]` fills
+  it locally from EasyEDA, keeping EasyEDA's answers in a private answer
+  store (`JLC_ANSWER_STORE`), never in this repo.
+- `pcb_fab` fails on a JLC part with no row, a changed footprint, a refused
+  fit, a residual above 0.5 mm, or an unconfirmed pin 1 or polarity, and
+  names the command to run. It writes `<board>_JLC_alignment.csv`, published
+  on the board's site, and gives the panel run one KiBot `rot_footprint`
+  rule per C-number. `validate_board.py --prefab` runs the same check.
+
 ### Changed
+- The CPL's rotations and positions come from the alignment, per C-number,
+  in place of KiBot's built-in table by package name. The template's
+  `jlc_cpl` names a `jlc_rotations` filter, KiBot's JLC rotator, which the
+  panel run replaces. A board takes this with the new `config.kibot.yaml`
+  and `Makefile`, and its parts in `data/jlc-placement.csv`.
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.14.0`, so a new board starts on the release.
 

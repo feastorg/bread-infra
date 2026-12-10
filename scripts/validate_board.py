@@ -59,7 +59,8 @@ from inside KiCad and silently passes CI:
      JLC/LCSC C-number or `hand` (docs/jlc-ordering.md). SMD or through-hole is the
      footprint's KiCad attribute, never its name. Most of the fleet has no MPN yet,
      so by default this is one advisory line; --prefab lists each part, by
-     reference, and fails on one.
+     reference, and fails on one. --prefab also fails on a JLC-placed part not
+     aligned with JLC's own footprint (scripts/jlc_align.py).
 
 Requires: KiCad-Master-Lib, via --master-lib or $KICAD_MASTER_LIB.
 """
@@ -979,6 +980,16 @@ def vias_in_pads(text: str) -> list[dict]:
     return out
 
 
+def jlc_alignment(hw: Path) -> list[str]:
+    """Each JLC-placed part not aligned with JLC's own footprint, by bread-infra's data/jlc-placement.csv
+    (scripts/jlc_align.py, docs/jlc-ordering.md "Placement alignment")."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import jlc_align  # beside this script; it imports this module, so not at the top
+
+    _, problems, _ = jlc_align.check(hw.parent, jlc_align.read_table(jlc_align.TABLE))
+    return problems
+
+
 def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     """Is every fitted part ready to order from JLC (docs/jlc-ordering.md)? Without --prefab, one advisory line;
     with it, each part not ready, by reference, and each one a problem."""
@@ -994,11 +1005,13 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     no_lcsc = len(findings) - sum(1 for _, m in findings if m == "no MPN")
     vias = [v for pcb in sorted(hw.glob("*.kicad_pcb")) for v in vias_in_pads(pcb.read_text(errors="ignore"))]
     in_paste = [v for v in vias if v["paste"]]
+    aligned = jlc_alignment(hw)
     if not enforce:
-        if findings or in_paste:
+        if findings or in_paste or aligned:
             print(
                 f"  prefab (advisory): {len(parts)} fitted parts, {no_mpn} without an MPN, {no_lcsc} with a "
-                f"missing or malformed LCSC, {len(in_paste)} via(s) in pads with paste; --prefab lists them and fails"
+                f"missing or malformed LCSC, {len(in_paste)} via(s) in pads with paste, {len(aligned)} JLC part(s) "
+                "not aligned with JLC's footprint; --prefab lists them and fails"
             )
         else:
             print(f"  prefab (advisory): all {len(parts)} fitted parts are ready to order")
@@ -1012,6 +1025,9 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
         msg = f"pad {v['pad']} has paste and a {v['what']} in or touching it; the hole wicks the solder away"
         print(f"    {v['ref']}: {msg}")
         problems.append(f"prefab {v['ref']}: {msg}")
+    for msg in aligned:
+        print(f"    {msg}")
+        problems.append(f"prefab {msg}")
     for v in vias:
         if not v["paste"]:
             print(f"  prefab info: {v['ref']} pad {v['pad']} (no paste) has a {v['what']} in or touching it")

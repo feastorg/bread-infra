@@ -96,11 +96,32 @@ class KiBotTemplates(unittest.TestCase):
     def test_cpl_holds_the_bom_parts_with_jlc_rotations(self):
         out = outputs(CONFIGS[0])
         cpl, bom = out["jlc_cpl"]["options"], out["jlc_bom"]["options"]
-        self.assertEqual(cpl["pre_transform"], "_rot_footprint_jlcpcb")
+        self.assertEqual(cpl["pre_transform"], "jlc_rotations")
         self.assertIn(cpl["exclude_filter"], bom["exclude_filter"])
         self.assertFalse(cpl["only_smd"])
         # The CPL and the Gerbers share an origin.
         self.assertEqual(cpl["use_aux_axis_as_origin"], out["jlc_gerbers"]["options"]["use_aux_axis_as_origin"])
+
+    def test_jlc_rotations_is_kibots_jlc_rotator(self):
+        # The same options as KiBot 1.9.0's internal _rot_footprint_jlcpcb (fil_base.py), so a run without the
+        # alignment rules writes the CPL it always did.
+        for cfg in CONFIGS:
+            filters = {f["name"]: f for f in documents(cfg)[0]["filters"]}
+            rot = filters["jlc_rotations"]
+            self.assertEqual(rot["type"], "rot_footprint")
+            self.assertIs(rot["negative_bottom"], False)
+            self.assertIs(rot["mirror_bottom"], True)
+            self.assertNotIn("extend", rot)  # KiBot's default, true: the built-in table stays under any rule
+
+    def test_pcb_fab_checks_the_alignment_first_and_the_panel_run_takes_its_rules(self):
+        mk = (TEMPLATES / "hardware.Makefile").read_text()
+        body = re.search(r"(?m)^pcb_fab:\n((?:\t.*\n)+)", mk)
+        assert body
+        cmds = body.group(1).replace("\\\n", " ").splitlines()
+        self.assertIn("$(INFRA)/scripts/jlc_align.py check .. --kibot $(JLC_ALIGN)", cmds[0])
+        self.assertIn("--report $(OUT_DIR)/JLC/$(BOARD)_JLC_alignment.csv", cmds[0])
+        self.assertIn("$(PANEL_OPS) -c $(JLC_ALIGN) ", cmds[-1])
+        self.assertRegex(mk, r"(?m)^INFRA\?=\.\./_bread-infra$")
 
     def test_jlc_files_come_from_the_panel(self):
         # The first run makes the panel from the board; the second makes the Gerbers, the CPL and the renders
