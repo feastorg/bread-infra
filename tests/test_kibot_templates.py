@@ -125,6 +125,7 @@ class KiBotTemplates(unittest.TestCase):
         self.assertEqual(rail, 5)
         self.assertEqual(cfg["cuts"]["type"], "mousebites")
         self.assertLessEqual(cfg["cuts"]["offset"], -cfg["cuts"]["drill"] / 2)  # no bite into the board
+        self.assertTrue(cfg["post"]["reconstructarcs"])  # the outline's arcs stay arcs
         fid, tool = cfg["fiducials"], cfg["tooling"]
         self.assertEqual((fid["type"], fid["coppersize"], fid["opening"]), ("3fid", 1, 2))
         self.assertGreaterEqual(min(fid["hoffset"], fid["voffset"]), 3.85)

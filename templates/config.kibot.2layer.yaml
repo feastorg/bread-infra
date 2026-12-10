@@ -218,6 +218,9 @@ outputs:
             hoffset: 5
             voffset: 2.5
             size: 2
+          # KiKit works on a polygon of the board; this puts the outline's arcs back, so it stays as drawn.
+          post:
+            reconstructarcs: true
 
   - name: jlc_gerbers
     comment: "Gerbers for JLC (zipped by jlc_zip)"

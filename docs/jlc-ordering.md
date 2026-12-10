@@ -55,7 +55,7 @@ puts the one board in a panel with:
   "Board frame"). No rail on the bus or front edge;
 - tabs 3 mm wide, at most 25 mm apart, joined to the board by mouse bites: 0.5 mm holes at
   0.8 mm, tangent to the board edge, so the board's outline, notches and holes stay as
-  drawn. No V-cut;
+  drawn, arcs included. No V-cut;
 - 3 fiducials on each side, on the rails at three of the four corners: 1 mm copper, 2 mm
   mask opening, 3.85 mm from the panel's top or bottom edge and 15 mm from its end;
 - 4 tooling holes of 2 mm, on the rails, 2.5 mm from the edge and 5 mm from the end.
