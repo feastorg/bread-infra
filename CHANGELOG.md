@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.14.0 — 2026-12-10
+
 ### Added
 - The JLC Gerbers and CPL come from a JLC panel of the board: 5 mm rails on
   its two side edges with mouse bites, 3 fiducials on each side and 4
@@ -21,8 +25,6 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   unchanged. `stage_board_site.py` publishes the renders.
 - `docs/jlc-ordering.md` describes the panel and the order form's rail,
   fiducial and tooling-hole settings.
-
-### Added
 - `validate_board.py --prefab` fails on a via, or a plated hole of another
   net, in or touching an SMD pad that takes paste: the hole draws the
   solder away from the joint. A via in a pad with no paste (a heatsink pad,
