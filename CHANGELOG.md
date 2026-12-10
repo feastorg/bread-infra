@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.15.0 — 2026-12-10
+
 ### Added
 - Placement alignment: `scripts/jlc_align.py` checks every JLC part against
   JLC's own footprint for its C-number, with the `jlcfootprint` resolver
