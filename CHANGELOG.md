@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `data/jlc-placement.csv`: rows for the six C-numbers Slice_DCMT adds
+  (C22392392, C844901, C352973, C402161, C7835, C2060768), all green.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.15.0`, so a new board starts on the release.
