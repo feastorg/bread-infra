@@ -16,6 +16,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   solder away from the joint. A via in a pad with no paste (a heatsink pad,
   a net tie) is listed as information. Pad positions and outlines turn by
   KiCad's convention, checked against the tracks of the fleet's boards.
+- `docs/jlc-ordering.md` gains an "Order form settings" table: layers,
+  thickness, tented vias, lead-free HASL, two-sided assembly, and the files
+  to upload.
 
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable

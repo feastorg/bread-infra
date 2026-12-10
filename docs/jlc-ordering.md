@@ -51,6 +51,25 @@ are the current templates (`templates/config.kibot.2layer.yaml` or `4layer`, and
 `templates/hardware.Makefile`). Copy both: the Makefile names outputs only the new config
 defines.
 
+## Order form settings
+
+JLC reads none of these from the Gerbers: set each on the order form. A value marked
+"check on the form" is not confirmed from the board or our configs.
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Layers | the board's copper layer count: 2, or 4 on a 4-layer board | `hardware/config.kibot.yaml` is the 2- or 4-layer template to match |
+| PCB thickness | 1.6 mm | the case is built around a 1.6 mm board, and the slot takes 1.4 to 1.8 mm (`spec/slice/formats.yaml`). The KiCad stackups say 1.6 or 1.67 mm; the form is what counts |
+| Via covering | Tented | the Gerbers tent every via (`tent_vias: true`). JLC may propose Epoxy Filled & Capped when vias sit in pads with no paste, such as a heatsink pad or a net tie: set it back to Tented |
+| Surface finish | lead-free HASL | chosen for the fleet. Most boards' KiCad stackups still say Immersion gold; the form is what counts |
+| PCB Assembly | on, both sides | every core-v1 board has SMD parts on the bottom (bread-infra #117); confirm with the CPL's `Layer` column |
+| Assembly files | `<board>_JLC_BOM.csv` and `<board>_JLC_CPL.csv` | the Gerber zip goes on the PCB part of the form |
+| Other options (colour, PCBA type, tooling) | check on the form | not set by our files |
+
+The pre-fab check fails on a via in or touching an SMD pad that takes paste: the hole
+draws the solder away from the joint. A via in a pad with no paste is listed as
+information only.
+
 ## Ordering
 
 1. Run the pre-fab check, and fix what it lists:
@@ -65,8 +84,7 @@ defines.
    SMD footprint with no pad on a paste layer (a test or thermal pad).
 2. Tick the README's "Before ordering" checklist.
 3. Take the four files from the CI run of the commit being ordered.
-4. On JLC, upload the Gerber zip and set the board options. Turn on PCB Assembly, and pick
-   the side or sides the BOM's parts are on (the CPL's `Layer` column).
+4. On JLC, upload the Gerber zip and set the options in "Order form settings" above.
 5. Upload the BOM and the CPL. Check that every BOM line matched a part, and that no part
    JLC reports as missing should have been on the hand-assembly list.
 6. Check every part's placement and rotation in JLC's placement preview, and fix any that
