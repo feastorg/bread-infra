@@ -33,7 +33,14 @@ import yaml
 HUB = "https://feastorg.github.io"
 IBOM = ["BoM/*_iBoM.html", "BoM/*ibom.html", "*_iBoM.html", "*ibom.html"]
 # The JLC order files the board template's pcb_fab makes: published whether or not the config lists them.
-JLC = ["*_JLC_gerbers.zip", "*_JLC_BOM.csv", "*_JLC_CPL.csv", "*_hand_assembly.csv"]
+JLC = [
+    "*_JLC_gerbers.zip",
+    "*_JLC_BOM.csv",
+    "*_JLC_CPL.csv",
+    "*_hand_assembly.csv",
+    "*_JLC_panel_top.png",
+    "*_JLC_panel_bottom.png",
+]
 # docs/ files that built the old site and have no page of their own on the hub.
 NOT_PAGES = {"_config.yml", "index.md", "readme.md"}
 PERMALINK = re.compile(r"^permalink:\s*['\"]?([^'\"\n]+?)['\"]?\s*$", re.M)

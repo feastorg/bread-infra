@@ -9,6 +9,7 @@ import yaml
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 CONFIGS = ["config.kibot.2layer.yaml", "config.kibot.4layer.yaml"]
 JLC = {"jlc_zip", "jlc_bom", "jlc_cpl", "hand_assembly"}
+PANEL = {"jlc_panel", "jlc_panel_top", "jlc_panel_bottom", "jlc_gerbers", "jlc_drill"}
 
 
 def documents(name: str) -> list[dict]:
@@ -20,17 +21,33 @@ def outputs(name: str) -> dict[str, dict]:
     return {o["name"]: o for o in documents(name)[0]["outputs"]}
 
 
-def make_targets() -> dict[str, list[str]]:
-    """The KiBot output names of each Makefile target that makes outputs: the words after `-d $(OUT_DIR)`.
-    The erc and drc targets name a preflight to skip and make no outputs."""
+def make_runs() -> dict[str, list[tuple[str, list[str]]]]:
+    """Each Makefile target that makes outputs, as its KiBot runs: (the -b board, the output names after
+    `-d $(OUT_DIR)`). The erc and drc targets name a preflight to skip and make no outputs."""
     text = (TEMPLATES / "hardware.Makefile").read_text()
     out = {}
     for m in re.finditer(r"^(\w+):\n((?:\t.*\n)+)", text, re.M):
-        recipe = m.group(2).replace("\\\n", " ")
-        words = recipe.split("-d $(OUT_DIR)", 1)[1].split() if "-d $(OUT_DIR)" in recipe else []
-        if words and not words[0].startswith("-"):
-            out[m.group(1)] = words
+        runs = []
+        for cmd in m.group(2).replace("\\\n", " ").splitlines():
+            if "-d $(OUT_DIR)" not in cmd:
+                continue
+            words = cmd.split("-d $(OUT_DIR)", 1)[1].split()
+            if words and not words[0].startswith("-"):
+                runs.append((cmd.split(" -b ", 1)[1].split()[0], words))
+        if runs:
+            out[m.group(1)] = runs
     return out
+
+
+def make_targets() -> dict[str, list[str]]:
+    """Every output name each target makes, over all its runs."""
+    return {t: [o for _, outs in runs for o in outs] for t, runs in make_runs().items()}
+
+
+def make_var(name: str) -> str:
+    m = re.search(rf"(?m)^{name}=(.*)$", (TEMPLATES / "hardware.Makefile").read_text())
+    assert m, name
+    return m.group(1)
 
 
 class KiBotTemplates(unittest.TestCase):
@@ -46,7 +63,7 @@ class KiBotTemplates(unittest.TestCase):
 
     def test_jlc_outputs_are_the_same_in_both_configs(self):
         two, four = outputs(CONFIGS[0]), outputs(CONFIGS[1])
-        for name in JLC | {"jlc_gerbers", "jlc_drill"}:
+        for name in JLC | PANEL:
             with self.subTest(name=name):
                 self.assertEqual(two[name], four[name])
 
@@ -84,6 +101,45 @@ class KiBotTemplates(unittest.TestCase):
         self.assertFalse(cpl["only_smd"])
         # The CPL and the Gerbers share an origin.
         self.assertEqual(cpl["use_aux_axis_as_origin"], out["jlc_gerbers"]["options"]["use_aux_axis_as_origin"])
+
+    def test_jlc_files_come_from_the_panel(self):
+        # The first run makes the panel from the board; the second makes the Gerbers, the CPL and the renders
+        # from the panel's PCB. The BOM and the hand-assembly list stay on the board.
+        board, panel = make_runs()["pcb_fab"]
+        self.assertEqual(board[0], "$(PRJ_PCB)")
+        self.assertLessEqual({"jlc_bom", "hand_assembly", "jlc_panel"}, set(board[1]))
+        self.assertFalse({"jlc_zip", "jlc_cpl"} & set(board[1]))
+        self.assertEqual(panel, ("$(PANEL_PCB)", ["jlc_zip", "jlc_cpl", "jlc_panel_top", "jlc_panel_bottom"]))
+        out = outputs(CONFIGS[0])["jlc_panel"]
+        self.assertEqual(make_var("PANEL_PCB"), f"$(OUT_DIR)/{out['dir']}/$(BOARD)_panel.kicad_pcb")
+        self.assertEqual(out["options"]["output"], "@BOARD@_panel.%x")
+        self.assertIn(" -s all", make_var("PANEL_OPS"))
+        self.assertNotIn("kibot.log ", make_var("PANEL_OPS"))  # its own log, not the board run's
+
+    def test_panel_rails_fiducials_and_tooling(self):
+        (cfg,) = outputs(CONFIGS[0])["jlc_panel"]["options"]["configs"]
+        self.assertEqual(cfg["layout"], {"type": "grid", "rows": 1, "cols": 1})
+        # Rails on the side edges: the board's top and bottom in KiCad, x running bus edge to front edge.
+        self.assertEqual(cfg["framing"]["type"], "railstb")
+        rail = cfg["framing"]["width"]
+        self.assertEqual(rail, 5)
+        self.assertEqual(cfg["cuts"]["type"], "mousebites")
+        self.assertLessEqual(cfg["cuts"]["offset"], -cfg["cuts"]["drill"] / 2)  # no bite into the board
+        self.assertTrue(cfg["post"]["reconstructarcs"])  # the outline's arcs stay arcs
+        fid, tool = cfg["fiducials"], cfg["tooling"]
+        self.assertEqual((fid["type"], fid["coppersize"], fid["opening"]), ("3fid", 1, 2))
+        self.assertGreaterEqual(min(fid["hoffset"], fid["voffset"]), 3.85)
+        self.assertLessEqual(fid["voffset"] + fid["opening"] / 2, rail)  # on the rail
+        self.assertEqual((tool["type"], tool["size"]), ("4hole", 2))
+        self.assertLessEqual(tool["voffset"] + tool["size"] / 2, rail)
+
+    def test_panel_renders(self):
+        out = outputs(CONFIGS[0])
+        top, bottom = out["jlc_panel_top"]["options"], out["jlc_panel_bottom"]["options"]
+        self.assertEqual(top["output"], "@BOARD@_JLC_panel_top.png")
+        self.assertEqual(bottom["output"], "@BOARD@_JLC_panel_bottom.png")
+        self.assertTrue(bottom["bottom"])
+        self.assertFalse(top.get("bottom", False))
 
 
 if __name__ == "__main__":
