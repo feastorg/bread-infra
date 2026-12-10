@@ -25,10 +25,22 @@ def symbol(refs: list[str], fields: dict[str, str], in_bom="yes", on_board="yes"
     )
 
 
-def footprint(ref: str, lib: str, attr: str, fields: dict[str, str] | None = None) -> str:
+PADS = {
+    "smd": ['smd roundrect (at 0 0) (size 1 1) (layers "F.Cu" "F.Mask" "F.Paste")'] * 2,
+    "smd_no_paste": ['smd roundrect (at 0 0) (size 1 1) (layers "F.Cu" "F.Mask")'] * 2,
+    "tht": ['thru_hole circle (at 0 0) (size 2 2) (drill 1) (layers "*.Cu" "*.Mask")'] * 2,
+    "npth": ['np_thru_hole circle (at 0 0) (size 5 5) (drill 5) (layers "*.Cu" "*.Mask")'],
+    "none": [],
+}
+
+
+def footprint(ref: str, lib: str, attr: str, fields: dict[str, str] | None = None, pads: str | None = None) -> str:
+    """A footprint; its pads follow its type (SMD with paste, through-hole) unless pads names a PADS set."""
     props = "".join(f'\t\t(property "{k}" "{v}" (at 0 0 0))\n' for k, v in {"Reference": ref, **(fields or {})}.items())
     attr_s = f"\t\t(attr {attr})\n" if attr else ""
-    return f'\t(footprint "{lib}" (layer "F.Cu") (at 0 0)\n{props}{attr_s}\t)\n'
+    pads = pads or ("tht" if "through_hole" in attr else "smd")
+    pad_s = "".join(f'\t\t(pad "{i + 1}" {p})\n' for i, p in enumerate(PADS[pads]))
+    return f'\t(footprint "{lib}" (layer "F.Cu") (at 0 0)\n{props}{attr_s}{pad_s}\t)\n'
 
 
 class Prefab(unittest.TestCase):
@@ -42,9 +54,9 @@ class Prefab(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def part(self, ref, lib, attr, fields, **flags):
+    def part(self, ref, lib, attr, fields, pads=None, **flags):
         self.symbols.append(symbol([ref], fields, **flags))
-        self.footprints.append(footprint(ref, lib, attr))
+        self.footprints.append(footprint(ref, lib, attr, pads=pads))
 
     def write(self):
         (self.hw / "b.kicad_sch").write_text("(kicad_sch (version 20260306)\n" + "".join(self.symbols) + ")\n")
@@ -101,12 +113,45 @@ class Prefab(unittest.TestCase):
         self.assertEqual(self.findings(), {})
 
     def test_untyped_footprints_are_noted_not_checked(self):
-        self.part("H1", "MountingHole:MountingHole_5mm", "exclude_from_pos_files", {})
-        self.part("JP1", "Jumper:SolderJumper-2", "", {})
+        self.part("H1", "MountingHole:MountingHole_3.2mm_M3_Pad", "exclude_from_pos_files", {}, pads="tht")
         self.write()
-        parts, untyped = vb.prefab_parts(self.hw)
+        parts, skipped = vb.prefab_parts(self.hw)
         self.assertEqual(parts, [])
-        self.assertEqual(untyped, ["H1", "JP1"])
+        self.assertEqual(skipped, [("H1", "footprint type unspecified")])
+
+    def test_footprints_with_nothing_to_buy_are_skipped(self):
+        # Each is typed, and named like a part, so only its pads and attributes can tell.
+        self.part("U1", "Package_SO:SOIC-8", "through_hole", {}, pads="npth")
+        self.part("U2", "Package_SO:SOIC-8", "smd", {}, pads="none")
+        self.part("R1", "Resistor_SMD:R_0805", "smd allow_soldermask_bridges", {})
+        self.part("R2", "Resistor_SMD:R_0805", "smd", {}, pads="smd_no_paste")
+        self.part("R3", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C17414"})
+        self.write()
+        parts, skipped = vb.prefab_parts(self.hw)
+        self.assertEqual([p["ref"] for p in parts], ["R3"])
+        self.assertEqual(
+            skipped,
+            [("R1", "solder jumper"), ("R2", "no pad takes paste"), ("U1", "no copper pads"), ("U2", "no copper pads")],
+        )
+
+    def test_real_parts_are_not_skipped_for_their_name(self):
+        # Named like a mounting hole and a jumper, but with paste and plated pads: parts to buy.
+        self.part("H1", "MountingHole:MountingHole_5mm", "smd", {})
+        self.part("JP1", "Jumper:SolderJumper-2", "through_hole", {})
+        self.assertEqual(list(self.findings()), ["H1", "JP1"])
+
+    def test_heat_style_mounting_hole_and_jumper(self):
+        # Slice_HEAT: H1 is an NPTH hole excluded from positions, JP1 a solder jumper with no type.
+        self.part("H1", "MountingHole:MountingHole_5mm", "exclude_from_pos_files", {}, pads="npth")
+        self.part(
+            "JP1",
+            "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
+            "exclude_from_pos_files allow_soldermask_bridges",
+            {},
+            pads="smd_no_paste",
+        )
+        self.write()
+        self.assertEqual(vb.prefab_parts(self.hw), ([], [("H1", "no copper pads"), ("JP1", "solder jumper")]))
 
     def test_fields_come_from_the_schematic(self):
         # The footprint's own copy is stale; KiBot's BOM reads the schematic, and so does the check.
@@ -149,11 +194,11 @@ class Prefab(unittest.TestCase):
     def test_flag_lists_each_reference_and_fails(self):
         self.part("R1", "Resistor_SMD:R_0805", "smd", {})
         self.part("R2", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C17414"})
-        self.part("H1", "MountingHole:MountingHole_5mm", "exclude_from_pos_files", {})
+        self.part("H1", "MountingHole:MountingHole_5mm", "exclude_from_pos_files", {}, pads="npth")
         problems, out = self.run_check(enforce=True)
         self.assertEqual(problems, ["prefab R1: no MPN; SMD with no LCSC (a C-number, or `hand`)"])
         self.assertIn("    R1: no MPN", out)
-        self.assertIn("footprint type unspecified: H1", out)
+        self.assertIn("not checked: H1 (no copper pads)", out)
 
     def test_flag_passes_a_ready_board(self):
         self.part("R1", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C17414"})

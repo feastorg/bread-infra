@@ -24,7 +24,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   `config.kibot.site.yml` entry, as it does the iBoM.
 - `validate_board.py --prefab`: every fitted part needs an `MPN`, and every
   SMD part an `LCSC` of a C-number or `hand`, listed by reference. SMD or
-  through-hole comes from the footprint's KiCad attribute. Without the flag
+  through-hole comes from the footprint's KiCad attribute. A footprint with
+  nothing to buy (no copper pad, a solder jumper, SMD with no paste) is
+  skipped and listed. Without the flag
   the validator prints one advisory line and does not fail on it: two-thirds
   of the fleet's parts have no MPN yet.
 - `templates/slice-README.md` carries the pre-fab checklist from #82 under

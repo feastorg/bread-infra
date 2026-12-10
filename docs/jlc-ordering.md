@@ -60,7 +60,9 @@ defines.
    ```
 
    Without `--prefab` the validator prints one advisory line on the same check and does
-   not fail on it.
+   not fail on it. Footprints with nothing to buy are skipped and listed: no copper pad
+   (an NPTH mounting hole, a logo), a solder jumper (`allow_soldermask_bridges`), or an
+   SMD footprint with no pad on a paste layer (a test or thermal pad).
 2. Tick the README's "Before ordering" checklist.
 3. Take the four files from the CI run of the commit being ordered.
 4. On JLC, upload the Gerber zip and set the board options. Turn on PCB Assembly, and pick

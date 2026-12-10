@@ -822,15 +822,33 @@ def _symbol_fields(hw: Path) -> dict[str, dict]:
     return out
 
 
-def prefab_parts(hw: Path) -> tuple[list[dict], list[str]]:
-    """The board's fitted parts, each {ref, type, mpn, lcsc}, and the refs skipped for an unspecified footprint type.
+def nothing_to_buy(fp: list, attr: set[str]) -> str | None:
+    """Why a footprint has no part to buy or place, judged from its pads and attributes, or None.
 
-    A part is fitted when its footprint is on the board, in the BOM and not DNP, and so is its symbol. Its type is
-    the footprint's KiCad attribute, `smd` or `through_hole`; a footprint with neither (a mounting hole, a logo,
-    a solder jumper) is not a part to buy, and is only noted. MPN and LCSC come from the schematic symbol, as
-    KiBot's BOM reads them, or from the footprint when no symbol has its reference."""
+    No copper pad: an NPTH mounting hole, a logo. `allow_soldermask_bridges`: a solder jumper, whose pads are
+    bridged with solder. SMD with no pad on a paste layer: a solder jumper, test pad or thermal pad; a placed SMD
+    part always takes paste."""
+    copper = [p for p in _kids(fp, "pad") if len(p) > 2 and p[2] != "np_thru_hole"]
+    if not copper:
+        return "no copper pads"
+    if "allow_soldermask_bridges" in attr:
+        return "solder jumper"
+    if "smd" in attr and not any(
+        str(layer).endswith(".Paste") for p in copper for layer in (_kid(p, "layers") or ["layers"])[1:]
+    ):
+        return "no pad takes paste"
+    return None
+
+
+def prefab_parts(hw: Path) -> tuple[list[dict], list[tuple[str, str]]]:
+    """The board's fitted parts, each {ref, type, mpn, lcsc}, and (ref, why) for each fitted footprint skipped.
+
+    A part is fitted when its footprint is on the board, in the BOM and not DNP, and so is its symbol. A
+    footprint with nothing to buy (nothing_to_buy) is skipped. A part's type is the footprint's KiCad attribute,
+    `smd` or `through_hole`; one with neither is skipped too, and both are only noted. MPN and LCSC come from
+    the schematic symbol, as KiBot's BOM reads them, or from the footprint when no symbol has its reference."""
     symbols = _symbol_fields(hw)
-    parts, untyped = [], []
+    parts, skipped = [], []
     for pcb in sorted(hw.glob("*.kicad_pcb")):
         for fp in _kids(parse_sexpr(pcb.read_text(errors="ignore")), "footprint"):
             props = {p[1]: p[2] for p in _kids(fp, "property") if len(p) > 2}
@@ -841,19 +859,23 @@ def prefab_parts(hw: Path) -> tuple[list[dict], list[str]]:
             sym = symbols.get(ref, {"fields": props, "flags": {}})
             if sym["flags"].get("dnp") == "yes" or "no" in (sym["flags"].get("in_bom"), sym["flags"].get("on_board")):
                 continue
+            if why := nothing_to_buy(fp, attr):
+                skipped.append((ref, why))
+                continue
             kind = "smd" if "smd" in attr else "through_hole" if "through_hole" in attr else None
             if kind is None:
-                untyped.append(ref)
+                skipped.append((ref, "footprint type unspecified"))
                 continue
             fields = sym["fields"]
             parts.append(
                 {"ref": ref, "type": kind, "mpn": fields.get("MPN", "").strip(), "lcsc": fields.get("LCSC", "").strip()}
             )
+
     def natural(ref: str) -> tuple:
         m = re.match(r"^(\D*)(\d*)", ref)
         return (m.group(1), int(m.group(2) or 0), ref) if m else (ref, 0, ref)
 
-    return sorted(parts, key=lambda p: natural(p["ref"])), sorted(untyped, key=natural)
+    return sorted(parts, key=lambda p: natural(p["ref"])), sorted(skipped, key=lambda s: natural(s[0]))
 
 
 def prefab_findings(parts: list[dict]) -> list[tuple[str, str]]:
@@ -877,7 +899,7 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     """Is every fitted part ready to order from JLC (docs/jlc-ordering.md)? Without --prefab, one advisory line;
     with it, each part not ready, by reference, and each one a problem."""
     try:
-        parts, untyped = prefab_parts(hw)
+        parts, skipped = prefab_parts(hw)
     except (IndexError, ValueError) as e:
         print(f"  prefab: board not read ({e})")
         if enforce:
@@ -900,8 +922,8 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     for ref, msg in findings:
         print(f"    {ref}: {msg}")
         problems.append(f"prefab {ref}: {msg}")
-    if untyped:
-        print(f"  prefab: not checked, footprint type unspecified: {', '.join(untyped)}")
+    if skipped:
+        print(f"  prefab: not checked: {', '.join(f'{ref} ({why})' for ref, why in skipped)}")
 
 
 def main() -> int:
