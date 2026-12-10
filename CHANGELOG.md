@@ -10,16 +10,20 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `data/jlc-placement.csv`: rows for the six C-numbers Slice_DCMT adds
+  (C22392392, C844901, C352973, C402161, C7835, C2060768), all green.
+
+### Changed
+- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
+  workflows at `@v1.15.0`, so a new board starts on the release.
+
 ### Fixed
 - `validate_board.py --prefab` and `jlc_align.py` read a schematic symbol's
   references from its instances under the board's root sheet only. A symbol
   copied from another project kept that project's references, which could
   name another part here: 27 of the 40 Slice boards read C1's fields from
   C2's symbol.
-
-### Changed
-- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
-  workflows at `@v1.15.0`, so a new board starts on the release.
 
 ---
 
