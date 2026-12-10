@@ -35,9 +35,16 @@ in each CI run's `kibot-site` artifact, and on the board's site under `kibot/`.
 | `<board>_JLC_CPL.csv` | Designator, Mid X, Mid Y, Layer, Rotation for the same parts | PCB Assembly, "Add CPL file" |
 | `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part | not uploaded: buy and solder these |
 
-`<board>` is the KiCad file name, `BREAD_Slice` on most boards. The CPL rotations carry
-KiBot's built-in JLC corrections (`_rot_footprint_jlcpcb`), which cover common packages
-only.
+`<board>` is the board's repo name, e.g. `Slice_HEAT_JLC_BOM.csv`, so the files of boards
+ordered together never mix. `hardware/Makefile` passes it to KiBot as `-E BOARD=...`: the
+GitHub repo in CI, otherwise the name of the folder above `hardware/`, and `make pcb_fab
+BOARD=<name>` sets it by hand. KiBot run without it falls back to the KiCad file name.
+
+The CPL rotations carry KiBot's built-in JLC corrections (`_rot_footprint_jlcpcb`), which
+cover common packages only.
+
+Most boards have SMD parts on both sides, since the buck converter sits on the bottom, so
+the order is a two-sided assembly.
 
 A board takes these files once its `hardware/config.kibot.yaml` and `hardware/Makefile`
 are the current templates (`templates/config.kibot.2layer.yaml` or `4layer`, and

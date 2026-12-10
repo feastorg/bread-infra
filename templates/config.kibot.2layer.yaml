@@ -171,7 +171,9 @@ outputs:
 
   # JLC assembly order: the Gerber zip, the BOM and the placement (CPL) file JLC asks for, and the list of
   # parts JLC does not place. Every file is named <board>_JLC_* or <board>_hand_assembly.csv, so no other
-  # output shares its name. DNP parts are in none of them. See docs/jlc-ordering.md.
+  # output shares its name, and the files of two boards never do. @BOARD@ is the board's repo name, which
+  # hardware/Makefile passes with -E BOARD=...; without it, the KiCad file name (definitions, at the end).
+  # DNP parts are in none of them. See docs/jlc-ordering.md.
   - name: jlc_gerbers
     comment: "Gerbers for JLC (zipped by jlc_zip)"
     type: gerber
@@ -223,7 +225,7 @@ outputs:
     type: compress
     dir: JLC
     options:
-      output: "%f_JLC_gerbers.%x"
+      output: "@BOARD@_JLC_gerbers.%x"
       move_files: true
       files:
         - from_output: jlc_gerbers
@@ -236,7 +238,7 @@ outputs:
     type: bom
     dir: JLC
     options:
-      output: "%f_JLC_BOM.%x"
+      output: "@BOARD@_JLC_BOM.%x"
       format: CSV
       exclude_filter: [_mechanical, jlc_parts]
       ref_separator: ","
@@ -260,7 +262,7 @@ outputs:
     type: position
     dir: JLC
     options:
-      output: "%f_JLC_CPL.%x"
+      output: "@BOARD@_JLC_CPL.%x"
       format: CSV
       units: millimeters
       separate_files_for_front_and_back: false
@@ -285,7 +287,7 @@ outputs:
     type: bom
     dir: JLC
     options:
-      output: "%f_hand_assembly.%x"
+      output: "@BOARD@_hand_assembly.%x"
       format: CSV
       exclude_filter: [_mechanical, hand_parts]
       group_fields: *jlc_group
@@ -317,3 +319,9 @@ outputs:
       bottom: true
       mirror: true
       output: "board_bottom.png"
+
+# Default values for the @NAME@ tags above; `kibot -E NAME=value` overrides them.
+...
+---
+definitions:
+  BOARD: "%f"

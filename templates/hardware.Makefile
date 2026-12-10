@@ -12,7 +12,9 @@
 KIBOT?=kibot
 DEBUG?=
 OUT_DIR=Generated
-EXTRA_OPS=--banner -1 --log $(OUT_DIR)/kibot.log $(DEBUG)
+# The board's name for the JLC files: the GitHub repo in CI, else the folder above hardware/.
+BOARD?=$(or $(notdir $(GITHUB_REPOSITORY)),$(notdir $(patsubst %/,%,$(dir $(CURDIR)))))
+EXTRA_OPS=--banner -1 --log $(OUT_DIR)/kibot.log -E BOARD=$(BOARD) $(DEBUG)
 PRJ_SCH=BREAD_Slice.kicad_sch
 PRJ_PCB=BREAD_Slice.kicad_pcb
 

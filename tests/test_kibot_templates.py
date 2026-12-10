@@ -11,8 +11,13 @@ CONFIGS = ["config.kibot.2layer.yaml", "config.kibot.4layer.yaml"]
 JLC = {"jlc_zip", "jlc_bom", "jlc_cpl", "hand_assembly"}
 
 
+def documents(name: str) -> list[dict]:
+    """The config, then its default definitions: two YAML documents in one file."""
+    return list(yaml.safe_load_all((TEMPLATES / name).read_text()))
+
+
 def outputs(name: str) -> dict[str, dict]:
-    return {o["name"]: o for o in yaml.safe_load((TEMPLATES / name).read_text())["outputs"]}
+    return {o["name"]: o for o in documents(name)[0]["outputs"]}
 
 
 def make_targets() -> dict[str, list[str]]:
@@ -51,12 +56,22 @@ class KiBotTemplates(unittest.TestCase):
         self.assertEqual(
             names,
             {
-                "jlc_zip": "%f_JLC_gerbers.%x",
-                "jlc_bom": "%f_JLC_BOM.%x",
-                "jlc_cpl": "%f_JLC_CPL.%x",
-                "hand_assembly": "%f_hand_assembly.%x",
+                "jlc_zip": "@BOARD@_JLC_gerbers.%x",
+                "jlc_bom": "@BOARD@_JLC_BOM.%x",
+                "jlc_cpl": "@BOARD@_JLC_CPL.%x",
+                "hand_assembly": "@BOARD@_hand_assembly.%x",
             },
         )
+
+    def test_board_name_comes_from_the_makefile(self):
+        # Two boards' files never share a name: the Makefile passes the repo name, and the config falls back to
+        # the KiCad file name when run without it.
+        for cfg in CONFIGS:
+            with self.subTest(cfg=cfg):
+                self.assertEqual(documents(cfg)[1], {"definitions": {"BOARD": "%f"}})
+        mk = (TEMPLATES / "hardware.Makefile").read_text()
+        self.assertRegex(mk, r"(?m)^EXTRA_OPS=.* -E BOARD=\$\(BOARD\)")
+        self.assertIn("$(GITHUB_REPOSITORY)", mk)
 
     def test_cpl_holds_the_bom_parts_with_jlc_rotations(self):
         out = outputs(CONFIGS[0])

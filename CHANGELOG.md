@@ -15,7 +15,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   `Generated/JLC/`: `<board>_JLC_gerbers.zip`, `<board>_JLC_BOM.csv` and
   `<board>_JLC_CPL.csv` for the parts whose `LCSC` field is a C-number, with
   KiBot's JLC rotation corrections in the CPL, and
-  `<board>_hand_assembly.csv` for every other fitted part. DNP parts are in
+  `<board>_hand_assembly.csv` for every other fitted part. `<board>` is the
+  repo name, which the Makefile passes as `-E BOARD=...`. DNP parts are in
   none of them. `templates/hardware.Makefile`'s `pcb_fab` makes them, so they
   are in the `kibot-site` artifact; a board takes the new config and Makefile
   together. The existing outputs are unchanged. (#82)
