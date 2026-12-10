@@ -30,10 +30,12 @@ sch_fab:
 	$(KIBOT) $(EXTRA_OPS) -e $(PRJ_SCH) -b $(PRJ_PCB) -d $(OUT_DIR) \
 		print_sch interactive_bom bom_html bom_csv
 
+# pcb_fab also makes the JLC order files in Generated/JLC (docs/jlc-ordering.md).
 pcb_fab:
 	$(KIBOT) $(EXTRA_OPS) -e $(PRJ_SCH) -b $(PRJ_PCB) -d $(OUT_DIR) \
 		print_pcb gerbers excellon_drill gerber_drills position \
-		board_top_png board_bottom_png
+		board_top_png board_bottom_png \
+		jlc_zip jlc_bom jlc_cpl hand_assembly
 
 erc_and_fab:
 	$(KIBOT) $(EXTRA_OPS) -e $(PRJ_SCH) -b $(PRJ_PCB) -d $(OUT_DIR) \
