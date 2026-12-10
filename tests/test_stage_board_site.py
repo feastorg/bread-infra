@@ -109,6 +109,45 @@ class StageBoardSite(unittest.TestCase):
         manifest = json.loads((self.out / "outputs.json").read_text())
         self.assertEqual(manifest["outputs"], ["kibot/Schematic.pdf", "kibot/BREAD_Slice-ibom.html"])
 
+    def test_jlc_files_found_when_the_config_does_not_list_them(self):
+        for f in (
+            "BREAD_Slice_JLC_gerbers.zip",
+            "BREAD_Slice_JLC_BOM.csv",
+            "BREAD_Slice_JLC_CPL.csv",
+            "BREAD_Slice_hand_assembly.csv",
+        ):
+            write(self.art / "JLC" / f)
+        self.assertEqual(self.run_stage(), 0)
+        manifest = json.loads((self.out / "outputs.json").read_text())
+        self.assertEqual(
+            manifest["outputs"][-4:],
+            [
+                "kibot/BREAD_Slice_JLC_gerbers.zip",
+                "kibot/BREAD_Slice_JLC_BOM.csv",
+                "kibot/BREAD_Slice_JLC_CPL.csv",
+                "kibot/BREAD_Slice_hand_assembly.csv",
+            ],
+        )
+        for f in manifest["outputs"]:
+            self.assertTrue((self.out / f).is_file(), f)
+
+    def test_jlc_files_listed_in_the_config_are_staged_once(self):
+        write(self.art / "JLC" / "BREAD_Slice_JLC_BOM.csv")
+        write(self.config, "artifacts:\n  - Schematic.pdf\n  - JLC/*.csv\nimages: []\n")
+        self.assertEqual(self.run_stage(), 0)
+        outputs = json.loads((self.out / "outputs.json").read_text())["outputs"]
+        self.assertEqual(outputs.count("kibot/BREAD_Slice_JLC_BOM.csv"), 1)
+
+    def test_no_jlc_files_on_a_board_without_them(self):
+        self.assertEqual(self.run_stage(), 0)
+        outputs = json.loads((self.out / "outputs.json").read_text())["outputs"]
+        self.assertFalse([o for o in outputs if "JLC" in o or "hand_assembly" in o])
+        # The plain BoM CSV is not taken for a JLC file.
+        write(self.art / "BoM" / "BREAD_Slice-bom.csv")
+        self.assertEqual(self.run_stage(), 0)
+        outputs = json.loads((self.out / "outputs.json").read_text())["outputs"]
+        self.assertNotIn("kibot/BREAD_Slice-bom.csv", outputs)
+
     def test_no_case_without_the_artifact(self):
         self.assertEqual(self.run_stage(), 0)
         self.assertEqual(json.loads((self.out / "outputs.json").read_text())["case"], [])

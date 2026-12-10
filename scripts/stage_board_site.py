@@ -4,7 +4,7 @@
 The board's documentation is published on feastorg.github.io, under
 /hardware/<repo>/. A board's own Pages site keeps what only its CI makes:
 
-    kibot/<file>        the outputs config.kibot.site.yml lists
+    kibot/<file>        the outputs config.kibot.site.yml lists, the iBoM, and the JLC order files
     renders/<image>     the board images it lists
     case/<part>.stl     the printed case, when the board builds one
     outputs.json        what is here, for the hub to read
@@ -32,6 +32,8 @@ import yaml
 
 HUB = "https://feastorg.github.io"
 IBOM = ["BoM/*_iBoM.html", "BoM/*ibom.html", "*_iBoM.html", "*ibom.html"]
+# The JLC order files the board template's pcb_fab makes: published whether or not the config lists them.
+JLC = ["*_JLC_gerbers.zip", "*_JLC_BOM.csv", "*_JLC_CPL.csv", "*_hand_assembly.csv"]
 # docs/ files that built the old site and have no page of their own on the hub.
 NOT_PAGES = {"_config.yml", "index.md", "readme.md"}
 PERMALINK = re.compile(r"^permalink:\s*['\"]?([^'\"\n]+?)['\"]?\s*$", re.M)
@@ -53,6 +55,7 @@ def find(root: Path, pattern: str) -> list[Path]:
 def stage_outputs(artifacts: Path, patterns: list[str], out: Path) -> list[str]:
     if not any("ibom" in p.lower() for p in patterns):
         patterns = [*patterns, *IBOM]
+    patterns = [*patterns, *JLC]
     (out / "kibot").mkdir(parents=True, exist_ok=True)
     staged: list[str] = []
     for pat in patterns:
