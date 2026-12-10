@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.15.1 — 2026-12-10
+
 ### Added
 - `data/jlc-placement.csv`: rows for the six C-numbers Slice_DCMT adds
   (C22392392, C844901, C352973, C402161, C7835, C2060768), all green.
