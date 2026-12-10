@@ -2,7 +2,7 @@
 """Validate a BREAD board's hardware against the fleet conventions.
 
 Usage:
-    python validate_board.py <repo-root> [--master-lib <path>] [--format report|enforce]
+    python validate_board.py <repo-root> [--master-lib <path>] [--format report|enforce] [--prefab]
 
 Checks that a board repo is actually aligned with BREADS, not merely that it
 opens in KiCad. Each check exists because the defect it catches is invisible
@@ -54,6 +54,12 @@ from inside KiCad and silently passes CI:
      A board drifts from its template one moved part at a time, and nothing in
      KiCad says so. Report only by default; --format enforce fails on a finding.
      See spec/slice/formats.md.
+
+  9. Pre-fab: every fitted part has an MPN, and every fitted SMD part an LCSC of a
+     JLC/LCSC C-number or `hand` (docs/jlc-ordering.md). SMD or through-hole is the
+     footprint's KiCad attribute, never its name. Most of the fleet has no MPN yet,
+     so by default this is one advisory line; --prefab lists each part, by
+     reference, and fails on one.
 
 Requires: KiCad-Master-Lib, via --master-lib or $KICAD_MASTER_LIB.
 """
@@ -785,6 +791,119 @@ def check_format(repo: Path, problems: list[str], enforce: bool = False, table: 
             problems.append(f"format {f['item']}: {f['msg']}")
 
 
+LCSC_PART = re.compile(r"^C\d+$")
+
+
+def _symbol_fields(hw: Path) -> dict[str, dict]:
+    """Each schematic reference's fields and its in_bom, on_board and dnp flags, from every sheet."""
+    out: dict[str, dict] = {}
+    for sch in sorted(hw.glob("*.kicad_sch")):
+        try:
+            tree = parse_sexpr(sch.read_text(errors="ignore"))
+        except (IndexError, ValueError):
+            continue
+        for sym in _kids(tree, "symbol"):
+            if not _kid(sym, "lib_id"):
+                continue
+            fields = {p[1]: p[2] for p in _kids(sym, "property") if len(p) > 2}
+            flags = {k: (_kid(sym, k) or [k, ""])[1] for k in ("in_bom", "on_board", "dnp")}
+            refs = {
+                r[1]
+                for inst in _kids(sym, "instances")
+                for proj in _kids(inst, "project")
+                for path in _kids(proj, "path")
+                if (r := _kid(path, "reference"))
+            } or {fields.get("Reference", "")}
+            for ref in refs:
+                entry = out.setdefault(ref, {"fields": {}, "flags": flags})
+                for k, v in fields.items():  # a multi-unit part: the first unit to fill a field wins
+                    if v and not entry["fields"].get(k):
+                        entry["fields"][k] = v
+    return out
+
+
+def prefab_parts(hw: Path) -> tuple[list[dict], list[str]]:
+    """The board's fitted parts, each {ref, type, mpn, lcsc}, and the refs skipped for an unspecified footprint type.
+
+    A part is fitted when its footprint is on the board, in the BOM and not DNP, and so is its symbol. Its type is
+    the footprint's KiCad attribute, `smd` or `through_hole`; a footprint with neither (a mounting hole, a logo,
+    a solder jumper) is not a part to buy, and is only noted. MPN and LCSC come from the schematic symbol, as
+    KiBot's BOM reads them, or from the footprint when no symbol has its reference."""
+    symbols = _symbol_fields(hw)
+    parts, untyped = [], []
+    for pcb in sorted(hw.glob("*.kicad_pcb")):
+        for fp in _kids(parse_sexpr(pcb.read_text(errors="ignore")), "footprint"):
+            props = {p[1]: p[2] for p in _kids(fp, "property") if len(p) > 2}
+            ref = props.get("Reference", "")
+            attr = set((_kid(fp, "attr") or ["attr"])[1:])
+            if not ref or ref.startswith("#") or attr & {"dnp", "exclude_from_bom", "board_only"}:
+                continue
+            sym = symbols.get(ref, {"fields": props, "flags": {}})
+            if sym["flags"].get("dnp") == "yes" or "no" in (sym["flags"].get("in_bom"), sym["flags"].get("on_board")):
+                continue
+            kind = "smd" if "smd" in attr else "through_hole" if "through_hole" in attr else None
+            if kind is None:
+                untyped.append(ref)
+                continue
+            fields = sym["fields"]
+            parts.append(
+                {"ref": ref, "type": kind, "mpn": fields.get("MPN", "").strip(), "lcsc": fields.get("LCSC", "").strip()}
+            )
+    def natural(ref: str) -> tuple:
+        m = re.match(r"^(\D*)(\d*)", ref)
+        return (m.group(1), int(m.group(2) or 0), ref) if m else (ref, 0, ref)
+
+    return sorted(parts, key=lambda p: natural(p["ref"])), sorted(untyped, key=natural)
+
+
+def prefab_findings(parts: list[dict]) -> list[tuple[str, str]]:
+    """(ref, what is missing) for each fitted part not ready to order: every part needs an MPN, and every SMD part
+    an LCSC of a C-number or `hand`. An LCSC that is neither is a finding on any part."""
+    out = []
+    for p in parts:
+        msgs = []
+        if not p["mpn"]:
+            msgs.append("no MPN")
+        if p["lcsc"] and p["lcsc"] != "hand" and not LCSC_PART.match(p["lcsc"]):
+            msgs.append(f"LCSC '{p['lcsc']}' is neither a C-number nor `hand`")
+        elif not p["lcsc"] and p["type"] == "smd":
+            msgs.append("SMD with no LCSC (a C-number, or `hand`)")
+        if msgs:
+            out.append((p["ref"], "; ".join(msgs)))
+    return out
+
+
+def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
+    """Is every fitted part ready to order from JLC (docs/jlc-ordering.md)? Without --prefab, one advisory line;
+    with it, each part not ready, by reference, and each one a problem."""
+    try:
+        parts, untyped = prefab_parts(hw)
+    except (IndexError, ValueError) as e:
+        print(f"  prefab: board not read ({e})")
+        if enforce:
+            problems.append(f"prefab: board not read ({e})")
+        return
+    findings = prefab_findings(parts)
+    no_mpn = sum(1 for _, m in findings if "no MPN" in m)
+    no_lcsc = len(findings) - sum(1 for _, m in findings if m == "no MPN")
+    if not enforce:
+        if findings:
+            print(
+                f"  prefab (advisory): {len(parts)} fitted parts, {no_mpn} without an MPN, {no_lcsc} with a "
+                "missing or malformed LCSC; --prefab lists them and fails"
+            )
+        else:
+            print(f"  prefab (advisory): all {len(parts)} fitted parts are ready to order")
+        return
+    smd = sum(1 for p in parts if p["type"] == "smd")
+    print(f"  prefab: {len(parts)} fitted parts ({smd} SMD), {len(findings)} not ready to order")
+    for ref, msg in findings:
+        print(f"    {ref}: {msg}")
+        problems.append(f"prefab {ref}: {msg}")
+    if untyped:
+        print(f"  prefab: not checked, footprint type unspecified: {', '.join(untyped)}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("repo", type=Path, nargs="?", default=Path("."))
@@ -794,6 +913,11 @@ def main() -> int:
         choices=("report", "enforce"),
         default="report",
         help="board format check: report findings only (default), or fail on them",
+    )
+    ap.add_argument(
+        "--prefab",
+        action="store_true",
+        help="pre-fab check: list each fitted part with no MPN, or an SMD part with no LCSC, and fail on one",
     )
     args = ap.parse_args()
 
@@ -824,6 +948,7 @@ def main() -> int:
     check_kibot_layers(hw, problems)
     check_gitignore(args.repo, problems)
     check_format(args.repo, problems, enforce=args.format == "enforce")
+    check_prefab(hw, problems, enforce=args.prefab)
 
     name = args.repo.resolve().name
     if problems:
