@@ -10,6 +10,16 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.15.2 — 2026-12-10
+
+### Added
+- `data/jlc-placement.csv`: rows for the 14 (C-number, footprint) pairs
+  that Slice_ACAR_L2L, Slice_ACAR_S2L, Slice_STEP and Slice_RLAY add
+  (C4410, C11133, C15127, C17414, C17520, C17924, C20917, C109000,
+  C145431, C178637, C576517, C2074262, C2918502, C7420333), all green.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.15.1`, so a new board starts on the release.
