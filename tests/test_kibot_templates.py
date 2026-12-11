@@ -137,6 +137,14 @@ class KiBotTemplates(unittest.TestCase):
         self.assertIn(" -s all", make_var("PANEL_OPS"))
         self.assertNotIn("kibot.log ", make_var("PANEL_OPS"))  # its own log, not the board run's
 
+    def test_the_docs_pipeline_reruns_on_a_manifest_change(self):
+        # build-case reads slice.yaml (format, heights): a manifest-only change must rebuild the case.
+        wf = yaml.safe_load((TEMPLATES / "docs-pipeline.yml").read_text())
+        on = wf[True]  # YAML 1.1 reads the bare key `on` as true
+        for event in ("pull_request", "push"):
+            with self.subTest(event=event):
+                self.assertLessEqual({"slice.yaml", "loaf.yaml", "grain.yaml"}, set(on[event]["paths"]))
+
     def test_panel_rails_fiducials_and_tooling(self):
         (cfg,) = outputs(CONFIGS[0])["jlc_panel"]["options"]["configs"]
         self.assertEqual(cfg["layout"], {"type": "grid", "rows": 1, "cols": 1})
