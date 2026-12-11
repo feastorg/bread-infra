@@ -51,7 +51,10 @@ When this RFC is accepted, each of these becomes a tracked issue:
   option. The chain has candidates, a stock IDC socket with a keying plug
   fitted by hand ([09](09-bench-plan.md#parts)), still to be checked on the
   bench (T9).
-- The head schematic: the stop circuit, the stop supply and VIO.
+- The head schematic: the stop circuit, the stop supply and VIO. Optional
+  features to weigh there: an RS-485 port, an RTC, an ID EEPROM per the
+  Raspberry Pi HAT spec, status indicators, a TFT panel connector, and an
+  environment sensor (temperature, humidity, pressure).
 - The controller cable's connector and pin map (CON-10).
 - Part requirements and candidates for K0 and K1 (force-guided), the loaf RUN
   and supply-held relays, the loaf window detector, and the 20 A loaf input
