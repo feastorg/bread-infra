@@ -135,6 +135,16 @@ class Prefab(unittest.TestCase):
             [("R1", "solder jumper"), ("R2", "no pad takes paste"), ("U1", "no copper pads"), ("U2", "no copper pads")],
         )
 
+    def test_an_untyped_net_tie_has_nothing_to_buy(self):
+        # KiCad's NetTie-2_SMD_Pad2.0mm has no type attribute: its SMD pads, none with paste, decide it.
+        self.part("NT1", "NetTie:NetTie-2_SMD_Pad2.0mm", "exclude_from_pos_files", {}, pads="smd_no_paste")
+        self.part("U1", "Package_SO:SOIC-8", "exclude_from_pos_files", {}, pads="smd")
+        self.part("R1", "Resistor_SMD:R_0805", "through_hole", {}, pads="smd_no_paste")
+        self.write()
+        parts, skipped = vb.prefab_parts(self.hw)
+        self.assertEqual([p["ref"] for p in parts], ["R1"])
+        self.assertEqual(skipped, [("NT1", "no pad takes paste"), ("U1", "footprint type unspecified")])
+
     def test_real_parts_are_not_skipped_for_their_name(self):
         # Named like a mounting hole and a jumper, but with paste and plated pads: parts to buy.
         self.part("H1", "MountingHole:MountingHole_5mm", "smd", {})

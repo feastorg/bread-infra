@@ -8,7 +8,7 @@ import yaml
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 CONFIGS = ["config.kibot.2layer.yaml", "config.kibot.4layer.yaml"]
-JLC = {"jlc_zip", "jlc_bom", "jlc_cpl", "hand_assembly"}
+JLC = {"jlc_zip", "jlc_bom", "jlc_cpl"}
 PANEL = {"jlc_panel", "jlc_panel_top", "jlc_panel_bottom", "jlc_gerbers", "jlc_drill"}
 
 
@@ -76,7 +76,6 @@ class KiBotTemplates(unittest.TestCase):
                 "jlc_zip": "@BOARD@_JLC_gerbers.%x",
                 "jlc_bom": "@BOARD@_JLC_BOM.%x",
                 "jlc_cpl": "@BOARD@_JLC_CPL.%x",
-                "hand_assembly": "@BOARD@_hand_assembly.%x",
             },
         )
 
@@ -120,15 +119,19 @@ class KiBotTemplates(unittest.TestCase):
         cmds = body.group(1).replace("\\\n", " ").splitlines()
         self.assertIn("$(INFRA)/scripts/jlc_align.py check .. --kibot $(JLC_ALIGN)", cmds[0])
         self.assertIn("--report $(OUT_DIR)/JLC/$(BOARD)_JLC_alignment.csv", cmds[0])
+        # The hand-assembly list is jlc_align.py's, by the pre-fab rule; KiBot no longer makes one.
+        self.assertIn("--hand $(OUT_DIR)/JLC/$(BOARD)_hand_assembly.csv", cmds[0])
+        for cfg in CONFIGS:
+            self.assertNotIn("hand_assembly", outputs(cfg))
         self.assertIn("$(PANEL_OPS) -c $(JLC_ALIGN) ", cmds[-1])
         self.assertRegex(mk, r"(?m)^INFRA\?=\.\./_bread-infra$")
 
     def test_jlc_files_come_from_the_panel(self):
         # The first run makes the panel from the board; the second makes the Gerbers, the CPL and the renders
-        # from the panel's PCB. The BOM and the hand-assembly list stay on the board.
+        # from the panel's PCB. The BOM stays on the board.
         board, panel = make_runs()["pcb_fab"]
         self.assertEqual(board[0], "$(PRJ_PCB)")
-        self.assertLessEqual({"jlc_bom", "hand_assembly", "jlc_panel"}, set(board[1]))
+        self.assertLessEqual({"jlc_bom", "jlc_panel"}, set(board[1]))
         self.assertFalse({"jlc_zip", "jlc_cpl"} & set(board[1]))
         self.assertEqual(panel, ("$(PANEL_PCB)", ["jlc_zip", "jlc_cpl", "jlc_panel_top", "jlc_panel_bottom"]))
         out = outputs(CONFIGS[0])["jlc_panel"]

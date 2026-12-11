@@ -853,14 +853,16 @@ def nothing_to_buy(fp: list, attr: set[str]) -> str | None:
     """Why a footprint has no part to buy or place, judged from its pads and attributes, or None.
 
     No copper pad: an NPTH mounting hole, a logo. `allow_soldermask_bridges`: a solder jumper, whose pads are
-    bridged with solder. SMD with no pad on a paste layer: a solder jumper, test pad or thermal pad; a placed SMD
-    part always takes paste."""
+    bridged with solder. SMD with no pad on a paste layer: a solder jumper, test pad, thermal pad or net tie; a
+    placed SMD part always takes paste. A footprint is SMD by its attribute, or, with no type, when every copper
+    pad is an SMD pad (a net tie)."""
     copper = [p for p in _kids(fp, "pad") if len(p) > 2 and p[2] != "np_thru_hole"]
     if not copper:
         return "no copper pads"
     if "allow_soldermask_bridges" in attr:
         return "solder jumper"
-    if "smd" in attr and not any(
+    smd = "smd" in attr or ("through_hole" not in attr and all(p[2] == "smd" for p in copper))
+    if smd and not any(
         str(layer).endswith(".Paste") for p in copper for layer in (_kid(p, "layers") or ["layers"])[1:]
     ):
         return "no pad takes paste"
@@ -868,12 +870,14 @@ def nothing_to_buy(fp: list, attr: set[str]) -> str | None:
 
 
 def prefab_parts(hw: Path) -> tuple[list[dict], list[tuple[str, str]]]:
-    """The board's fitted parts, each {ref, type, mpn, lcsc}, and (ref, why) for each fitted footprint skipped.
+    """The board's fitted parts, each {ref, type, mpn, lcsc, value, footprint, description}, and (ref, why) for
+    each fitted footprint skipped.
 
     A part is fitted when its footprint is on the board, in the BOM and not DNP, and so is its symbol. A
     footprint with nothing to buy (nothing_to_buy) is skipped. A part's type is the footprint's KiCad attribute,
     `smd` or `through_hole`; one with neither is skipped too, and both are only noted. MPN and LCSC come from
-    the schematic symbol, as KiBot's BOM reads them, or from the footprint when no symbol has its reference."""
+    the schematic symbol, as KiBot's BOM reads them, or from the footprint when no symbol has its reference; so
+    do Value and Description. The footprint is the board's library reference."""
     symbols = _symbol_fields(hw)
     parts, skipped = [], []
     for pcb in sorted(hw.glob("*.kicad_pcb")):
@@ -895,7 +899,15 @@ def prefab_parts(hw: Path) -> tuple[list[dict], list[tuple[str, str]]]:
                 continue
             fields = sym["fields"]
             parts.append(
-                {"ref": ref, "type": kind, "mpn": fields.get("MPN", "").strip(), "lcsc": fields.get("LCSC", "").strip()}
+                {
+                    "ref": ref,
+                    "type": kind,
+                    "mpn": fields.get("MPN", "").strip(),
+                    "lcsc": fields.get("LCSC", "").strip(),
+                    "value": fields.get("Value", ""),
+                    "footprint": str(fp[1]) if len(fp) > 1 else "",
+                    "description": fields.get("Description", ""),
+                }
             )
 
     def natural(ref: str) -> tuple:

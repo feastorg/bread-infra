@@ -3,7 +3,7 @@
 
 Usage:
     jlc_align.py fetch <board repo> [C25804 ...] [--store DIR] [--table FILE]
-    jlc_align.py check <board repo> [--table FILE] [--kibot FILE] [--report FILE]
+    jlc_align.py check <board repo> [--table FILE] [--kibot FILE] [--report FILE] [--hand FILE]
 
 JLC places a part by the EasyEDA footprint of its LCSC number, not by our KiCad footprint. Where the two
 differ in origin or orientation, the CPL needs a correction (docs/jlc-ordering.md, "Placement alignment").
@@ -18,7 +18,8 @@ data/jlc-placement.csv.
 since the row was written, when the resolver could not fit or orient it, when the pads still miss by more
 than RESIDUAL_TOLERANCE_MM after the correction, or when pin 1 or the polarity does not land on the matching
 pad. It writes the per-board report and the KiBot config whose `jlc_rotations` filter carries one
-rotations_and_offsets rule per C-number.
+rotations_and_offsets rule per C-number, and the hand-assembly list: every fitted part JLC does not place,
+by the pre-fab check's rule for what is a part.
 """
 
 from __future__ import annotations
@@ -408,10 +409,43 @@ def write_report(path: Path, lines: list[dict]) -> None:
         w.writerows(lines)
 
 
+HAND_COLUMNS = ["Reference", "Value", "Footprint", "MPN", "Description"]
+
+
+def hand_list(repo: Path) -> list[list[str]]:
+    """The hand-assembly list's rows: every fitted part JLC does not place (LCSC `hand`, empty or anything but
+    a C-number), one row per value, footprint, MPN, LCSC and description, references in order.
+
+    The parts are the pre-fab check's (validate_board.prefab_parts): a footprint with nothing to buy, such as a
+    net tie, a solder jumper or an NPTH hole, is on neither."""
+    fitted, _ = validate_board.prefab_parts(repo / "hardware")
+    groups: dict[tuple[str, ...], list[str]] = {}
+    for p in fitted:
+        if LCSC_PART.match(p["lcsc"]):
+            continue
+        key = (p["value"], p["footprint"], p["mpn"], p["lcsc"], p["description"])
+        groups.setdefault(key, []).append(p["ref"])
+    rows = []
+    for (value, footprint, mpn, _lcsc, description), refs in groups.items():
+        refs.sort(key=natural)
+        rows.append([" ".join(refs), value, footprint.split(":", 1)[-1], mpn, description])
+    return sorted(rows, key=lambda r: natural(r[0].split()[0]))
+
+
+def write_hand_list(path: Path, rows: list[list[str]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(HAND_COLUMNS)
+        w.writerows(rows)
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     lines, problems, rules = check(args.repo, read_table(args.table))
     if args.report:
         write_report(args.report, lines)
+    if args.hand:
+        write_hand_list(args.hand, hand_list(args.repo))
     if args.kibot:
         args.kibot.parent.mkdir(parents=True, exist_ok=True)
         args.kibot.write_text(kibot_config(rules, args.repo / "hardware" / "config.kibot.yaml"))
@@ -678,6 +712,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--table", type=Path, default=TABLE)
     c.add_argument("--kibot", type=Path, help="write the panel run's KiBot config here")
     c.add_argument("--report", type=Path, help="write the per-part report (CSV) here")
+    c.add_argument("--hand", type=Path, help="write the hand-assembly list (CSV) here")
     args = ap.parse_args(argv)
     return cmd_fetch(args) if args.cmd == "fetch" else cmd_check(args)
 

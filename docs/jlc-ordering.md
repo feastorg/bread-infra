@@ -33,7 +33,7 @@ in each CI run's `kibot-site` artifact, and on the board's site under `kibot/`.
 | `<board>_JLC_gerbers.zip` | Gerbers and drill files of the JLC panel (below) | JLC's order page, "Add gerber file" |
 | `<board>_JLC_BOM.csv` | Comment, Designator, Footprint, LCSC Part #: the parts whose `LCSC` is a C-number | PCB Assembly, "Add BOM file" |
 | `<board>_JLC_CPL.csv` | Designator, Mid X, Mid Y, Layer, Rotation for the same parts, in panel coordinates | PCB Assembly, "Add CPL file" |
-| `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part | not uploaded: buy and solder these |
+| `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part with something to buy, by the pre-fab check's rule (a net tie, a solder jumper or an NPTH hole is not) | not uploaded: buy and solder these |
 | `<board>_JLC_alignment.csv` | each JLC part's check against JLC's own footprint (below) | not uploaded: read it before the preview |
 | `<board>_JLC_panel_top.png`, `<board>_JLC_panel_bottom.png` | the panel, each side | not uploaded: to check the rails |
 
@@ -138,8 +138,8 @@ puts the one board in a panel with:
 - 4 tooling holes of 2 mm, on the rails, 2.5 mm from the edge and 5 mm from the end.
 
 `pcb_fab` makes the panel's PCB in `hardware/Generated/Panel/`, then runs KiBot again on it
-for the Gerber zip, the CPL and the two renders; the BOM and the hand-assembly list come
-from the board. After assembly, snap the rails off at the mouse bites and sand the stubs.
+for the Gerber zip, the CPL and the two renders; the BOM comes from the board, and the
+hand-assembly list from `jlc_align.py check --hand`. After assembly, snap the rails off at the mouse bites and sand the stubs.
 
 Most boards have SMD parts on both sides, since the buck converter sits on the bottom, so
 the order is a two-sided assembly.
