@@ -14,6 +14,11 @@ on:
       - "docs/**"
       - "scripts/**"
       - ".github/workflows/**"
+      # The manifest, at the repo root: build-case reads slice.yaml (format, heights), so a manifest-only change
+      # rebuilds the case.
+      - "slice.yaml"
+      - "loaf.yaml"
+      - "grain.yaml"
   push:
     branches: [main]
     paths:
@@ -21,6 +26,11 @@ on:
       - "docs/**"
       - "scripts/**"
       - ".github/workflows/**"
+      # The manifest, at the repo root: build-case reads slice.yaml (format, heights), so a manifest-only change
+      # rebuilds the case.
+      - "slice.yaml"
+      - "loaf.yaml"
+      - "grain.yaml"
   workflow_dispatch:
 
 # Read-only unless a job needs more: each called workflow limits its own token, and a caller's grant caps it.
