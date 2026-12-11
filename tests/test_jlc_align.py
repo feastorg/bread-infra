@@ -356,5 +356,102 @@ class Check(unittest.TestCase):
             self.assertEqual(ja.main(["check", str(self.repo), "--table", str(Path(self.tmp.name) / "none.csv")]), 1)
 
 
+PAD = {
+    "smd": 'smd roundrect (at {x} 0) (size 1 1) (layers "F.Cu" "F.Paste" "F.Mask")',
+    "smd_no_paste": 'smd roundrect (at {x} 0) (size 1 1) (layers "F.Cu")',
+    "tht": 'thru_hole circle (at {x} 0) (size 2 2) (drill 1) (layers "*.Cu" "*.Mask")',
+    "npth": 'np_thru_hole circle (at {x} 0) (size 5 5) (drill 5) (layers "*.Cu" "*.Mask")',
+}
+
+
+def hand_part(ref, lib, attr, pad, fields, n_pads=2):
+    """A schematic symbol and its footprint: attr is the footprint's attributes, pad the kind of its pads."""
+    props = "".join(f'\t\t(property "{k}" "{v}" (at 0 0 0))\n' for k, v in {"Reference": ref, **fields}.items())
+    sym = (
+        f'\t(symbol (lib_id "Device:R") (at 0 0 0) (unit 1) (in_bom yes) (on_board yes) (dnp no)\n{props}'
+        f'\t\t(instances (project "b" (path "/1" (reference "{ref}") (unit 1))))\n\t)\n'
+    )
+    pads = "".join(f'\t\t(pad "{i + 1}" {PAD[pad].format(x=2 * i)})\n' for i in range(n_pads))
+    attr_s = f"\t\t(attr {attr})\n" if attr else ""
+    ref_s = f'\t\t(property "Reference" "{ref}" (at 0 0 0))\n'
+    fp = f'\t(footprint "{lib}" (layer "F.Cu") (at 0 0)\n{ref_s}{attr_s}{pads}\t)\n'
+    return sym, fp
+
+
+class HandList(unittest.TestCase):
+    """The hand-assembly list: fitted parts JLC does not place, by the pre-fab check's rule for what is a part."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self.tmp.name) / "Slice_TEST"
+        self.hw = self.repo / "hardware"
+        self.hw.mkdir(parents=True)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def board(self, *parts):
+        syms = "".join(s for s, _ in parts)
+        fps = "".join(fp for _, fp in parts)
+        (self.hw / "b.kicad_sch").write_text(f"(kicad_sch (version 20260306)\n{syms})\n")
+        (self.hw / "b.kicad_pcb").write_text(f"(kicad_pcb (version 20260206)\n{fps})\n")
+
+    def refs(self) -> list[str]:
+        return [r for row in ja.hand_list(self.repo) for r in row[0].split()]
+
+    def test_a_net_tie_is_not_on_the_list(self):
+        # KiCad's NetTie-2_SMD_Pad2.0mm: no type attribute, two SMD pads with no paste, in the BOM, no LCSC.
+        self.board(
+            hand_part("NT1", "NetTie:NetTie-2_SMD_Pad2.0mm", "exclude_from_pos_files", "smd_no_paste", {}),
+            hand_part("J1", "Connector:PinHeader_1x02", "through_hole", "tht", {"MPN": "x", "LCSC": "hand"}),
+        )
+        self.assertEqual(self.refs(), ["J1"])
+
+    def test_a_solder_jumper_is_not_on_the_list(self):
+        self.board(
+            hand_part("JP1", "Jumper:SolderJumper-2", "smd allow_soldermask_bridges", "smd", {}),
+            hand_part("J1", "Connector:PinHeader_1x02", "through_hole", "tht", {"MPN": "x", "LCSC": "hand"}),
+        )
+        self.assertEqual(self.refs(), ["J1"])
+
+    def test_an_npth_hole_is_not_on_the_list(self):
+        self.board(
+            hand_part("H1", "MountingHole:MountingHole_5mm", "through_hole", "npth", {}, n_pads=1),
+            hand_part("J1", "Connector:PinHeader_1x02", "through_hole", "tht", {"MPN": "x", "LCSC": "hand"}),
+        )
+        self.assertEqual(self.refs(), ["J1"])
+
+    def test_a_tht_part_is_on_the_list_with_its_fields(self):
+        fields = {"Value": "Conn_01x02", "MPN": "PREC002SAAN-RC", "LCSC": "hand", "Description": "2-pin header"}
+        self.board(
+            hand_part("J2", "Connector:PinHeader_1x02", "through_hole", "tht", fields),
+            hand_part("J1", "Connector:PinHeader_1x02", "through_hole", "tht", fields),
+            hand_part("A1", "Module:Nano", "through_hole", "tht", {"Value": "Nano", "MPN": "A000005"}),
+            hand_part("R1", "Resistor_SMD:R_0805", "smd", "smd", {"Value": "1k", "MPN": "x", "LCSC": "C17513"}),
+        )
+        self.assertEqual(
+            ja.hand_list(self.repo),
+            [
+                ["A1", "Nano", "Nano", "A000005", ""],
+                ["J1 J2", "Conn_01x02", "PinHeader_1x02", "PREC002SAAN-RC", "2-pin header"],
+            ],
+        )
+
+    def test_cli_writes_the_list_beside_a_failing_check(self):
+        self.board(
+            hand_part("NT1", "NetTie:NetTie-2_SMD_Pad2.0mm", "exclude_from_pos_files", "smd_no_paste", {}),
+            hand_part("J1", "Connector:PinHeader_1x02", "through_hole", "tht", {"Value": "a,b", "LCSC": "hand"}),
+            hand_part("R1", "Resistor_SMD:R_0805", "smd", "smd", {"MPN": "x", "LCSC": "C17513"}),
+        )
+        hand = Path(self.tmp.name) / "Slice_TEST_hand_assembly.csv"
+        argv = ["check", str(self.repo), "--table", str(Path(self.tmp.name) / "none.csv"), "--hand", str(hand)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ja.main(argv), 1)  # R1 has no alignment row
+        self.assertEqual(
+            hand.read_text(),
+            'Reference,Value,Footprint,MPN,Description\nJ1,"a,b",PinHeader_1x02,,\n',
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
