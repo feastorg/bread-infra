@@ -62,6 +62,16 @@ from inside KiCad and silently passes CI:
      reference, and fails on one. --prefab also fails on a JLC-placed part not
      aligned with JLC's own footprint (scripts/jlc_align.py).
 
+ 10. Copper weight: the stackup's outer copper is 0.035 mm (1 oz). JLC takes the weight
+     from the order form, not the board files, so nothing else sees a stackup that differs
+     from the fleet's 1 oz; and JLC's Economic assembly is 1 oz only. A warning, never a
+     failure; slice.yaml hardware.exceptions item `copper` declares a board's reason.
+
+ 11. JLC side: no JLC-placed part (LCSC a C-number) on B.Cu. One such part makes the
+     order a two-sided Standard assembly. A warning, never a failure; slice.yaml
+     hardware.exceptions item `jlc_side:<ref>` declares each part's reason.
+     docs/jlc-ordering.md, "Copper weight and assembly side".
+
 Requires: KiCad-Master-Lib, via --master-lib or $KICAD_MASTER_LIB.
 """
 
@@ -655,6 +665,19 @@ def _core_findings(geom: dict, parts: dict[str, dict], tol: dict) -> list[tuple[
     return out
 
 
+# Exception items that belong to the warning checks (copper weight, JLC side), not the format check.
+WARNING_ITEMS = ("copper", "jlc_side")
+
+
+def _matches(e: str, item: str) -> bool:
+    """An exception covers its item and the items under it."""
+    return item == e or item.startswith(e + ".") or item.startswith(e + ":")
+
+
+def _warning_item(e: str) -> bool:
+    return any(_matches(root, e) for root in WARNING_ITEMS)
+
+
 def format_findings(repo: Path, table: dict) -> tuple[list[dict], list[str]]:
     """Check the board in repo/hardware against the format and core its slice.yaml declares.
 
@@ -752,20 +775,16 @@ def format_findings(repo: Path, table: dict) -> tuple[list[dict], list[str]]:
             if any(_hits(f, s, k) for k, s in shapes):
                 add(f"zones.{name}:{f['ref']}", f"{_fmt_box(f)} in {name}", enforced)
 
-    exceptions = hw.get("exceptions") or []
-
-    def matches(e: str, item: str) -> bool:  # an exception covers its item and the items under it
-        return item == e or item.startswith(e + ".") or item.startswith(e + ":")
-
+    exceptions = [e for e in hw.get("exceptions") or [] if not _warning_item(e["item"])]
     findings = []
     for item, msg, enforced in raw:
-        exc = next((e for e in exceptions if matches(e["item"], item)), None)
+        exc = next((e for e in exceptions if _matches(e["item"], item)), None)
         if exc is not None:
             findings.append({"item": item, "level": "excepted", "msg": f"{msg}; excepted: {exc['reason']}"})
         else:
             findings.append({"item": item, "level": "finding" if enforced else "advisory", "msg": msg})
     for e in exceptions:
-        if not any(matches(e["item"], item) for item, _, _ in raw):
+        if not any(_matches(e["item"], item) for item, _, _ in raw):
             findings.append({"item": "exceptions", "level": "finding", "msg": f"{e['item']} matches no finding"})
     return findings, notes
 
@@ -870,14 +889,14 @@ def nothing_to_buy(fp: list, attr: set[str]) -> str | None:
 
 
 def prefab_parts(hw: Path) -> tuple[list[dict], list[tuple[str, str]]]:
-    """The board's fitted parts, each {ref, type, mpn, lcsc, value, footprint, description}, and (ref, why) for
+    """The board's fitted parts, each {ref, type, mpn, lcsc, value, footprint, description, layer}, and (ref, why) for
     each fitted footprint skipped.
 
     A part is fitted when its footprint is on the board, in the BOM and not DNP, and so is its symbol. A
     footprint with nothing to buy (nothing_to_buy) is skipped. A part's type is the footprint's KiCad attribute,
     `smd` or `through_hole`; one with neither is skipped too, and both are only noted. MPN and LCSC come from
     the schematic symbol, as KiBot's BOM reads them, or from the footprint when no symbol has its reference; so
-    do Value and Description. The footprint is the board's library reference."""
+    do Value and Description. The footprint is the board's library reference, and layer its side, F.Cu or B.Cu."""
     symbols = _symbol_fields(hw)
     parts, skipped = [], []
     for pcb in sorted(hw.glob("*.kicad_pcb")):
@@ -907,6 +926,7 @@ def prefab_parts(hw: Path) -> tuple[list[dict], list[tuple[str, str]]]:
                     "value": fields.get("Value", ""),
                     "footprint": str(fp[1]) if len(fp) > 1 else "",
                     "description": fields.get("Description", ""),
+                    "layer": str((_kid(fp, "layer") or ["layer", "F.Cu"])[1]),
                 }
             )
 
@@ -1073,6 +1093,95 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
         print(f"  prefab: not checked: {', '.join(f'{ref} ({why})' for ref, why in skipped)}")
 
 
+ONE_OZ_MM = 0.035
+
+
+def outer_copper(text: str) -> dict[str, float] | None:
+    """F.Cu's and B.Cu's thickness in mm from the board's stackup, or None for a board with no stackup."""
+    stackup = _kid(_kid(parse_sexpr(text), "setup") or [], "stackup")
+    if stackup is None:
+        return None
+    out = {}
+    for layer in _kids(stackup, "layer"):
+        thickness = _kid(layer, "thickness")
+        if len(layer) > 1 and layer[1] in ("F.Cu", "B.Cu") and thickness:
+            out[layer[1]] = float(thickness[1])
+    return out or None
+
+
+def manifest_exceptions(repo: Path) -> tuple[list[dict], list[str]]:
+    """slice.yaml's hardware.exceptions, and a note when they could not be read."""
+    manifest = repo / "slice.yaml"
+    if not manifest.is_file():
+        return [], []
+    if yaml is None:
+        return [], ["exceptions not read: PyYAML unavailable"]
+    hw = (yaml.safe_load(manifest.read_text()) or {}).get("hardware") or {}
+    return hw.get("exceptions") or [], []
+
+
+def except_warnings(raw: list[tuple[str, str]], exceptions: list[dict], root: str) -> list[dict]:
+    """Each (item, message) as a finding {item, level, msg}: "excepted" with its reason where an exception covers
+    it, else "warning". An exception under root that covers nothing is a warning too."""
+    mine = [e for e in exceptions if _matches(root, e["item"])]
+    out = []
+    for item, msg in raw:
+        exc = next((e for e in mine if _matches(e["item"], item)), None)
+        if exc is not None:
+            out.append({"item": item, "level": "excepted", "msg": f"{msg}; excepted: {exc['reason']}"})
+        else:
+            out.append({"item": item, "level": "warning", "msg": msg})
+    for e in mine:
+        if not any(_matches(e["item"], item) for item, _ in raw):
+            out.append({"item": "exceptions", "level": "warning", "msg": f"{e['item']} matches no finding"})
+    return out
+
+
+def copper_findings(hw: Path, exceptions: list[dict]) -> tuple[list[dict], list[str]]:
+    """The stackup's outer copper against 1 oz (docs/jlc-ordering.md, "Copper weight and assembly side")."""
+    raw, notes = [], []
+    for pcb in sorted(hw.glob("*.kicad_pcb")):
+        cu = outer_copper(pcb.read_text(errors="ignore"))
+        if cu is None:
+            notes.append(f"copper: {pcb.name} has no stackup, so its copper weight is not checked")
+            continue
+        off = {layer: t for layer, t in sorted(cu.items(), reverse=True) if abs(t - ONE_OZ_MM) > 1e-6}
+        if off:
+            got = ", ".join(f"{layer} {t:g} mm" for layer, t in off.items())
+            raw.append(("copper", f"{pcb.name}: outer copper {got}, expected {ONE_OZ_MM:g} mm (1 oz)"))
+    return except_warnings(raw, exceptions, "copper"), notes
+
+
+def jlc_side_findings(parts: list[dict], exceptions: list[dict]) -> list[dict]:
+    """Each JLC-placed part (LCSC a C-number) on B.Cu, among the pre-fab check's fitted parts."""
+    raw = [
+        (f"jlc_side:{p['ref']}", f"{p['lcsc']} on B.Cu")
+        for p in parts
+        if p["layer"] == "B.Cu" and LCSC_PART.match(p["lcsc"])
+    ]
+    return except_warnings(raw, exceptions, "jlc_side")
+
+
+def check_warnings(repo: Path, hw: Path) -> None:
+    """The copper weight and JLC side checks: printed, never a problem, so no board fails on them."""
+    exceptions, notes = manifest_exceptions(repo)
+    found, more = copper_findings(hw, exceptions)
+    notes += more
+    try:
+        parts, _ = prefab_parts(hw)
+        found += jlc_side_findings(parts, exceptions)
+    except (IndexError, ValueError) as e:
+        notes.append(f"jlc side: board not read ({e})")
+    for n in notes:
+        print(f"  {n}")
+    if not found:
+        print("  copper and jlc side: no warnings")
+        return
+    print(f"  copper and jlc side (warning only): {len(found)} finding(s)")
+    for f in found:
+        print(f"    {f['level']:9s} {f['item']}: {f['msg']}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("repo", type=Path, nargs="?", default=Path("."))
@@ -1118,6 +1227,7 @@ def main() -> int:
     check_gitignore(args.repo, problems)
     check_format(args.repo, problems, enforce=args.format == "enforce")
     check_prefab(hw, problems, enforce=args.prefab)
+    check_warnings(args.repo, hw)
 
     name = args.repo.resolve().name
     if problems:

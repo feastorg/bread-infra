@@ -141,7 +141,7 @@
         },
         "exceptions": {
           "type": "array",
-          "description": "Schema 2.1. Where the board knowingly differs from its format (spec/slice/formats.md). The format check reports a matching finding as excepted, and an exception that matches no finding as a finding.",
+          "description": "Schema 2.1. Where the board knowingly differs from its format (spec/slice/formats.md) or a fleet rule: outer copper other than 1 oz, or a JLC-placed part on B.Cu (docs/jlc-ordering.md). validate_board.py reports a matching finding or warning as excepted, and an exception that matches nothing as a finding (format) or a warning (copper, jlc_side).",
           "items": {
             "type": "object",
             "required": ["item", "reason"],
@@ -150,7 +150,7 @@
               "item": {
                 "type": "string",
                 "minLength": 1,
-                "description": "What differs, as the format check names it: e.g. holes, core.led, zones.front_io:J2. It also covers the items under it (core covers core.led)."
+                "description": "What differs, as the check names it: e.g. holes, core.led, zones.front_io:J2; copper for the board's outer copper weight; jlc_side:<ref> for one JLC-placed part on B.Cu. It also covers the items under it (core covers core.led)."
               },
               "reason": { "type": "string", "minLength": 1 },
               "retire_by": {

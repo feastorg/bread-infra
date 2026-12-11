@@ -141,13 +141,54 @@ puts the one board in a panel with:
 for the Gerber zip, the CPL and the two renders; the BOM comes from the board, and the
 hand-assembly list from `jlc_align.py check --hand`. After assembly, snap the rails off at the mouse bites and sand the stubs.
 
-Most boards have SMD parts on both sides, since the buck converter sits on the bottom, so
-the order is a two-sided assembly.
+Most boards still have SMD parts on both sides, since the buck converter sits on the
+bottom, so the order is a two-sided assembly until the board meets "Copper weight and
+assembly side" below.
 
 A board takes these files once its `hardware/config.kibot.yaml` and `hardware/Makefile`
 are the current templates (`templates/config.kibot.2layer.yaml` or `4layer`, and
 `templates/hardware.Makefile`). Copy both: the Makefile names outputs only the new config
 defines.
+
+## Copper weight and assembly side
+
+Two rules keep an order on JLC's one-sided Economic assembly:
+
+- **Copper weight: 1 oz.** The stackup's outer copper (F.Cu and B.Cu) is 0.035 mm. JLC
+  does not offer Economic assembly on a 2 oz board.
+- **JLC side: top.** Every JLC-placed part (`LCSC` a C-number) is on F.Cu. One JLC part
+  on B.Cu makes the order a two-sided Standard assembly. A part soldered by hand may sit
+  on either side.
+
+The reason is cost. Two-sided Standard costs about C$98 in setup and stencil per design
+per order, against about C$14 for one-sided Economic.
+
+Top rather than bottom: the case leaves 3.23 mm under a slice (`spec/slice/formats.yaml`,
+`height.bottom`), and parts on F.Cu have 21.57 mm. With no reflowed parts on B.Cu, the
+solder side is clear for the iron.
+
+A board that needs to break a rule says why in its `slice.yaml`, under
+`hardware.exceptions` ([manifest spec](../spec/slice/slice-manifest-spec.md)):
+
+```yaml
+hardware:
+  exceptions:
+    - item: copper
+      reason: the 7 A heater path is over a 10 K rise at 1 oz
+    - item: jlc_side:C11
+      reason: r1 is ordered as laid out; the part moves to F.Cu in r2
+      retire_by: r2 layout
+```
+
+`copper` covers the board's copper weight; `jlc_side:<ref>` covers one JLC part on B.Cu.
+Name each part: a bare `jlc_side` would cover every part on the board.
+
+`validate_board.py` warns on each rule and never fails on it, since most boards do not
+meet them yet. A matched warning is reported as excepted, with its reason, and an
+exception that matches nothing is a warning, so a fixed board drops its exception. A
+board with no stackup in its `.kicad_pcb` gets a note: KiCad has no copper weight for it.
+The parts it judges are the pre-fab check's, so a footprint with nothing to buy (a net
+tie, a solder jumper, a test pad) is never a JLC part.
 
 ## Order form settings
 
@@ -157,10 +198,11 @@ JLC reads none of these from the Gerbers: set each on the order form. A value ma
 | Setting | Value | Why |
 | --- | --- | --- |
 | Layers | the board's copper layer count: 2, or 4 on a 4-layer board | `hardware/config.kibot.yaml` is the 2- or 4-layer template to match |
+| Copper weight | 1 oz, or what the stackup says where `slice.yaml` excepts `copper` | JLC reads the weight from the form, not the Gerbers; "Copper weight and assembly side" above |
 | PCB thickness | 1.6 mm | the case is built around a 1.6 mm board, and the slot takes 1.4 to 1.8 mm (`spec/slice/formats.yaml`). The KiCad stackups say 1.6 or 1.67 mm; the form is what counts |
 | Via covering | Tented | the Gerbers tent every via (`tent_vias: true`). JLC may propose Epoxy Filled & Capped when vias sit in pads with no paste, such as a heatsink pad or a net tie: set it back to Tented |
 | Surface finish | lead-free HASL | chosen for the fleet. Two-sided assembly means two reflows, then hand-soldered through-hole parts; OSP's budget of thermal cycles and its 3 to 6 month shelf life are tighter, and JLC recommends HASL for hand-soldered and through-hole boards. OSP or ENIG only for a future fine-pitch or BGA board built soon after delivery. Most boards' KiCad stackups still say Immersion gold; the form is what counts |
-| PCB Assembly | on, both sides | every core-v1 board has SMD parts on the bottom (bread-infra #117); confirm with the CPL's `Layer` column |
+| PCB Assembly | Economic, top side, for a board with every JLC part on F.Cu; otherwise Standard, both sides | "Copper weight and assembly side" above. Most core-v1 boards still have SMD parts on the bottom (bread-infra #117); confirm with the CPL's `Layer` column |
 | Assembly files | `<board>_JLC_BOM.csv` and `<board>_JLC_CPL.csv` | the Gerber zip goes on the PCB part of the form |
 | Edge rails and fiducials | added by customer (label: check on the form) | the panel carries our own rails and fiducials |
 | Tooling holes | added by customer (label: check on the form) | the panel carries our own 4 tooling holes |

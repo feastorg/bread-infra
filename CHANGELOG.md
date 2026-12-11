@@ -10,6 +10,20 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `validate_board.py` warns when the stackup's outer copper is not
+  0.035 mm (1 oz), and on each JLC-placed part (`LCSC` a C-number) on
+  B.Cu, judged on the pre-fab check's parts. Both are warnings that
+  never fail a board. A board declares its reason in `slice.yaml`
+  `hardware.exceptions`, item `copper` or `jlc_side:<ref>`; a matching
+  exception is reported as excepted, and one that matches nothing is a
+  warning. The format check leaves these items alone.
+- `docs/jlc-ordering.md`, "Copper weight and assembly side": 1 oz and
+  every JLC part on F.Cu, so an order is one-sided Economic (about C$14
+  setup and stencil per design per order) rather than two-sided Standard
+  (about C$98); JLC does not offer Economic at 2 oz. The order form
+  table gains a copper weight row and picks the assembly by the side.
+
 ### Changed
 - `build-case.yml` pins the case library at bread-mechanical v0.6.0. A board
   that excepts `core.led` gets the status window over its own LED, and a

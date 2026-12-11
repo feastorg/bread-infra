@@ -93,6 +93,11 @@ finding is reported as excepted, with its reason, and does not fail. An
 exception that matches no finding is itself a finding, so a fixed board
 drops its exception.
 
+Two items are not the format check's: `copper` (outer copper other than
+1 oz) and `jlc_side:<ref>` (a JLC-placed part on B.Cu). `validate_board.py`
+judges them as warnings that never fail, with the same matching; see
+[Ordering from JLC](../../docs/jlc-ordering.md#copper-weight-and-assembly-side).
+
 ## Modes
 
 ```sh
