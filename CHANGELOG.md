@@ -11,6 +11,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Changed
+- `build-case.yml` pins the case library at bread-mechanical v0.6.0. A board
+  that excepts `core.led` gets the status window over its own LED, and a
+  cable-exit marker (`Cable_Exit*`, no pads, not placed) that the board excepts
+  takes a panel notch at its declared height. No board's case changes until it
+  uses either one (bread-mechanical#25, #27).
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.15.3`, so a new board starts on the release.
 
