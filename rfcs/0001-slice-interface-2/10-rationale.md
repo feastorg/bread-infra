@@ -105,6 +105,10 @@ and more to test.
 An earlier draft routed a matched differential pair through loafs and chain.
 Nothing in SI2 uses it, so the standard that does can define the routing.
 
+Before SI2, a 2025 sketch of a loaf carrying CAN and power over RJ45 and
+CAT5e went no further than a README. SI2 keeps CAN off the backplane (CON-5),
+and the chain carries no supply rail (C2): each loaf takes its own.
+
 ## Reference boards
 
 The Nano Every, Nucleo-32 L432KC and Pico 2 are the boards the fleet already

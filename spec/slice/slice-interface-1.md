@@ -178,7 +178,6 @@ bus.
 - Ctrl_ESPT has no slots. Its only 1x10 is J3, a right-angle female socket
   (the same part as Loaf_x004's J7) on its back side.
 - The manifests record the chain connector as `1x10-2.54mm`.
-- Loaf_CANPB has no board file and is not covered here.
 
 ## Slice board formats
 
