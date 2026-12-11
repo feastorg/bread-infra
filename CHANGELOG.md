@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.16.0 — 2026-12-11
+
 ### Added
 - `validate_board.py` warns when the stackup's outer copper is not
   0.035 mm (1 oz), and on each JLC-placed part (`LCSC` a C-number) on
