@@ -21,7 +21,7 @@
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Standard Component Placement | Components should have clearance for easy soldering and heat dissipation                                               |
 | Through-hole Components      | Should remain on the top layer                                                                                         |
-| Surface-mount Components     | Should be flipped to the bottom layer                                                                                  |
+| Surface-mount Components     | On the top layer. Boards on core v1 still have the buck converter on the bottom; it moves to the top in r2             |
 | Component Sizing Constraints | Components should be grouped by sub-circuit, with large components on the top layer and clearance for heat dissipation |
 | Standard Components          | Arduino Nano, interface connector, power filtering capacitors                                                          |
 
@@ -88,14 +88,22 @@ The numbers in the **Imperial** and **Metric** columns refer to the dimensions o
 | 1812                     | 4532                   | Yes                       | Larger footprint; good for power components or higher current requirements.            |
 | 2220                     | 5650                   | Yes                       | Very large; suitable for high power, larger components.                                |
 
-## Silkscreen Color Chart
+## Fabrication Baseline
 
-| **Category**    | **Color** | **Use**                                                  | **Rationale**                                                                             | **Examples**                             |
-| --------------- | --------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------- |
-| **Prototype**   | Blue      | 2-layer prototype boards                                 | Distinctive color used to differentiate prototype versions.                               | DCMT, RLHT                               |
-|                 | Red       | 4-layer prototype boards                                 | High contrast with white silkscreen enables easier debugging and inspection.              | SOLR, FPSG                               |
-|                 | Yellow    | Carrier/adapter boards                                   | Unique appearance for quick visual identification in a mixed batch of prototypes.         | Atlas Sci. pH/DO/ORP/EC, can-nano-shield |
-| **Production**  | Green     | 2-layer production boards                                | Standard choice for production due to reliability, low cost, and ease of inspection.      | DCMT, RLHT                               |
-|                 | Black     | 4-layer production boards                                | Offers a professional and aesthetic look, indicating complexity for consumer electronics. | SOLR, FPSG                               |
-|                 | Purple    | Carrier/adapter boards for production (special editions) | Differentiates special editions or unique branding from standard production runs.         | Atlas Sci. pH/DO/ORP/EC, can-nano-shield |
-| **Special Use** | White     | Boards requiring high light reflection or exposed boards | Chosen for aesthetics and applications needing enhanced light reflection properties.      | LED boards, exposed boards               |
+Every BREAD and FEAST board is made the same way, prototype or production, whatever its layer count:
+
+| **Parameter**      | **Value**                  | **In the KiCad stackup**                     |
+| ------------------ | -------------------------- | -------------------------------------------- |
+| Solder mask        | Green, both sides          | `F.Mask` and `B.Mask` color `Green`          |
+| Silkscreen         | White, both sides          | `F.SilkS` and `B.SilkS` color `White`        |
+| Surface finish     | Lead-free HASL             | Copper finish `HAL lead-free`                |
+| Board thickness    | 1.6 mm                     | Board thickness 1.6 mm, and layers adding up to it |
+| Outer copper       | 1 oz                       | `F.Cu` and `B.Cu` 0.035 mm                   |
+
+The board file is where these values live. The order form is filled from them, and `validate_board.py` warns when a board differs.
+
+Color carries no meaning. The silkscreen title gives the board, generation and revision, and the source stamp gives the commit it was made from. A color for prototypes and another for production would also change the board file between the board that was tested and the board that is released.
+
+Green is the color that fits every board. JLC's one-sided Economic assembly, the cheapest way to have a board assembled, lists it for every board thickness it takes and from 2 boards up. Other colors are missing for some boards, need 5 or more, or come only with leaded HASL ([assembly capabilities](https://jlcpcb.com/capabilities/pcb-assembly-capabilities), read 2026-12-12). At 1 oz, green also keeps a solder mask bridge between pads 0.10 mm apart, where black and white need 0.13 mm ([PCB capabilities](https://jlcpcb.com/capabilities/pcb-capabilities)).
+
+A board that needs something else says why in its `slice.yaml`, for example a white mask on an LED board that has to reflect light, or ENIG on a board of 6 or more layers, which JLC does not make with HASL. See [Ordering from JLC](../../docs/jlc-ordering.md#fabrication-baseline).

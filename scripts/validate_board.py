@@ -77,6 +77,12 @@ from inside KiCad and silently passes CI:
      files it was made from. Advisory, with or without --prefab, until the fleet's
      templates and boards carry the text; a later release makes --prefab fail on it.
 
+ 13. Fabrication baseline: the board file says 1.6 mm, lead-free HASL, green mask and white
+     silkscreen (spec/slice/design-constraints.md, "Fabrication Baseline"), and slice.yaml
+     states the same thickness. The order form is filled from these values, and nothing else
+     reads them. A warning, never a failure; slice.yaml hardware.exceptions items
+     `fab.thickness`, `fab.finish`, `fab.mask` and `fab.silk` declare a board's reason.
+
 Requires: KiCad-Master-Lib, via --master-lib or $KICAD_MASTER_LIB.
 """
 
@@ -670,8 +676,8 @@ def _core_findings(geom: dict, parts: dict[str, dict], tol: dict) -> list[tuple[
     return out
 
 
-# Exception items that belong to the warning checks (copper weight, JLC side), not the format check.
-WARNING_ITEMS = ("copper", "jlc_side")
+# Exception items that belong to the warning checks (copper weight, JLC side, fabrication), not the format check.
+WARNING_ITEMS = ("copper", "jlc_side", "fab")
 
 
 def _matches(e: str, item: str) -> bool:
@@ -1178,6 +1184,58 @@ def copper_findings(hw: Path, exceptions: list[dict]) -> tuple[list[dict], list[
     return except_warnings(raw, exceptions, "copper"), notes
 
 
+# spec/slice/design-constraints.md, "Fabrication Baseline". The finish is KiCad's own name for lead-free HASL.
+FAB_THICKNESS_MM = 1.6
+FAB_FINISH = "HAL lead-free"
+FAB_COLORS = {"fab.mask": ("F.Mask", "B.Mask", "Green"), "fab.silk": ("F.SilkS", "B.SilkS", "White")}
+
+
+def manifest_thickness(repo: Path) -> float | None:
+    """slice.yaml's hardware.pcb.thickness in mm, which the case is built to, or None where it gives none."""
+    manifest = repo / "slice.yaml"
+    if yaml is None or not manifest.is_file():
+        return None
+    hw = (yaml.safe_load(manifest.read_text()) or {}).get("hardware") or {}
+    m = re.fullmatch(r"([\d.]+)mm", str((hw.get("pcb") or {}).get("thickness")))
+    return float(m.group(1)) if m else None
+
+
+def fab_findings(repo: Path, hw: Path, exceptions: list[dict]) -> list[dict]:
+    """The board file's thickness, finish and colours against the fabrication baseline."""
+    raw = []
+    declared = manifest_thickness(repo)
+    for pcb in sorted(hw.glob("*.kicad_pcb")):
+        tree = parse_sexpr(pcb.read_text(errors="ignore"))
+        thickness = _kid(_kid(tree, "general") or [], "thickness")
+        board = float(thickness[1]) if thickness else None
+        if board is None or abs(board - FAB_THICKNESS_MM) > 1e-6:
+            got = "no board thickness" if board is None else f"board thickness {board:g} mm"
+            raw.append(("fab.thickness", f"{pcb.name}: {got}, expected {FAB_THICKNESS_MM:g} mm"))
+        if board is not None and declared is not None and abs(board - declared) > 1e-6:
+            raw.append(
+                ("fab.manifest", f"{pcb.name}: board thickness {board:g} mm, but slice.yaml says {declared:g} mm")
+            )
+        stackup = _kid(_kid(tree, "setup") or [], "stackup")
+        if stackup is None:
+            raw.append(("fab.stackup", f"{pcb.name}: no stackup, so the board file gives no finish or colours"))
+            continue
+        layers = {layer[1]: layer for layer in _kids(stackup, "layer")}
+        total = sum(float(t[1]) for layer in layers.values() for t in _kids(layer, "thickness"))
+        if board is not None and abs(total - board) > 0.005:
+            raw.append(
+                ("fab.stackup", f"{pcb.name}: stackup layers add up to {total:g} mm, board thickness is {board:g} mm")
+            )
+        finish = (_kid(stackup, "copper_finish") or ["", "unset"])[1]
+        if finish != FAB_FINISH:
+            raw.append(("fab.finish", f"{pcb.name}: finish {finish}, expected {FAB_FINISH}"))
+        for item, (front, back, want) in FAB_COLORS.items():
+            got = {name: (_kid(layers.get(name, []), "color") or ["", "unset"])[1] for name in (front, back)}
+            off = ", ".join(f"{name} {color}" for name, color in got.items() if color != want)
+            if off:
+                raw.append((item, f"{pcb.name}: {off}, expected {want}"))
+    return except_warnings(raw, exceptions, "fab")
+
+
 def jlc_side_findings(parts: list[dict], exceptions: list[dict]) -> list[dict]:
     """Each JLC-placed part (LCSC a C-number) on B.Cu, among the pre-fab check's fitted parts."""
     raw = [
@@ -1189,7 +1247,7 @@ def jlc_side_findings(parts: list[dict], exceptions: list[dict]) -> list[dict]:
 
 
 def check_warnings(repo: Path, hw: Path) -> None:
-    """The copper weight and JLC side checks: printed, never a problem, so no board fails on them."""
+    """The copper weight, JLC side and fabrication checks: printed, never a problem, so no board fails on them."""
     exceptions, notes = manifest_exceptions(repo)
     found, more = copper_findings(hw, exceptions)
     notes += more
@@ -1198,12 +1256,13 @@ def check_warnings(repo: Path, hw: Path) -> None:
         found += jlc_side_findings(parts, exceptions)
     except (IndexError, ValueError) as e:
         notes.append(f"jlc side: board not read ({e})")
+    found += fab_findings(repo, hw, exceptions)
     for n in notes:
         print(f"  {n}")
     if not found:
-        print("  copper and jlc side: no warnings")
+        print("  copper, jlc side and fabrication: no warnings")
         return
-    print(f"  copper and jlc side (warning only): {len(found)} finding(s)")
+    print(f"  copper, jlc side and fabrication (warning only): {len(found)} finding(s)")
     for f in found:
         print(f"    {f['level']:9s} {f['item']}: {f['msg']}")
 

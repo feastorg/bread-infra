@@ -190,6 +190,35 @@ board with no stackup in its `.kicad_pcb` gets a note: KiCad has no copper weigh
 The parts it judges are the pre-fab check's, so a footprint with nothing to buy (a net
 tie, a solder jumper, a test pad) is never a JLC part.
 
+## Fabrication baseline
+
+Every board is 1.6 mm with lead-free HASL, a green mask and white silkscreen
+([Design Constraints](../spec/slice/design-constraints.md#fabrication-baseline)). The
+board file carries the values, set in KiCad under Board Setup, Physical Stackup and Board
+Finish, and the order form is filled from them. `validate_board.py` warns when one
+differs and never fails on it, since most boards do not carry them yet:
+
+| Item | Warns when |
+| --- | --- |
+| `fab.thickness` | the board thickness is not 1.6 mm |
+| `fab.manifest` | the board thickness is not `slice.yaml`'s `hardware.pcb.thickness`, which the case is built to |
+| `fab.stackup` | there is no stackup, or its layers do not add up to the board thickness |
+| `fab.finish` | the copper finish is not `HAL lead-free`, KiCad's name for lead-free HASL |
+| `fab.mask` | the mask color is not `Green` on both sides |
+| `fab.silk` | the silkscreen color is not `White` on both sides |
+
+Declare a reason as for copper weight, by item:
+
+```yaml
+hardware:
+  exceptions:
+    - item: fab.mask
+      reason: a white mask reflects the LEDs' light
+```
+
+Fix `fab.manifest` and `fab.stackup` rather than except them: the files contradict
+themselves.
+
 ## Source stamp
 
 The silkscreen names the files a board was made from: a text on F.SilkS or B.SilkS
@@ -221,15 +250,16 @@ JLC reads none of these from the Gerbers: set each on the order form. A value ma
 | --- | --- | --- |
 | Layers | the board's copper layer count: 2, or 4 on a 4-layer board | `hardware/config.kibot.yaml` is the 2- or 4-layer template to match |
 | Copper weight | 1 oz, or what the stackup says where `slice.yaml` excepts `copper` | JLC reads the weight from the form, not the Gerbers; "Copper weight and assembly side" above |
-| PCB thickness | 1.6 mm | the case is built around a 1.6 mm board, and the slot takes 1.4 to 1.8 mm (`spec/slice/formats.yaml`). The KiCad stackups say 1.6 or 1.67 mm; the form is what counts |
+| PCB thickness | 1.6 mm | the case is built around a 1.6 mm board, and the slot takes 1.4 to 1.8 mm (`spec/slice/formats.yaml`). Some KiCad stackups still say 1.67 mm: order 1.6 |
 | Via covering | Tented | the Gerbers tent every via (`tent_vias: true`). JLC may propose Epoxy Filled & Capped when vias sit in pads with no paste, such as a heatsink pad or a net tie: set it back to Tented |
-| Surface finish | lead-free HASL | chosen for the fleet. Two-sided assembly means two reflows, then hand-soldered through-hole parts; OSP's budget of thermal cycles and its 3 to 6 month shelf life are tighter, and JLC recommends HASL for hand-soldered and through-hole boards. OSP or ENIG only for a future fine-pitch or BGA board built soon after delivery. Most boards' KiCad stackups still say Immersion gold; the form is what counts |
+| Surface finish | lead-free HASL | chosen for the fleet. Two-sided assembly means two reflows, then hand-soldered through-hole parts; OSP's budget of thermal cycles and its 3 to 6 month shelf life are tighter, and JLC recommends HASL for hand-soldered and through-hole boards. OSP or ENIG only for a future fine-pitch or BGA board built soon after delivery. Most boards' KiCad stackups still say Immersion gold: order lead-free HASL |
+| PCB colour, silkscreen | green, white | "Fabrication baseline" above. Most boards' KiCad stackups still say Black: order green |
 | PCB Assembly | Economic, top side, for a board with every JLC part on F.Cu; otherwise Standard, both sides | "Copper weight and assembly side" above. Most core-v1 boards still have SMD parts on the bottom (bread-infra #117); confirm with the CPL's `Layer` column |
 | Assembly files | `<board>_JLC_BOM.csv` and `<board>_JLC_CPL.csv` | the Gerber zip goes on the PCB part of the form |
 | Edge rails and fiducials | added by customer (label: check on the form) | the panel carries our own rails and fiducials |
 | Tooling holes | added by customer (label: check on the form) | the panel carries our own 4 tooling holes |
 | Remove the rails | not selected | the rails are snapped off by hand after assembly |
-| Other options (colour, PCBA type) | check on the form | not set by our files |
+| Other options | check on the form | not set by our files |
 
 The pre-fab check fails on a via in or touching an SMD pad that takes paste: the hole
 draws the solder away from the joint. A via in a pad with no paste is listed as

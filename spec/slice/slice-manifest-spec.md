@@ -64,7 +64,7 @@ metadata:
 | `hardware.core` | no (2.2) | version of the board's core, `v0` or `v1`; `v0` when absent. See [Slice board formats](formats.md#versions) | format check |
 | `hardware.legend` | no (2.4) | the text engraved on the front panel: `name` (if left out, the id without `slice-`, in capitals: `slice-aqph` is `AQPH`, left off where it does not fit; a declared name too long for the panel's corner refuses the case), and `groups`, each a `header` centred over a rule that spans the pads of its `refs`, with optional `labels`, each `{ref, pads, text}` (3 characters at most) placed on those pads. Without it the panel carries the name alone | case build (bread-mechanical) |
 | `hardware.heights` | no (2.3) | how far a part stands off the board on its own side, in mm, by reference (`J3: 45.0`), for a part its 3D model does not show: a module on headers, a card in a socket, a part with no model. The larger of it and the model's height counts | case build (bread-mechanical) |
-| `hardware.exceptions` | no (2.1) | where the board knowingly differs from its format or a fleet rule: a list of `item` (what differs, as the check names it, e.g. `holes`, `core.led`, `zones.front_io:J2`; `copper` for outer copper other than 1 oz, `jlc_side:U5` for a JLC-placed part on B.Cu), `reason`, and optionally `retire_by` (the change that would remove it) and `issue` (a number or URL). See [Slice board formats](formats.md#exceptions) and [Ordering from JLC](../../docs/jlc-ordering.md#copper-weight-and-assembly-side) | format check, copper weight and JLC side warnings (`validate_board.py`) |
+| `hardware.exceptions` | no (2.1) | where the board knowingly differs from its format or a fleet rule: a list of `item` (what differs, as the check names it, e.g. `holes`, `core.led`, `zones.front_io:J2`; `copper` for outer copper other than 1 oz, `jlc_side:U5` for a JLC-placed part on B.Cu, `fab.mask` for a mask color off the fabrication baseline), `reason`, and optionally `retire_by` (the change that would remove it) and `issue` (a number or URL). See [Slice board formats](formats.md#exceptions) and [Ordering from JLC](../../docs/jlc-ordering.md#copper-weight-and-assembly-side) | format check; copper weight, JLC side and fabrication warnings (`validate_board.py`) |
 | `interfaces.host.address_default` | no | default 7-bit I2C address, decimal; `null` if set at run time | whoever sets up the bus |
 | `metadata.tags` | no | free tags | site index |
 
@@ -179,8 +179,8 @@ Object or null. The main functional IC on the board (not the MCU).
 |---|---|---|
 | `hw_gen_current` | integer | Generation (G number) the board in `hardware/` is built for, or heading for while in development; see [terminology](../terminology.md#generations-revisions-and-interfaces) |
 | `hw_gen_supported` | integer[] | Generations the firmware supports |
-| `pcb_color_prototype` | string \| null | Solder mask color for prototypes |
-| `pcb_color_production` | string \| null | Solder mask color for production |
+| `pcb_color_prototype` | string \| null | Not used: the board file carries the color ([Fabrication Baseline](design-constraints.md#fabrication-baseline)) |
+| `pcb_color_production` | string \| null | Not used, as above |
 | `enclosure` | object \| null | `{supported: bool, path: string|null}` |
 
 ---
