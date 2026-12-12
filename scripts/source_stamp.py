@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Print the source stamp a board's silkscreen carries: the repo, the revision and the commit it was built from.
+
+Usage:
+    python source_stamp.py <repo-root> [--board NAME]
+
+The board's silkscreen holds the KiCad text variable ${SOURCE_STAMP}. hardware/Makefile passes this script's
+output to KiBot (`-E "SOURCE_STAMP=..."`), whose set_text_variables preflight fills the variable, and CI runs it
+once per job, before anything touches the tree, and exports the value, so every KiBot run in the job stamps the
+same thing. Example:
+
+    github.com/feastorg/Slice_RLAY G3 r1 3049e3c
+
+  * The repo is written with its host, from the CI's GITHUB_SERVER_URL and GITHUB_REPOSITORY, or else from the
+    `origin` remote (https://, ssh:// and git@ forms).
+  * The revision is the board's title-block `rev`.
+  * The commit is the first 7 hex characters of HEAD, with `+dirty` when a tracked file differs from HEAD.
+    KiBot writes the stamp into the tracked .kicad_pro (text_variables), so a .kicad_pro counts as changed only
+    if it differs once SOURCE_STAMP is removed and the JSON is compared, not the text: KiBot rewrites the file
+    in its own format. Untracked files never count, and neither does hardware/Generated/.
+  * In GitHub Actions, only a push to the default branch or a tag stamps a commit. A pull request builds a merge
+    commit that never lands on a branch, so it stamps `PR-<n> preview`; any other ref stamps `<ref> preview`.
+    A local build stamps the commit, with `+dirty` as above.
+
+The stamp never contains a double quote, a dollar sign, a backtick or a backslash: hardware/Makefile and the
+KiBot config quote it, and the shell reads it. A ref name in a placeholder is cut down to safe characters; any
+other part holding one of them is an error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+VARIABLE = "SOURCE_STAMP"
+UNSAFE = set('"$`\\')
+SHA_LEN = 7
+REV = re.compile(r'\(title_block\b.*?\(rev\s+"((?:[^"\\]|\\.)*)"\)', re.S)
+
+
+def git(repo: Path, *args: str) -> str:
+    # A CI container's user may not own the checkout; trust this one repo, not every directory.
+    return subprocess.run(
+        ["git", "-c", f"safe.directory={repo}", "-C", str(repo), *args],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+
+def repo_path(url: str) -> str:
+    """`host/owner/repo` from a remote URL: https://host/owner/repo(.git), ssh://git@host[:port]/owner/repo,
+    or git@host:owner/repo."""
+    url = url.strip()
+    m = re.match(r"^[a-z][a-z0-9+.-]*://(?:[^@/]+@)?([^/:]+)(?::\d+)?/(.+)$", url)
+    if not m:
+        m = re.match(r"^(?:[^@/]+@)?([^/:]+):(.+)$", url)
+    if not m:
+        raise ValueError(f"cannot read a repo path from remote {url!r}")
+    host, path = m.group(1), m.group(2).strip("/")
+    if path.endswith(".git"):
+        path = path[: -len(".git")]
+    return f"{host}/{path}"
+
+
+def repo_from_env(env: dict[str, str]) -> str | None:
+    if not env.get("GITHUB_REPOSITORY"):
+        return None
+    host = re.sub(r"^https?://", "", env.get("GITHUB_SERVER_URL", "https://github.com")).rstrip("/")
+    return f"{host}/{env['GITHUB_REPOSITORY']}"
+
+
+def revision(hardware: Path) -> str:
+    """The title-block rev of the board's .kicad_pcb."""
+    pcbs = sorted(hardware.glob("*.kicad_pcb"))
+    if len(pcbs) != 1:
+        raise ValueError(f"expected one .kicad_pcb in {hardware}, found {len(pcbs)}")
+    m = REV.search(pcbs[0].read_text())
+    if not m or not m.group(1).strip():
+        raise ValueError(f"{pcbs[0].name}: no title-block rev")
+    return m.group(1).strip()
+
+
+def without_stamp(text: str) -> object:
+    data = json.loads(text)
+    tv = data.get("text_variables")
+    if isinstance(tv, dict):
+        tv.pop(VARIABLE, None)
+    return data
+
+
+def dirty(repo: Path) -> bool:
+    """Does a tracked file differ from HEAD, apart from the stamp KiBot writes into a .kicad_pro?"""
+    changed = git(repo, "diff", "--name-only", "HEAD", "--").splitlines()
+    for name in changed:
+        if name.startswith("hardware/Generated/"):
+            continue
+        if name.endswith(".kicad_pro"):
+            path = repo / name
+            if path.is_file():
+                try:
+                    now = without_stamp(path.read_text())
+                    then = without_stamp(git(repo, "show", f"HEAD:{name}"))
+                except (json.JSONDecodeError, subprocess.CalledProcessError):
+                    return True
+                if now == then:
+                    continue
+        return True
+    return False
+
+
+def ci_preview(env: dict[str, str]) -> str | None:
+    """In GitHub Actions, the placeholder for a build that is not a default-branch push or a tag; else None."""
+    if env.get("GITHUB_ACTIONS") != "true":
+        return None
+    ref = env.get("GITHUB_REF", "")
+    m = re.match(r"^refs/pull/(\d+)/", ref)
+    if m:
+        return f"PR-{m.group(1)} preview"
+    if ref.startswith("refs/tags/"):
+        return None
+    default = None
+    event = env.get("GITHUB_EVENT_PATH")
+    if event and Path(event).is_file():
+        default = (json.loads(Path(event).read_text()).get("repository") or {}).get("default_branch")
+    if default and ref == f"refs/heads/{default}":
+        return None
+    name = env.get("GITHUB_REF_NAME") or ref.rsplit("/", 1)[-1] or "unknown"
+    return re.sub(r"[^A-Za-z0-9._/-]", "-", name) + " preview"
+
+
+def stamp(repo: Path, env: dict[str, str], board: str | None = None) -> str:
+    path = repo_from_env(env) or repo_path(git(repo, "remote", "get-url", "origin"))
+    parts = [path]
+    if board:
+        parts.append(board)
+    parts.append(revision(repo / "hardware"))
+    preview = ci_preview(env)
+    if preview:
+        parts.append(preview)
+    else:
+        sha = git(repo, "rev-parse", "HEAD")[:SHA_LEN]
+        parts.append(sha + ("+dirty" if dirty(repo) else ""))
+    text = " ".join(parts)
+    if UNSAFE & set(text):
+        raise ValueError(f"stamp contains one of {''.join(sorted(UNSAFE))}: {text!r}")
+    return text
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    ap.add_argument("repo", type=Path, nargs="?", default=Path("."))
+    ap.add_argument("--board", help="the board's name, when the repo holds more than one")
+    args = ap.parse_args(argv)
+    try:
+        print(stamp(args.repo.resolve(), dict(os.environ), args.board))
+    except (ValueError, subprocess.CalledProcessError) as e:
+        print(f"source_stamp: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

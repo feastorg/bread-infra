@@ -57,6 +57,14 @@ jobs:
           ref: ${{ inputs.infra_ref }}
           path: _bread-infra
 
+      # The silkscreen's source stamp, computed once before anything writes to the board's tree and exported for
+      # every make in this job (scripts/source_stamp.py). A pull request stamps a preview placeholder.
+      - name: Source stamp
+        run: |
+          stamp=$(python3 _bread-infra/scripts/source_stamp.py .)
+          echo "Source stamp: $stamp"
+          echo "SOURCE_STAMP=$stamp" >> "$GITHUB_ENV"
+
       - name: Resolve libraries
         run: |
           python3 _bread-infra/scripts/write_project_lib_tables.py hardware \
@@ -84,6 +92,14 @@ jobs:
           ref: ${{ inputs.infra_ref }}
           path: _bread-infra
 
+      # The silkscreen's source stamp, computed once before anything writes to the board's tree and exported for
+      # every make in this job (scripts/source_stamp.py). A pull request stamps a preview placeholder.
+      - name: Source stamp
+        run: |
+          stamp=$(python3 _bread-infra/scripts/source_stamp.py .)
+          echo "Source stamp: $stamp"
+          echo "SOURCE_STAMP=$stamp" >> "$GITHUB_ENV"
+
       - name: Resolve libraries
         run: |
           python3 _bread-infra/scripts/write_project_lib_tables.py hardware \
@@ -110,6 +126,14 @@ jobs:
           repository: feastorg/bread-infra
           ref: ${{ inputs.infra_ref }}
           path: _bread-infra
+
+      # The silkscreen's source stamp, computed once before anything writes to the board's tree and exported for
+      # every make in this job (scripts/source_stamp.py). A pull request stamps a preview placeholder.
+      - name: Source stamp
+        run: |
+          stamp=$(python3 _bread-infra/scripts/source_stamp.py .)
+          echo "Source stamp: $stamp"
+          echo "SOURCE_STAMP=$stamp" >> "$GITHUB_ENV"
 
       - name: Resolve libraries
         run: |

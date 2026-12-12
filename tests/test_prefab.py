@@ -393,5 +393,74 @@ def vb_check(hw: Path, enforce: bool) -> tuple[list[str], str]:
     return problems, buf.getvalue()
 
 
+STAMP_TEXT = """\t(gr_text "${SOURCE_STAMP}"
+\t\t(at 140 62 90)
+\t\t(layer "%s")
+\t\t(uuid "0e7a1d2c-0000-4000-8000-0000000000a1")
+\t\t(effects
+\t\t\t(font
+\t\t\t\t(size 1.2 1.2)
+\t\t\t\t(thickness 0.18)
+\t\t\t)
+\t\t)
+\t)
+"""
+
+
+class SourceStamp(unittest.TestCase):
+    """Check 12: the silkscreen carries ${SOURCE_STAMP}, in KiCad 10's gr_text layout. Advisory for now."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.hw = Path(self.tmp.name) / "hardware"
+        self.hw.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def board(self, body: str) -> None:
+        (self.hw / "b.kicad_pcb").write_text("(kicad_pcb\n\t(version 20260206)\n" + body + ")\n")
+
+    def advisory(self) -> str:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            vb.check_source_stamp(self.hw)
+        return buf.getvalue()
+
+    def test_stamp_on_either_silkscreen_passes(self):
+        for layer in ("F.SilkS", "B.SilkS"):
+            with self.subTest(layer):
+                self.board(STAMP_TEXT % layer)
+                self.assertEqual(self.advisory(), "")
+
+    def test_stamp_within_other_text_passes(self):
+        self.board((STAMP_TEXT % "F.SilkS").replace('"${SOURCE_STAMP}"', '"src: ${SOURCE_STAMP}"'))
+        self.assertEqual(self.advisory(), "")
+
+    def test_stamp_off_the_silkscreen_is_reported(self):
+        """On copper or a fab layer it is not printed as the silkscreen the board is identified by."""
+        for layer in ("F.Cu", "F.Fab", "Dwgs.User"):
+            with self.subTest(layer):
+                self.board(STAMP_TEXT % layer)
+                self.assertIn("prefab (advisory): no ${SOURCE_STAMP}", self.advisory())
+
+    def test_other_silkscreen_text_is_not_a_stamp(self):
+        self.board((STAMP_TEXT % "F.SilkS").replace("${SOURCE_STAMP}", "G3 r1 11-2026"))
+        self.assertIn("no ${SOURCE_STAMP}", self.advisory())
+
+    def test_missing_stamp_never_fails_the_board(self):
+        """Advisory with or without --prefab until boards carry the text: the run still passes."""
+        self.board("")
+        for argv in ([], ["--prefab"]):
+            with self.subTest(argv=argv):
+                problems: list[str] = []
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf), mock.patch.object(vb, "jlc_alignment", return_value=[]):
+                    vb.check_prefab(self.hw, problems, enforce=bool(argv))
+                    vb.check_source_stamp(self.hw)
+                self.assertFalse([p for p in problems if "SOURCE_STAMP" in p])
+                self.assertIn("prefab (advisory): no ${SOURCE_STAMP}", buf.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
