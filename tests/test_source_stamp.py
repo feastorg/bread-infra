@@ -107,6 +107,14 @@ class Stamp(Fixture):
         with self.assertRaises(ValueError):
             source_stamp.stamp(self.repo, LOCAL)
 
+    def test_a_dollar_or_backtick_is_refused(self):
+        for ch in ("$", "`", "\\"):
+            with self.subTest(ch=ch):
+                pcb = self.repo / "hardware" / "BREAD_Slice.kicad_pcb"
+                pcb.write_text(PCB.replace('(rev "G3 r1")', f'(rev "G3 {ch}r1")'))
+                with self.assertRaises(ValueError):
+                    source_stamp.stamp(self.repo, LOCAL)
+
     def test_no_title_block_rev_is_an_error(self):
         (self.repo / "hardware" / "BREAD_Slice.kicad_pcb").write_text("(kicad_pcb\n)\n")
         with self.assertRaises(ValueError):
@@ -149,6 +157,11 @@ class Ci(Fixture):
             source_stamp.stamp(self.repo, self.env("refs/heads/feat/x")),
             "github.com/feastorg/Slice_X G3 r1 x preview",
         )
+
+    def test_a_branch_name_is_cut_to_safe_characters(self):
+        """A ref name may hold $ or a backtick; the placeholder keeps only what the quoting survives."""
+        env = self.env("refs/heads/x", GITHUB_REF_NAME="fix/$(id)`x`")
+        self.assertEqual(source_stamp.stamp(self.repo, env), "github.com/feastorg/Slice_X G3 r1 fix/--id--x- preview")
 
     def test_repo_comes_from_the_ci_not_the_remote(self):
         """A fork's build names the fork; another server names its own host."""

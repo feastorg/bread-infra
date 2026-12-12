@@ -20,10 +20,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   request stamps `PR-<n> preview`. A `.kicad_pro` that differs only in
   the stamp KiBot writes is not counted as a change. `make pcb_fab`
   fails when the board has the text but the JLC panel does not: KiKit
-  drops a text that crosses the board outline. `validate_board.py
-  --prefab` fails on a board with no `${SOURCE_STAMP}` text; without
-  `--prefab` it is one advisory line. `docs/jlc-ordering.md`, "Source
-  stamp".
+  drops a text that crosses the board outline. `validate_board.py`
+  reports a board with no `${SOURCE_STAMP}` text as an advisory line,
+  with or without `--prefab`, until boards carry it.
+  `docs/jlc-ordering.md`, "Source stamp".
 
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable

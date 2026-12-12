@@ -408,7 +408,7 @@ STAMP_TEXT = """\t(gr_text "${SOURCE_STAMP}"
 
 
 class SourceStamp(unittest.TestCase):
-    """Check 12: the silkscreen carries ${SOURCE_STAMP}, in KiCad 10's gr_text layout."""
+    """Check 12: the silkscreen carries ${SOURCE_STAMP}, in KiCad 10's gr_text layout. Advisory for now."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -421,41 +421,45 @@ class SourceStamp(unittest.TestCase):
     def board(self, body: str) -> None:
         (self.hw / "b.kicad_pcb").write_text("(kicad_pcb\n\t(version 20260206)\n" + body + ")\n")
 
-    def check(self, enforce: bool) -> tuple[list[str], str]:
-        problems: list[str] = []
+    def advisory(self) -> str:
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            vb.check_source_stamp(self.hw, problems, enforce=enforce)
-        return problems, buf.getvalue()
+            vb.check_source_stamp(self.hw)
+        return buf.getvalue()
 
     def test_stamp_on_either_silkscreen_passes(self):
         for layer in ("F.SilkS", "B.SilkS"):
             with self.subTest(layer):
                 self.board(STAMP_TEXT % layer)
-                self.assertEqual(self.check(enforce=True), ([], ""))
+                self.assertEqual(self.advisory(), "")
 
     def test_stamp_within_other_text_passes(self):
         self.board((STAMP_TEXT % "F.SilkS").replace('"${SOURCE_STAMP}"', '"src: ${SOURCE_STAMP}"'))
-        self.assertEqual(self.check(enforce=True)[0], [])
+        self.assertEqual(self.advisory(), "")
 
-    def test_stamp_off_the_silkscreen_fails_with_prefab(self):
+    def test_stamp_off_the_silkscreen_is_reported(self):
         """On copper or a fab layer it is not printed as the silkscreen the board is identified by."""
         for layer in ("F.Cu", "F.Fab", "Dwgs.User"):
             with self.subTest(layer):
                 self.board(STAMP_TEXT % layer)
-                problems, _ = self.check(enforce=True)
-                self.assertEqual(len(problems), 1)
+                self.assertIn("prefab (advisory): no ${SOURCE_STAMP}", self.advisory())
 
     def test_other_silkscreen_text_is_not_a_stamp(self):
         self.board((STAMP_TEXT % "F.SilkS").replace("${SOURCE_STAMP}", "G3 r1 11-2026"))
-        problems, _ = self.check(enforce=True)
-        self.assertIn("no ${SOURCE_STAMP}", problems[0])
+        self.assertIn("no ${SOURCE_STAMP}", self.advisory())
 
-    def test_missing_stamp_is_advisory_without_prefab(self):
+    def test_missing_stamp_never_fails_the_board(self):
+        """Advisory with or without --prefab until boards carry the text: the run still passes."""
         self.board("")
-        problems, out = self.check(enforce=False)
-        self.assertEqual(problems, [])
-        self.assertIn("prefab (advisory): no ${SOURCE_STAMP}", out)
+        for argv in ([], ["--prefab"]):
+            with self.subTest(argv=argv):
+                problems: list[str] = []
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf), mock.patch.object(vb, "jlc_alignment", return_value=[]):
+                    vb.check_prefab(self.hw, problems, enforce=bool(argv))
+                    vb.check_source_stamp(self.hw)
+                self.assertFalse([p for p in problems if "SOURCE_STAMP" in p])
+                self.assertIn("prefab (advisory): no ${SOURCE_STAMP}", buf.getvalue())
 
 
 if __name__ == "__main__":

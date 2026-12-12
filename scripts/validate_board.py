@@ -74,7 +74,8 @@ from inside KiCad and silently passes CI:
  12. Pre-fab: the board carries the source stamp, a text on a silkscreen layer holding
      ${SOURCE_STAMP}, which the build fills with the repo, revision and commit
      (scripts/source_stamp.py). Without it a fabricated board cannot be traced to the
-     files it was made from. One advisory line by default; --prefab fails on it.
+     files it was made from. Advisory, with or without --prefab, until the fleet's
+     templates and boards carry the text; a later release makes --prefab fail on it.
 
 Requires: KiCad-Master-Lib, via --master-lib or $KICAD_MASTER_LIB.
 """
@@ -1063,17 +1064,14 @@ def has_source_stamp(text: str) -> bool:
     return bool(SOURCE_STAMP_TEXT.search(text))
 
 
-def check_source_stamp(hw: Path, problems: list[str], enforce: bool = False) -> None:
-    """Pre-fab: the silkscreen carries ${SOURCE_STAMP} (scripts/source_stamp.py). Advisory without --prefab."""
+def check_source_stamp(hw: Path) -> None:
+    """Pre-fab: the silkscreen carries ${SOURCE_STAMP} (scripts/source_stamp.py). Advisory for now, with or
+    without --prefab: no board carries it yet, and a --prefab pass is the first step of an order."""
     pcbs = sorted(hw.glob("*.kicad_pcb"))
     if not pcbs or any(has_source_stamp(pcb.read_text(errors="ignore")) for pcb in pcbs):
         return
-    msg = "no ${SOURCE_STAMP} text on a silkscreen layer; the board cannot be traced to its source commit"
-    if enforce:
-        print(f"  prefab: {msg}")
-        problems.append(f"prefab {msg}")
-    else:
-        print(f"  prefab (advisory): {msg}; --prefab fails on it")
+    print("  prefab (advisory): no ${SOURCE_STAMP} text on a silkscreen layer; the board cannot be traced to its")
+    print("    source commit (docs/jlc-ordering.md, \"Source stamp\")")
 
 
 def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
@@ -1255,7 +1253,7 @@ def main() -> int:
     check_gitignore(args.repo, problems)
     check_format(args.repo, problems, enforce=args.format == "enforce")
     check_prefab(hw, problems, enforce=args.prefab)
-    check_source_stamp(hw, problems, enforce=args.prefab)
+    check_source_stamp(hw)
     check_warnings(args.repo, hw)
 
     name = args.repo.resolve().name

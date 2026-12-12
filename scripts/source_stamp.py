@@ -22,7 +22,9 @@ same thing. Example:
     commit that never lands on a branch, so it stamps `PR-<n> preview`; any other ref stamps `<ref> preview`.
     A local build stamps the commit, with `+dirty` as above.
 
-The stamp never contains a double quote: hardware/Makefile and the KiBot config quote it.
+The stamp never contains a double quote, a dollar sign, a backtick or a backslash: hardware/Makefile and the
+KiBot config quote it, and the shell reads it. A ref name in a placeholder is cut down to safe characters; any
+other part holding one of them is an error.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ import sys
 from pathlib import Path
 
 VARIABLE = "SOURCE_STAMP"
+UNSAFE = set('"$`\\')
 SHA_LEN = 7
 REV = re.compile(r'\(title_block\b.*?\(rev\s+"((?:[^"\\]|\\.)*)"\)', re.S)
 
@@ -128,7 +131,7 @@ def ci_preview(env: dict[str, str]) -> str | None:
     if default and ref == f"refs/heads/{default}":
         return None
     name = env.get("GITHUB_REF_NAME") or ref.rsplit("/", 1)[-1] or "unknown"
-    return f"{name} preview"
+    return re.sub(r"[^A-Za-z0-9._/-]", "-", name) + " preview"
 
 
 def stamp(repo: Path, env: dict[str, str], board: str | None = None) -> str:
@@ -144,8 +147,8 @@ def stamp(repo: Path, env: dict[str, str], board: str | None = None) -> str:
         sha = git(repo, "rev-parse", "HEAD")[:SHA_LEN]
         parts.append(sha + ("+dirty" if dirty(repo) else ""))
     text = " ".join(parts)
-    if '"' in text:
-        raise ValueError(f"stamp contains a double quote: {text!r}")
+    if UNSAFE & set(text):
+        raise ValueError(f"stamp contains one of {''.join(sorted(UNSAFE))}: {text!r}")
     return text
 
 

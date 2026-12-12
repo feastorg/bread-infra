@@ -204,7 +204,8 @@ and the commit, for example `github.com/feastorg/Slice_RLAY G3 r1 3049e3c`
   `PR-<n> preview`, and any other branch `<branch> preview`: neither is a commit to
   order from.
 - A local build stamps the commit, with `+dirty` if a tracked file differs from it.
-- The pre-fab check fails when the board has no `${SOURCE_STAMP}` text.
+- The pre-fab check reports a board with no `${SOURCE_STAMP}` text, as an advisory line for
+  now; a later release makes `--prefab` fail on it.
 - Leave room for the longest stamp. KiKit drops any text that crosses the board outline
   when it makes the JLC panel, without a word, so a stamp that fits as a commit can vanish
   as `PR-<n> preview` or with `+dirty`. `make pcb_fab` fails when the board has the text
