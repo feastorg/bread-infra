@@ -179,9 +179,12 @@ The generations so far:
   revision once, in a table (DCMT "R0 2021" is G1 r1).
 - A hardware release is a git tag on the board's repo, one per fabricated
   revision, such as `g3-r1`, with the fabrication outputs attached to a
-  GitHub release built from that tag. A generation's release is a list in
-  bread-infra of the board tags that make it up. Loaf_x008 (`g1-r1`) and
-  Ctrl_ESPT (`g2-r1`) have release tags; no G3 board has one yet.
+  GitHub release of that tag. The tag is made when the board is ordered, and
+  its release is a pre-release until the board passes its bench tests: only
+  then is the board released ([how](../docs/jlc-ordering.md#releasing-a-board)).
+  A generation's release is a list in bread-infra of the board tags that make
+  it up. Loaf_x008 (`g1-r1`) and Ctrl_ESPT (`g2-r1`) have release tags; no G3
+  board has one yet.
 - Built earlier designs are kept under `archive/hw_archive/` and tagged as
   well. Today only Slice_DCMT and Slice_RLHT keep designs there. Loaf_x008
   holds LOAF_X08's OSF history; the other G1 designs are on OSF

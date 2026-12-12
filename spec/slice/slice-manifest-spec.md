@@ -55,7 +55,7 @@ metadata:
 |---|---|---|---|
 | `schema_version` | yes | `2.x` | validator, site index |
 | `id`, `name`, `summary`, `category` | yes | as in 1.0 | site index |
-| `status` | yes | lifecycle of the board in `hardware/`: `concept` (not designed), `development` (designed, not fabricated), `built` (fabricated, under test), `released` (has a `g<N>-r<n>` tag), `retired` | site index |
+| `status` | yes | lifecycle of the board in `hardware/`: `concept` (not designed), `development` (designed, not fabricated), `built` (fabricated, under test), `released` (its `g<N>-r<n>` tag has a full GitHub release; a pre-release is a board ordered but not proven), `retired` | site index |
 | `hardware.hw_gen_current` | yes | generation the board is built for, or heading for while in development ([terminology](../terminology.md)) | site index |
 | `hardware.interface` | yes | slot interface the board meets: `SI1` ([Slice Interface 1](slice-interface-1.md)) | SI2 migration |
 | `hardware.pcb.layers`, `.dimensions`, `.thickness` | yes | as in 1.0 | bread-mechanical (`dimensions`, `thickness`) |

@@ -12,7 +12,7 @@ assert SPEC is not None and SPEC.loader is not None
 set_infra_ref = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(set_infra_ref)
 
-SCRIPT_WORKFLOWS = ["deploy-pages.yml", "kibot-ci.yml", "validate-board.yml"]
+SCRIPT_WORKFLOWS = ["board-release.yml", "deploy-pages.yml", "kibot-ci.yml", "validate-board.yml"]
 
 
 def inputs(text):

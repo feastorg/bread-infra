@@ -8,6 +8,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+### Changed
+
+- Slice and loaf schema 2.x: the description of `status` says `released` means
+  a full GitHub release of the board's tag, not a tag alone (#147). Validation
+  is unchanged.
+
 ---
 
 ## schema-v2.4 — 2026-12-08

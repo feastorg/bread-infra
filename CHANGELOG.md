@@ -10,7 +10,21 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- Board releases. Pushing a tag such as `g3-r1` on a board publishes a GitHub
+  pre-release with `<board>-g3-r1-jlc.zip`: the order sheet, the JLC files,
+  the schematic, the renders and `SHA256SUMS`, taken from main's build of the
+  tagged commit and never rebuilt. The tag must be the board's revision, on
+  the default branch, with a `Ready to order` sheet whose stamp matches. A
+  board adds `templates/release.yml`, which calls `board-release.yml`
+  (`scripts/board_release.py`); run by hand, it is a dry run. Bare boards are
+  not supported yet. `docs/jlc-ordering.md`, "Releasing a board".
+- The bench record names the silkscreen stamp, the release, the fabrication
+  and the differences from the order sheet.
+
 ### Changed
+- `status: released` in a manifest means a full release of the board's tag. A
+  pre-release is a board ordered but not proven.
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.18.0`, so a new board starts on the release.
 

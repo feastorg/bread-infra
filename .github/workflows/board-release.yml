@@ -1,0 +1,83 @@
+name: Board Release
+
+# Publishes the files main's build already made as a GitHub pre-release, for a tag such as g3-r1. It never builds:
+# KiCad-Master-Lib moves, so a rebuild can differ from what main made. A run that is not a tag push is a dry run: it
+# makes the same package and uploads it as an artifact. The checks are in scripts/board_release.py; how to release a
+# board is docs/jlc-ordering.md, "Releasing a board".
+
+on:
+  workflow_call:
+    inputs:
+      infra_ref:
+        description: "bread-infra ref to use for helper scripts"
+        required: false
+        type: string
+        default: "main"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+    steps:
+      # All branches, to check that the tagged commit is on the default one.
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout infra scripts
+        uses: actions/checkout@v4
+        with:
+          repository: feastorg/bread-infra
+          ref: ${{ inputs.infra_ref }}
+          path: _bread-infra
+
+      - name: Check the tag and find main's build
+        id: find
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          python3 _bread-infra/scripts/board_release.py find . \
+            --branch "$DEFAULT_BRANCH" --tag "$TAG" >> "$GITHUB_OUTPUT"
+
+      # Without github-token the action ignores run-id and looks in this run.
+      - name: Download main's KiBot outputs
+        uses: actions/download-artifact@v5
+        with:
+          name: kibot-site
+          path: _downloads
+          run-id: ${{ steps.find.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Package
+        id: package
+        env:
+          SOURCE_STAMP: ${{ steps.find.outputs.stamp }}
+        run: |
+          python3 _bread-infra/scripts/board_release.py package . \
+            --build _downloads --out _release >> "$GITHUB_OUTPUT"
+
+      - name: Upload the package (dry run)
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: board-release
+          path: ${{ steps.package.outputs.asset }}
+          if-no-files-found: error
+
+      - name: Publish the pre-release
+        if: github.event_name == 'push'
+        env:
+          TITLE: ${{ steps.find.outputs.title }}
+          SHEET: ${{ steps.package.outputs.sheet }}
+          ASSET: ${{ steps.package.outputs.asset }}
+        run: |
+          gh release create "$TAG" --verify-tag --prerelease \
+            --title "$TITLE" --notes-file "$SHEET" "$ASSET"

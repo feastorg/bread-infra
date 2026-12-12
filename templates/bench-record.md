@@ -17,7 +17,10 @@ parent: Bench Records
 | | |
 | --- | --- |
 | Firmware | `<commit>`, env `<pio env>` <!-- note any uncommitted changes --> |
-| Board | <generation and revision, e.g. G2 r1>, <MCU> <!-- and anything unusual about this board --> |
+| Board | <generation and revision, e.g. G3 r1>, <MCU>, silkscreen stamp `<e.g. github.com/feastorg/Slice_RLAY G3 r1 ed1e7ac, or none>` <!-- and anything unusual about this board --> |
+| Release | <link to the board's release, or to the CI run its files came from> |
+| Fabrication | <fab>, received <YYYY-MM>, <n> built, <n> tested |
+| Differences from the order sheet | <changed settings, substituted parts, rework, or none> |
 | Controller | <what sends commands, and over what: serial, I2C> |
 | Outputs | <what is connected: motors, encoders, heaters, nothing> |
 

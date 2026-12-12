@@ -66,6 +66,14 @@ Board repos also need [`templates/ci.yml`](templates/ci.yml) at
 `hardware/Makefile`, and [`templates/gitignore`](templates/gitignore) at `.gitignore`.
 A Slice's `README.md` starts from [`templates/slice-README.md`](templates/slice-README.md).
 
+### Releasing a board
+
+Copy [`templates/release.yml`](templates/release.yml) to `.github/workflows/release.yml`.
+Pushing a tag such as `g3-r1` then publishes main's build of that commit as a GitHub
+pre-release: one zip with the order sheet, the files to upload to JLC, the schematic and
+the renders. Nothing is rebuilt. The steps, from the order to the full release, are in
+[Ordering a board from JLC](docs/jlc-ordering.md#releasing-a-board).
+
 ### Migrating a board to KiCad 10
 
 ```sh
@@ -180,5 +188,5 @@ The release commit is reachable only from its tag, so main keeps `main`. CI on
 the tag push runs `set_infra_ref.py --check vX.Y.Z` and fails if the defaults
 do not name the tag. Add the release's CHANGELOG section on main first.
 
-Once the tag is pushed, point `templates/docs-pipeline.yml` and
-`templates/ci.yml` at it on main, so a new board starts on the release.
+Once the tag is pushed, point `templates/docs-pipeline.yml`, `templates/ci.yml`
+and `templates/release.yml` at it on main, so a new board starts on the release.
