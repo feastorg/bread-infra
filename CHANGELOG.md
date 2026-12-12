@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.19.0-rc.1 — 2026-12-12
+
+A release candidate for board releases: a board's `release.yml` pins it to
+try a dry run before v1.19.0. The other templates stay at `@v1.18.0`.
+
 ### Added
 - Board releases. Pushing a tag such as `g3-r1` on a board publishes a GitHub
   pre-release with `<board>-g3-r1-jlc.zip`: the order sheet, the JLC files,
