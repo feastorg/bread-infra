@@ -25,6 +25,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ### Changed
 - `status: released` in a manifest means a full release of the board's tag. A
   pre-release is a board ordered but not proven.
+- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
+  workflows at `@v1.18.0`, so a new board starts on the release.
 
 ---
 
