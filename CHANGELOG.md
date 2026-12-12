@@ -10,6 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.18.0-rc.1 — 2026-12-12
+
+A release candidate for the JLC order sheet: a board pins it, with the
+current `templates/hardware.Makefile`, to try the sheet before v1.18.0.
+The templates stay at `@v1.17.0`.
+
 ### Added
 - One fabrication baseline for every board: green mask, white silkscreen,
   lead-free HASL, 1.6 mm, 1 oz (`spec/slice/design-constraints.md`,
