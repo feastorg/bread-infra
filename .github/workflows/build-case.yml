@@ -14,7 +14,7 @@ on:
         description: "bread-infra ref to use for the format check"
         required: false
         type: string
-        default: "main"
+        default: "v1.19.0-rc.1"
       master_lib_ref:
         description: "KiCad-Master-Lib ref for the KMLib 3D models"
         type: string
