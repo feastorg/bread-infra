@@ -152,6 +152,11 @@ def stamp(repo: Path, env: dict[str, str], board: str | None = None) -> str:
     return text
 
 
+def orderable(text: str) -> bool:
+    """Does the stamp name a commit to order from? Not a preview, a +dirty tree, UNSTAMPED or an empty one."""
+    return re.search(rf" [0-9a-f]{{{SHA_LEN}}}\Z", text) is not None
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("repo", type=Path, nargs="?", default=Path("."))

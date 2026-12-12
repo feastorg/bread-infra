@@ -184,6 +184,16 @@ class RepoPath(unittest.TestCase):
             with self.subTest(url):
                 self.assertEqual(source_stamp.repo_path(url), want)
 
+    def test_only_a_stamp_ending_in_a_commit_is_orderable(self):
+        head = "github.com/feastorg/Slice_X G3 r1"
+        self.assertTrue(source_stamp.orderable(f"{head} 3049e3c"))
+        for tail in ("3049e3c+dirty", "PR-12 preview", "3049e3c preview", "3049e3", "3049e3c1", "3049e3g", "3049e3c\n"):
+            with self.subTest(tail=tail):
+                self.assertFalse(source_stamp.orderable(f"{head} {tail}"))
+        for text in ("UNSTAMPED", "", "3049e3c"):
+            with self.subTest(text=text):
+                self.assertFalse(source_stamp.orderable(text))
+
     def test_a_path_is_not_a_remote(self):
         with self.assertRaises(ValueError):
             source_stamp.repo_path("/srv/git/board")
