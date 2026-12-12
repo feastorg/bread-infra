@@ -295,8 +295,10 @@ information only.
    (an NPTH mounting hole, a logo), a solder jumper (`allow_soldermask_bridges`), or an
    SMD footprint with no pad on a paste layer (a test or thermal pad).
 2. Tick the README's "Before ordering" checklist.
-3. Take the files from the CI run of the commit being ordered: a default-branch push or a
-   tag. Order only if the first line of `<board>_JLC_order.md` is `Ready to order`.
+3. Release the revision ("Releasing a board" below) and take the files from the release. A
+   board without `release.yml` takes them from the CI run of the commit being ordered, a
+   default-branch push. Order only if the first line of `<board>_JLC_order.md` is
+   `Ready to order`.
 4. On JLC, upload the Gerber zip and set the form's options from the order sheet.
 5. Upload the BOM and the CPL. On the BOM import, map the "LCSC Part #" column as the part
    number, so every line takes our C-number instead of a match by its comment. Check that
@@ -307,3 +309,36 @@ information only.
    it in JLC's preview". The alignment comes from EasyEDA's footprint for each C-number;
    the preview is the check that JLC places by the same one.
 7. Order the hand-assembly parts from the list.
+
+## Releasing a board
+
+A release keeps the files a revision was ordered from. The board needs
+[`templates/release.yml`](../templates/release.yml) at `.github/workflows/release.yml`, and
+the source stamp on its silkscreen.
+
+1. Read the order sheet of main's newest build: it must say `Ready to order`. Running the
+   board's Release workflow by hand on main makes the package as an artifact and releases
+   nothing.
+2. Tag that commit with the board's revision, `g3-r1` for a title-block `rev` of `G3 r1`:
+
+   ```sh
+   git tag -a g3-r1 -m "G3 r1" <commit>
+   git push origin g3-r1
+   ```
+
+   The tag publishes a pre-release with `<board>-g3-r1-jlc.zip`: the files above, the
+   schematic and board PDFs, the interactive BoM, the board renders, the license and
+   `SHA256SUMS`.
+3. Order from that zip. `sha256sum -c SHA256SUMS` checks the unpacked files.
+4. When the boards arrive, test them and write a
+   [bench record](../spec/slice/bench-records.md).
+5. Once the board passes, make the pre-release a full release on GitHub (clear "Set as a
+   pre-release") and set `status: released` in `slice.yaml`.
+
+The files are the ones main's Docs Pipeline run built for that commit. They are never
+rebuilt, since KiCad-Master-Lib moves and a rebuild can differ. If no successful run has
+them, or they have expired, the release fails: run Docs Pipeline on main, then run the
+release again. That builds main's newest commit, so it helps only when the tag is on it.
+
+A released tag is never published again: a change to the board is a new revision. A bare
+board (a Loaf) has no order sheet and cannot be released this way yet.
