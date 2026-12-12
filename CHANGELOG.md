@@ -20,8 +20,15 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   or does not add up to the board thickness, and when `slice.yaml` gives
   another thickness. A board declares its reason in `hardware.exceptions`,
   item `fab.<what>`. `docs/jlc-ordering.md`, "Fabrication baseline".
+- `pcb_fab` writes an order sheet, `<board>_JLC_order.md`
+  (`scripts/jlc_order.py`): every value JLC's order form asks for, under
+  `Ready to order` or `DO NOT ORDER` with the reasons. It is published with
+  the other JLC files. A board takes it with the current
+  `templates/hardware.Makefile`. `docs/jlc-ordering.md`, "The order sheet".
 
 ### Changed
+- A build whose source stamp is not a commit (a preview, `+dirty` or
+  `UNSTAMPED`) names its Gerber zip `<board>_JLC_gerbers_NOT_FOR_ORDER.zip`.
 - The slice and loaf manifest templates no longer carry
   `pcb_color_prototype` and `pcb_color_production`; the schemas still accept
   them.
