@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.17.0-rc.1 — 2026-12-12
+
+A release candidate for the source stamp: a board pins it to try the
+stamp before v1.17.0. The templates stay at `@v1.16.0`.
+
 ### Added
 - A source stamp on the silkscreen: a board's `${SOURCE_STAMP}` text is
   filled with the repo, the title-block revision and the commit it was
