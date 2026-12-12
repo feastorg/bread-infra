@@ -10,6 +10,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Changed
+- `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
+  workflows at `@v1.19.0`, as `templates/release.yml` does, so a new board
+  starts on the release.
+
 ---
 
 ## v1.19.0 — 2026-12-12
