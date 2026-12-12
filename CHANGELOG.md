@@ -12,11 +12,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
-## v1.18.0-rc.1 — 2026-12-12
+## v1.18.0 — 2026-12-12
 
-A release candidate for the JLC order sheet: a board pins it, with the
-current `templates/hardware.Makefile`, to try the sheet before v1.18.0.
-The templates stay at `@v1.17.0`.
+The fabrication baseline and the JLC order sheet, as released in
+v1.18.0-rc.1 and piloted on Slice_RLAY: its pull request build said
+`DO NOT ORDER` and named its Gerber zip `NOT_FOR_ORDER`, and its main build
+said `Ready to order`. A board takes the release together with the current
+`templates/hardware.Makefile`.
 
 ### Added
 - One fabrication baseline for every board: green mask, white silkscreen,
