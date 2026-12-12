@@ -12,10 +12,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
-## v1.19.0-rc.1 — 2026-12-12
+## v1.19.0 — 2026-12-12
 
-A release candidate for board releases: a board's `release.yml` pins it to
-try a dry run before v1.19.0. The other templates stay at `@v1.18.0`.
+Board releases, as released in v1.19.0-rc.1 and piloted on Slice_RLAY with a
+dry run: it made the board's package from main's build and published
+nothing. No board has published a release with it yet.
 
 ### Added
 - Board releases. Pushing a tag such as `g3-r1` on a board publishes a GitHub
