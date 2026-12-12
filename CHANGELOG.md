@@ -12,10 +12,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
-## v1.17.0-rc.1 — 2026-12-12
+## v1.17.0 — 2026-12-12
 
-A release candidate for the source stamp: a board pins it to try the
-stamp before v1.17.0. The templates stay at `@v1.16.0`.
+The source stamp, as released in v1.17.0-rc.1 and piloted on
+Slice_RLAY: its pull request build stamped `PR-18 preview`, and its main
+build stamped the merge commit on the board and the JLC panel.
 
 ### Added
 - A source stamp on the silkscreen: a board's `${SOURCE_STAMP}` text is
