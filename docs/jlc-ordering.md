@@ -30,6 +30,7 @@ in each CI run's `kibot-site` artifact, and on the board's site under `kibot/`.
 
 | File | What it is | Where it goes |
 | --- | --- | --- |
+| `<board>_JLC_order.md` | the order sheet (below): whether the board is ready to order, and every value the order form asks for | not uploaded: read it first |
 | `<board>_JLC_gerbers.zip` | Gerbers and drill files of the JLC panel (below) | JLC's order page, "Add gerber file" |
 | `<board>_JLC_BOM.csv` | Comment, Designator, Footprint, LCSC Part #: the parts whose `LCSC` is a C-number | PCB Assembly, "Add BOM file" |
 | `<board>_JLC_CPL.csv` | Designator, Mid X, Mid Y, Layer, Rotation for the same parts, in panel coordinates | PCB Assembly, "Add CPL file" |
@@ -44,6 +45,23 @@ BOARD=<name>` sets it by hand. KiBot run without it falls back to the KiCad file
 
 The BOM has one line per C-number. The CPL's rotations and positions come from the
 placement alignment below, per C-number.
+
+## The order sheet
+
+`make pcb_fab` ends with `scripts/jlc_order.py`, which writes `<board>_JLC_order.md` from the
+files the build made. Its first line is `Ready to order` or `DO NOT ORDER`, with the reasons:
+
+- the source stamp is not a commit;
+- a value is not set in the board file, is not the same on both sides, or is a copper weight
+  it does not know. The sheet shows what it found, never the baseline in its place;
+- a "Fabrication baseline" or copper weight warning that `slice.yaml` does not except. An
+  excepted one is listed with its reason, and the board stays orderable;
+- a part the pre-fab check finds not ready, or a via in a pad with paste.
+
+A reason never fails the build. A missing file does, and so does a second Gerber job file.
+
+When the stamp is not a commit ("Source stamp" below), the Gerber zip is named
+`<board>_JLC_gerbers_NOT_FOR_ORDER.zip`. The other files keep their names, for review.
 
 ## Placement alignment
 
@@ -156,9 +174,9 @@ Two rules keep an order on JLC's one-sided Economic assembly:
 
 - **Copper weight: 1 oz.** The stackup's outer copper (F.Cu and B.Cu) is 0.035 mm. JLC
   does not offer Economic assembly on a 2 oz board.
-- **JLC side: top.** Every JLC-placed part (`LCSC` a C-number) is on F.Cu. One JLC part
-  on B.Cu makes the order a two-sided Standard assembly. A part soldered by hand may sit
-  on either side.
+- **JLC side: top.** Every JLC-placed part (`LCSC` a C-number) is on F.Cu. Economic takes
+  one side, either one, so JLC parts on both sides make the order a two-sided Standard
+  assembly. A part soldered by hand may sit on either side.
 
 The reason is cost. Two-sided Standard costs about C$98 in setup and stencil per design
 per order, against about C$14 for one-sided Economic.
@@ -243,23 +261,22 @@ and the commit, for example `github.com/feastorg/Slice_RLAY G3 r1 3049e3c`
 
 ## Order form settings
 
-JLC reads none of these from the Gerbers: set each on the order form. A value marked
-"check on the form" is not confirmed from the board or our configs.
+JLC reads none of these from the Gerbers: set each on the order form. The values are on the
+board's order sheet; this table gives the reasons.
 
-| Setting | Value | Why |
-| --- | --- | --- |
-| Layers | the board's copper layer count: 2, or 4 on a 4-layer board | `hardware/config.kibot.yaml` is the 2- or 4-layer template to match |
-| Copper weight | 1 oz, or what the stackup says where `slice.yaml` excepts `copper` | JLC reads the weight from the form, not the Gerbers; "Copper weight and assembly side" above |
-| PCB thickness | 1.6 mm | the case is built around a 1.6 mm board, and the slot takes 1.4 to 1.8 mm (`spec/slice/formats.yaml`). Some KiCad stackups still say 1.67 mm: order 1.6 |
-| Via covering | Tented | the Gerbers tent every via (`tent_vias: true`). JLC may propose Epoxy Filled & Capped when vias sit in pads with no paste, such as a heatsink pad or a net tie: set it back to Tented |
-| Surface finish | lead-free HASL | chosen for the fleet. Two-sided assembly means two reflows, then hand-soldered through-hole parts; OSP's budget of thermal cycles and its 3 to 6 month shelf life are tighter, and JLC recommends HASL for hand-soldered and through-hole boards. OSP or ENIG only for a future fine-pitch or BGA board built soon after delivery. Most boards' KiCad stackups still say Immersion gold: order lead-free HASL |
-| PCB colour, silkscreen | green, white | "Fabrication baseline" above. Most boards' KiCad stackups still say Black: order green |
-| PCB Assembly | Economic, top side, for a board with every JLC part on F.Cu; otherwise Standard, both sides | "Copper weight and assembly side" above. Most core-v1 boards still have SMD parts on the bottom (bread-infra #117); confirm with the CPL's `Layer` column |
-| Assembly files | `<board>_JLC_BOM.csv` and `<board>_JLC_CPL.csv` | the Gerber zip goes on the PCB part of the form |
-| Edge rails and fiducials | added by customer (label: check on the form) | the panel carries our own rails and fiducials |
-| Tooling holes | added by customer (label: check on the form) | the panel carries our own 4 tooling holes |
-| Remove the rails | not selected | the rails are snapped off by hand after assembly |
-| Other options | check on the form | not set by our files |
+| Setting | Why |
+| --- | --- |
+| Layers | the board's copper layer count; `hardware/config.kibot.yaml` is the 2- or 4-layer template to match |
+| Copper weight | "Copper weight and assembly side" above |
+| PCB thickness | the case is built around the baseline thickness, and the slot takes 1.4 to 1.8 mm (`spec/slice/formats.yaml`) |
+| Via covering | the Gerbers tent every via (`tent_vias: true`). JLC may propose Epoxy Filled & Capped when vias sit in pads with no paste, such as a heatsink pad or a net tie: set it back to the sheet's value |
+| Surface finish | chosen for the fleet. Two-sided assembly means two reflows, then hand-soldered through-hole parts; OSP's budget of thermal cycles and its 3 to 6 month shelf life are tighter, and JLC recommends HASL for hand-soldered and through-hole boards. OSP or ENIG only for a future fine-pitch or BGA board built soon after delivery |
+| PCB color, silkscreen | "Fabrication baseline" above |
+| PCB assembly | JLC parts on one side, top or bottom, of a 1 oz board can go Economic; both sides, or another copper weight, need Standard. The sheet reads the CPL's `Layer` column |
+| Delivery format | the Gerber zip is already a panel of one board |
+| Edge rails, fiducials and tooling holes | the panel carries our own |
+| Remove the rails | the rails are snapped off by hand after assembly |
+| Other options | not set by our files: check on the form |
 
 The pre-fab check fails on a via in or touching an SMD pad that takes paste: the hole
 draws the solder away from the joint. A via in a pad with no paste is listed as
@@ -278,10 +295,9 @@ information only.
    (an NPTH mounting hole, a logo), a solder jumper (`allow_soldermask_bridges`), or an
    SMD footprint with no pad on a paste layer (a test or thermal pad).
 2. Tick the README's "Before ordering" checklist.
-3. Take the four files from the CI run of the commit being ordered: a default-branch push
-   or a tag. The silkscreen in the Gerber zip shows the stamp; one that reads `UNSTAMPED`,
-   `preview` or `+dirty` is not a commit to order from.
-4. On JLC, upload the Gerber zip and set the options in "Order form settings" above.
+3. Take the files from the CI run of the commit being ordered: a default-branch push or a
+   tag. Order only if the first line of `<board>_JLC_order.md` is `Ready to order`.
+4. On JLC, upload the Gerber zip and set the form's options from the order sheet.
 5. Upload the BOM and the CPL. On the BOM import, map the "LCSC Part #" column as the part
    number, so every line takes our C-number instead of a match by its comment. Check that
    every BOM line matched a part, and that no part JLC reports as missing should have been

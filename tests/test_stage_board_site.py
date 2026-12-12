@@ -111,6 +111,7 @@ class StageBoardSite(unittest.TestCase):
 
     def test_jlc_files_found_when_the_config_does_not_list_them(self):
         for f in (
+            "BREAD_Slice_JLC_order.md",
             "BREAD_Slice_JLC_gerbers.zip",
             "BREAD_Slice_JLC_BOM.csv",
             "BREAD_Slice_JLC_CPL.csv",
@@ -122,8 +123,9 @@ class StageBoardSite(unittest.TestCase):
         self.assertEqual(self.run_stage(), 0)
         manifest = json.loads((self.out / "outputs.json").read_text())
         self.assertEqual(
-            manifest["outputs"][-6:],
+            manifest["outputs"][-7:],
             [
+                "kibot/BREAD_Slice_JLC_order.md",
                 "kibot/BREAD_Slice_JLC_gerbers.zip",
                 "kibot/BREAD_Slice_JLC_BOM.csv",
                 "kibot/BREAD_Slice_JLC_CPL.csv",
@@ -134,6 +136,12 @@ class StageBoardSite(unittest.TestCase):
         )
         for f in manifest["outputs"]:
             self.assertTrue((self.out / f).is_file(), f)
+
+    def test_the_not_for_order_zip_is_staged_under_its_own_name(self):
+        write(self.art / "JLC" / "BREAD_Slice_JLC_gerbers_NOT_FOR_ORDER.zip")
+        self.assertEqual(self.run_stage(), 0)
+        outputs = json.loads((self.out / "outputs.json").read_text())["outputs"]
+        self.assertEqual([o for o in outputs if "gerbers" in o], ["kibot/BREAD_Slice_JLC_gerbers_NOT_FOR_ORDER.zip"])
 
     def test_jlc_files_listed_in_the_config_are_staged_once(self):
         write(self.art / "JLC" / "BREAD_Slice_JLC_BOM.csv")

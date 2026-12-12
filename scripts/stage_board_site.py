@@ -34,7 +34,9 @@ HUB = "https://feastorg.github.io"
 IBOM = ["BoM/*_iBoM.html", "BoM/*ibom.html", "*_iBoM.html", "*ibom.html"]
 # The JLC order files the board template's pcb_fab makes: published whether or not the config lists them.
 JLC = [
+    "*_JLC_order.md",
     "*_JLC_gerbers.zip",
+    "*_JLC_gerbers_NOT_FOR_ORDER.zip",
     "*_JLC_BOM.csv",
     "*_JLC_CPL.csv",
     "*_hand_assembly.csv",

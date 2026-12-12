@@ -128,7 +128,7 @@ class KiBotTemplates(unittest.TestCase):
             self.assertIs(rot["mirror_bottom"], True)
             self.assertNotIn("extend", rot)  # KiBot's default, true: the built-in table stays under any rule
 
-    def test_pcb_fab_checks_the_alignment_first_and_the_panel_run_takes_its_rules(self):
+    def test_pcb_fab_starts_with_the_alignment_and_ends_with_the_order_sheet(self):
         mk = (TEMPLATES / "hardware.Makefile").read_text()
         body = re.search(r"(?m)^pcb_fab:\n((?:\t.*\n)+)", mk)
         assert body
@@ -139,7 +139,9 @@ class KiBotTemplates(unittest.TestCase):
         self.assertIn("--hand $(OUT_DIR)/JLC/$(BOARD)_hand_assembly.csv", cmds[0])
         for cfg in CONFIGS:
             self.assertNotIn("hand_assembly", outputs(cfg))
-        self.assertIn("$(PANEL_OPS) -c $(JLC_ALIGN) ", cmds[-1])
+        self.assertIn("$(PANEL_OPS) -c $(JLC_ALIGN) ", cmds[-2])  # the panel run takes its rules
+        self.assertEqual(cmds[-1], "\tpython3 $(INFRA)/scripts/jlc_order.py .. --out $(OUT_DIR) --board $(BOARD)")
+        self.assertRegex(mk, r"(?m)^export SOURCE_STAMP$")
         self.assertRegex(mk, r"(?m)^INFRA\?=\.\./_bread-infra$")
 
     def test_jlc_files_come_from_the_panel(self):
