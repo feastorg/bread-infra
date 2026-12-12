@@ -55,8 +55,6 @@ hardware:
     pattern: "loaf-standard-v0"
     hole_size: "M3"
     inset: "5mm"
-  pcb_color_prototype: "blue"
-  pcb_color_production: "green"
   enclosure:
     supported: false
     path: null

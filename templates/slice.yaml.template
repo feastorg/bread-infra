@@ -54,8 +54,6 @@ hardware:
     pattern: "slice-standard-v0"
     hole_size: "M3"
     inset: "5mm"
-  pcb_color_prototype: null       # nullable
-  pcb_color_production: null      # nullable
   enclosure: null                 # nullable
   # enclosure:
   #   supported: true

@@ -1,4 +1,4 @@
-"""Tests for the copper weight and JLC side warnings in scripts/validate_board.py.
+"""Tests for the copper weight, JLC side and fabrication warnings in scripts/validate_board.py.
 Run: python3 -m unittest discover tests"""
 
 import contextlib
@@ -85,7 +85,7 @@ class Warnings(unittest.TestCase):
     def test_one_oz_passes(self):
         self.board(ONE_OZ)
         self.assertEqual(self.copper(), ([], []))
-        self.assertIn("copper and jlc side: no warnings", self.output())
+        self.assertNotIn("copper:", self.output())
 
     def test_two_oz_warns(self):
         self.board(TWO_OZ)
@@ -150,8 +150,101 @@ class Warnings(unittest.TestCase):
         self.assertEqual(self.side(), [("exceptions", "warning")])
 
 
+def baseline(
+    general="1.6", core="1.51", finish: str | None = "HAL lead-free", mask=("Green", "Green"), silk=("White", "White")
+) -> str:
+    """A 1 oz, 2-layer board file's general and setup blocks, at the fabrication baseline unless told otherwise."""
+
+    def layer(name, color=None, thickness=None):
+        c = f' (color "{color}")' if color else ""
+        t = f" (thickness {thickness})" if thickness else ""
+        return f'(layer "{name}"{c}{t})\n'
+
+    layers = (
+        layer("F.SilkS", silk[0])
+        + layer("F.Mask", mask[0], "0.01")
+        + layer("F.Cu", None, "0.035")
+        + layer("dielectric 1", None, core)
+        + layer("B.Cu", None, "0.035")
+        + layer("B.Mask", mask[1], "0.01")
+        + layer("B.SilkS", silk[1])
+    )
+    copper_finish = f'(copper_finish "{finish}")' if finish else ""
+    return f"(general (thickness {general}))\n(setup (stackup\n{layers}{copper_finish}))\n"
+
+
+class Fabrication(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name) / "Slice_TEST"
+        self.hw = self.repo / "hardware"
+        self.hw.mkdir(parents=True)
+
+    def found(self, body: str, exceptions=None, thickness="1.6mm") -> list[tuple[str, str, str]]:
+        (self.hw / "BREAD_Slice.kicad_pcb").write_text(f"(kicad_pcb (version 20260206)\n{body})\n")
+        hw = {"pcb": {"thickness": thickness}, "exceptions": exceptions or []}
+        (self.repo / "slice.yaml").write_text(yaml.safe_dump({"schema_version": "2.1", "hardware": hw}))
+        found = vb.fab_findings(self.repo, self.hw, vb.manifest_exceptions(self.repo)[0])
+        return [(f["item"], f["level"], f["msg"]) for f in found]
+
+    def items(self, *args, **kwargs) -> list[tuple[str, str]]:
+        return [(item, level) for item, level, _ in self.found(*args, **kwargs)]
+
+    def test_baseline_passes(self):
+        self.assertEqual(self.found(baseline()), [])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            vb.check_warnings(self.repo, self.hw)
+        self.assertIn("copper, jlc side and fabrication: no warnings", out.getvalue())
+
+    def test_finish_warns(self):
+        self.assertEqual(
+            self.found(baseline(finish="Immersion gold")),
+            [("fab.finish", "warning", "BREAD_Slice.kicad_pcb: finish Immersion gold, expected HAL lead-free")],
+        )
+        self.assertIn("finish unset", self.found(baseline(finish=None))[0][2])
+
+    def test_mask_names_only_the_side_that_is_off(self):
+        self.assertEqual(
+            self.found(baseline(mask=("Green", "Black"))),
+            [("fab.mask", "warning", "BREAD_Slice.kicad_pcb: B.Mask Black, expected Green")],
+        )
+
+    def test_unset_silkscreen_colour_warns(self):
+        self.assertEqual(
+            self.found(baseline(silk=(None, None))),
+            [("fab.silk", "warning", "BREAD_Slice.kicad_pcb: F.SilkS unset, B.SilkS unset, expected White")],
+        )
+
+    def test_board_thickness_off_the_baseline(self):
+        body = baseline(general="0.8", core="0.71")
+        self.assertEqual(self.items(body, thickness="0.8mm"), [("fab.thickness", "warning")])
+
+    def test_stale_board_thickness_disagrees_with_stackup_and_manifest(self):
+        self.assertEqual(
+            self.items(baseline(general="1.67")),
+            [("fab.thickness", "warning"), ("fab.manifest", "warning"), ("fab.stackup", "warning")],
+        )
+
+    def test_layers_that_do_not_add_up_warn(self):
+        self.assertEqual(self.items(baseline(core="1.44")), [("fab.stackup", "warning")])
+
+    def test_no_stackup_warns(self):
+        self.assertEqual(self.items("(general (thickness 1.6))\n(setup)\n"), [("fab.stackup", "warning")])
+
+    def test_exception_covers_its_item_alone(self):
+        why = [{"item": "fab.mask", "reason": "white reflects the LEDs' light"}]
+        body = baseline(mask=("White", "White"), finish="ENIG")
+        self.assertEqual(self.items(body, why), [("fab.finish", "warning"), ("fab.mask", "excepted")])
+
+    def test_stale_exception_warns(self):
+        why = [{"item": "fab.finish", "reason": "was ENIG"}]
+        self.assertEqual(self.items(baseline(), why), [("exceptions", "warning")])
+
+
 class NeverFails(unittest.TestCase):
-    """Both checks warn only: a 2 oz board with every JLC part on B.Cu still passes validate_board.py."""
+    """The checks warn only: a 2 oz board with no finish and every JLC part on B.Cu still passes validate_board.py."""
 
     def test_exit_status(self):
         with tempfile.TemporaryDirectory() as d:
@@ -186,6 +279,7 @@ class NeverFails(unittest.TestCase):
                         self.assertEqual(vb.main(), 0, out.getvalue())
                     self.assertIn("warning   copper:", out.getvalue())
                     self.assertIn("warning   jlc_side:R1:", out.getvalue())
+                    self.assertIn("warning   fab.finish:", out.getvalue())
 
 
 if __name__ == "__main__":

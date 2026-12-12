@@ -557,9 +557,13 @@ class FormatCheck(unittest.TestCase):
         self.assertEqual([(f["item"], f["level"]) for f in found], [("exceptions", "finding")])
         self.assertIn("core.mcu", found[0]["msg"])
 
-    def test_copper_and_jlc_side_exceptions_are_not_format_items(self):
-        # the copper weight and JLC side warnings own these (tests/test_board_warnings.py)
-        exceptions = [{"item": "copper", "reason": "2 oz path"}, {"item": "jlc_side:R1", "reason": "too tall"}]
+    def test_warning_exceptions_are_not_format_items(self):
+        # the copper weight, JLC side and fabrication warnings own these (tests/test_board_warnings.py)
+        exceptions = [
+            {"item": "copper", "reason": "2 oz path"},
+            {"item": "jlc_side:R1", "reason": "too tall"},
+            {"item": "fab.mask", "reason": "white board"},
+        ]
         found, _ = self.findings(self.board(exceptions=exceptions))
         self.assertEqual(found, [])
 

@@ -10,7 +10,23 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- One fabrication baseline for every board: green mask, white silkscreen,
+  lead-free HASL, 1.6 mm, 1 oz (`spec/slice/design-constraints.md`,
+  "Fabrication Baseline"). It replaces the colour chart, which gave
+  prototypes, production boards and layer counts a colour each. The board
+  file carries the values, and `validate_board.py` warns, and never fails,
+  when its thickness, finish or colours differ, when its stackup is missing
+  or does not add up to the board thickness, and when `slice.yaml` gives
+  another thickness. A board declares its reason in `hardware.exceptions`,
+  item `fab.<what>`. `docs/jlc-ordering.md`, "Fabrication baseline".
+
 ### Changed
+- The slice and loaf manifest templates no longer carry
+  `pcb_color_prototype` and `pcb_color_production`; the schemas still accept
+  them.
+- `spec/slice/design-constraints.md`: surface-mount parts go on the top
+  layer, not the bottom.
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.17.0`, so a new board starts on the release.
 
