@@ -15,9 +15,13 @@ Start from [`templates/bench-record.md`](../../templates/bench-record.md).
 - **When and who.** The date, and who ran it.
 - **What firmware.** The commit hash it was built from, and the PlatformIO env.
   If the tree had uncommitted changes, say so and say what they were.
-- **What hardware.** The board, its generation and revision, and the MCU. Note
-  anything unusual about this particular board, such as a rework or a swapped
-  part.
+- **What hardware.** The board, its generation and revision, the source stamp on
+  its silkscreen, and the MCU. Note anything unusual about this particular
+  board.
+- **Where the board came from.** The release it was ordered from, or the CI run
+  if there was none; the fab, the month the boards arrived, and how many were
+  built and tested. Then every difference from the order sheet: a changed
+  setting, a substituted part, a rework, or none.
 - **The rig.** The controller and how it talks to the board (serial, I2C and
   from what), and what is connected to the outputs (motors, heaters, nothing).
 - **What you did.** The steps or commands, in order. If you followed a plan
@@ -50,7 +54,7 @@ Start from [`templates/bench-record.md`](../../templates/bench-record.md).
 - **Links:** link the record from the issue or PR it verifies, and link that
   issue or PR from the record.
 - **These repos are public.** Leave out network addresses, hostnames on private
-  networks, credentials and personal details. Photos are fine when nothing
-  sensitive is in frame.
+  networks, credentials and personal details. Leave out order numbers, prices
+  and addresses too. Photos are fine when nothing sensitive is in frame.
 - **Site navigation:** the `docs/` folder is published as the Slice's site. Keep
   the front matter from the template so the record appears under Bench Records.

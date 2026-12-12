@@ -19,6 +19,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   board adds `templates/release.yml`, which calls `board-release.yml`
   (`scripts/board_release.py`); run by hand, it is a dry run. Bare boards are
   not supported yet. `docs/jlc-ordering.md`, "Releasing a board".
+- The bench record names the silkscreen stamp, the release, the fabrication
+  and the differences from the order sheet.
 
 ---
 
