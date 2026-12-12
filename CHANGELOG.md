@@ -22,6 +22,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 - The bench record names the silkscreen stamp, the release, the fabrication
   and the differences from the order sheet.
 
+### Changed
+- `status: released` in a manifest means a full release of the board's tag. A
+  pre-release is a board ordered but not proven.
+
 ---
 
 ## v1.18.0 — 2026-12-12

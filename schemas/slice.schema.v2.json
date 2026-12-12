@@ -35,7 +35,7 @@
     "status": {
       "type": "string",
       "enum": ["concept", "development", "built", "released", "retired"],
-      "description": "Lifecycle of the board in hardware/: concept (not designed), development (designed, not fabricated), built (fabricated, under test), released (has a g<N>-r<n> tag), retired."
+      "description": "Lifecycle of the board in hardware/: concept (not designed), development (designed, not fabricated), built (fabricated, under test), released (its g<N>-r<n> tag has a full GitHub release, not a pre-release), retired."
     },
     "hardware": {
       "type": "object",
