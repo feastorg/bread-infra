@@ -84,10 +84,26 @@ class KiBotTemplates(unittest.TestCase):
         # the KiCad file name when run without it.
         for cfg in CONFIGS:
             with self.subTest(cfg=cfg):
-                self.assertEqual(documents(cfg)[1], {"definitions": {"BOARD": "%f"}})
+                self.assertEqual(documents(cfg)[1]["definitions"]["BOARD"], "%f")
         mk = (TEMPLATES / "hardware.Makefile").read_text()
         self.assertRegex(mk, r"(?m)^EXTRA_OPS=.* -E BOARD=\$\(BOARD\)")
         self.assertIn("$(GITHUB_REPOSITORY)", mk)
+
+    def test_source_stamp_reaches_every_kibot_run(self):
+        """The silkscreen's ${SOURCE_STAMP}: each config's set_text_variables fills it from @SOURCE_STAMP@,
+        UNSTAMPED by default, and every KiBot run in the Makefile passes the stamp as one quoted argument."""
+        for cfg in CONFIGS:
+            with self.subTest(cfg=cfg):
+                config, defaults = documents(cfg)
+                self.assertIn(
+                    {"name": "SOURCE_STAMP", "text": "@SOURCE_STAMP@"}, config["preflight"]["set_text_variables"]
+                )
+                self.assertEqual(defaults["definitions"]["SOURCE_STAMP"], "UNSTAMPED")
+        mk = (TEMPLATES / "hardware.Makefile").read_text()
+        for ops in ("EXTRA_OPS", "PANEL_OPS"):
+            with self.subTest(ops=ops):
+                self.assertRegex(mk, rf'(?m)^{ops}=.* -E "SOURCE_STAMP=\$\(SOURCE_STAMP\)"')
+        self.assertNotRegex(mk, r"\$\(KIBOT\)(?!.*\$\((?:EXTRA|PANEL)_OPS\))", "a KiBot run without the stamp")
 
     def test_jlc_bom_has_one_line_per_lcsc_number(self):
         self.assertEqual(outputs(CONFIGS[0])["jlc_bom"]["options"]["group_fields"], ["LCSC", "value"])

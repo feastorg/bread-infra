@@ -71,6 +71,10 @@ from inside KiCad and silently passes CI:
      order a two-sided Standard assembly. A warning, never a failure; slice.yaml
      hardware.exceptions item `jlc_side:<ref>` declares each part's reason.
      docs/jlc-ordering.md, "Copper weight and assembly side".
+ 12. Pre-fab: the board carries the source stamp, a text on a silkscreen layer holding
+     ${SOURCE_STAMP}, which the build fills with the repo, revision and commit
+     (scripts/source_stamp.py). Without it a fabricated board cannot be traced to the
+     files it was made from. One advisory line by default; --prefab fails on it.
 
 Requires: KiCad-Master-Lib, via --master-lib or $KICAD_MASTER_LIB.
 """
@@ -1048,6 +1052,30 @@ def jlc_alignment(hw: Path) -> list[str]:
     return problems
 
 
+SOURCE_STAMP_TEXT = re.compile(
+    r'\((?:gr_text|gr_text_box)\s+"(?:[^"\\]|\\.)*\$\{SOURCE_STAMP\}(?:[^"\\]|\\.)*"[^()]*'
+    r'(?:\((?!layer\b)[^()]*(?:\([^()]*\)[^()]*)*\)\s*)*\(layer\s+"[FB]\.SilkS"'
+)
+
+
+def has_source_stamp(text: str) -> bool:
+    """Does the board have a ${SOURCE_STAMP} text on F.SilkS or B.SilkS?"""
+    return bool(SOURCE_STAMP_TEXT.search(text))
+
+
+def check_source_stamp(hw: Path, problems: list[str], enforce: bool = False) -> None:
+    """Pre-fab: the silkscreen carries ${SOURCE_STAMP} (scripts/source_stamp.py). Advisory without --prefab."""
+    pcbs = sorted(hw.glob("*.kicad_pcb"))
+    if not pcbs or any(has_source_stamp(pcb.read_text(errors="ignore")) for pcb in pcbs):
+        return
+    msg = "no ${SOURCE_STAMP} text on a silkscreen layer; the board cannot be traced to its source commit"
+    if enforce:
+        print(f"  prefab: {msg}")
+        problems.append(f"prefab {msg}")
+    else:
+        print(f"  prefab (advisory): {msg}; --prefab fails on it")
+
+
 def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     """Is every fitted part ready to order from JLC (docs/jlc-ordering.md)? Without --prefab, one advisory line;
     with it, each part not ready, by reference, and each one a problem."""
@@ -1227,6 +1255,7 @@ def main() -> int:
     check_gitignore(args.repo, problems)
     check_format(args.repo, problems, enforce=args.format == "enforce")
     check_prefab(hw, problems, enforce=args.prefab)
+    check_source_stamp(hw, problems, enforce=args.prefab)
     check_warnings(args.repo, hw)
 
     name = args.repo.resolve().name

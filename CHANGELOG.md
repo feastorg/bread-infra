@@ -10,6 +10,21 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- A source stamp on the silkscreen: a board's `${SOURCE_STAMP}` text is
+  filled with the repo, the title-block revision and the commit it was
+  built from. `scripts/source_stamp.py` computes it, once per CI job in
+  `kibot-ci.yml` before anything writes to the board's tree; the
+  Makefile and KiBot templates pass it to every KiBot run (default
+  `UNSTAMPED`). A default-branch push or a tag stamps the commit; a pull
+  request stamps `PR-<n> preview`. A `.kicad_pro` that differs only in
+  the stamp KiBot writes is not counted as a change. `make pcb_fab`
+  fails when the board has the text but the JLC panel does not: KiKit
+  drops a text that crosses the board outline. `validate_board.py
+  --prefab` fails on a board with no `${SOURCE_STAMP}` text; without
+  `--prefab` it is one advisory line. `docs/jlc-ordering.md`, "Source
+  stamp".
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.16.0`, so a new board starts on the release.

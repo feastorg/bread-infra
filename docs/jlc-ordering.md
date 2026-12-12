@@ -190,6 +190,27 @@ board with no stackup in its `.kicad_pcb` gets a note: KiCad has no copper weigh
 The parts it judges are the pre-fab check's, so a footprint with nothing to buy (a net
 tie, a solder jumper, a test pad) is never a JLC part.
 
+## Source stamp
+
+The silkscreen names the files a board was made from: a text on F.SilkS or B.SilkS
+holding `${SOURCE_STAMP}`, which the build fills with the repo, the title-block revision
+and the commit, for example `github.com/feastorg/Slice_RLAY G3 r1 3049e3c`
+(`scripts/source_stamp.py`).
+
+- A board adds the text once, and sets `SOURCE_STAMP` to `UNSTAMPED` in its `.kicad_pro`
+  text variables, so a plot made outside the build says it is unstamped.
+- CI computes the stamp once per job, before anything writes to the board's tree. A push
+  to the default branch or a tag stamps the commit. A pull request stamps
+  `PR-<n> preview`, and any other branch `<branch> preview`: neither is a commit to
+  order from.
+- A local build stamps the commit, with `+dirty` if a tracked file differs from it.
+- The pre-fab check fails when the board has no `${SOURCE_STAMP}` text.
+- Leave room for the longest stamp. KiKit drops any text that crosses the board outline
+  when it makes the JLC panel, without a word, so a stamp that fits as a commit can vanish
+  as `PR-<n> preview` or with `+dirty`. `make pcb_fab` fails when the board has the text
+  and the panel does not. At 1.2 mm text a character is about 1 mm, so a 50-character
+  stamp needs about 50 mm.
+
 ## Order form settings
 
 JLC reads none of these from the Gerbers: set each on the order form. A value marked
@@ -226,7 +247,9 @@ information only.
    (an NPTH mounting hole, a logo), a solder jumper (`allow_soldermask_bridges`), or an
    SMD footprint with no pad on a paste layer (a test or thermal pad).
 2. Tick the README's "Before ordering" checklist.
-3. Take the four files from the CI run of the commit being ordered.
+3. Take the four files from the CI run of the commit being ordered: a default-branch push
+   or a tag. The silkscreen in the Gerber zip shows the stamp; one that reads `UNSTAMPED`,
+   `preview` or `+dirty` is not a commit to order from.
 4. On JLC, upload the Gerber zip and set the options in "Order form settings" above.
 5. Upload the BOM and the CPL. On the BOM import, map the "LCSC Part #" column as the part
    number, so every line takes our C-number instead of a match by its comment. Check that

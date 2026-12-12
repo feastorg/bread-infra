@@ -1,0 +1,180 @@
+"""Tests for scripts/source_stamp.py. Run: python3 -m unittest discover tests"""
+
+import importlib.util
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC = importlib.util.spec_from_file_location("source_stamp", ROOT / "scripts" / "source_stamp.py")
+assert SPEC is not None and SPEC.loader is not None
+source_stamp = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(source_stamp)
+
+PCB = '(kicad_pcb\n\t(version 20250114)\n\t(title_block\n\t\t(title "Relay")\n\t\t(rev "G3 r1")\n\t)\n)\n'
+PRO = {"board": {"design_settings": {"rules": {"min_clearance": 0.2}}}, "text_variables": {}}
+LOCAL: dict[str, str] = {}
+
+
+def run(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+
+class Fixture(unittest.TestCase):
+    """A board repo with one commit: hardware/<board>.kicad_pcb with a title-block rev, and a .kicad_pro."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self.tmp.name) / "Slice_X"
+        hw = self.repo / "hardware"
+        hw.mkdir(parents=True)
+        (hw / "BREAD_Slice.kicad_pcb").write_text(PCB)
+        (hw / "BREAD_Slice.kicad_pro").write_text(json.dumps(PRO, indent=2) + "\n")
+        run(self.repo, "init", "-q", "-b", "main")
+        run(self.repo, "remote", "add", "origin", "git@github.com:feastorg/Slice_X.git")
+        run(self.repo, "add", "-A")
+        run(self.repo, "commit", "-q", "-m", "board")
+        self.sha = run(self.repo, "rev-parse", "HEAD")[:7]
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def pro(self) -> Path:
+        return self.repo / "hardware" / "BREAD_Slice.kicad_pro"
+
+    def kibot_writes(self, value: str) -> None:
+        """What KiBot's set_text_variables does: the variable in text_variables, written back with sorted keys,
+        indent 2 and no final newline."""
+        data = json.loads(self.pro().read_text())
+        data["text_variables"]["SOURCE_STAMP"] = value
+        self.pro().write_text(json.dumps(data, sort_keys=True, indent=2))
+
+
+class Stamp(Fixture):
+    def test_local_clean_build_stamps_the_commit(self):
+        self.assertEqual(source_stamp.stamp(self.repo, LOCAL), f"github.com/feastorg/Slice_X G3 r1 {self.sha}")
+
+    def test_kibots_own_write_is_not_dirty(self):
+        """A second build in the same tree: the first one's stamp in .kicad_pro must not mark it dirty."""
+        self.kibot_writes(f"github.com/feastorg/Slice_X G3 r1 {self.sha}")
+        self.assertNotIn("+dirty", source_stamp.stamp(self.repo, LOCAL))
+
+    def test_another_kicad_pro_change_is_dirty(self):
+        data = json.loads(self.pro().read_text())
+        data["board"]["design_settings"]["rules"]["min_clearance"] = 0.15
+        self.pro().write_text(json.dumps(data, indent=2) + "\n")
+        self.assertTrue(source_stamp.stamp(self.repo, LOCAL).endswith(f"{self.sha}+dirty"))
+
+    def test_a_board_change_is_dirty(self):
+        pcb = self.repo / "hardware" / "BREAD_Slice.kicad_pcb"
+        pcb.write_text(pcb.read_text().replace(")\n)", ')\n\t(gr_text "x")\n)'))
+        self.assertTrue(source_stamp.stamp(self.repo, LOCAL).endswith("+dirty"))
+
+    def test_untracked_files_are_not_dirty(self):
+        """What a build leaves behind: KiBot's -bak, CI's library and bread-infra checkouts, outputs."""
+        (self.repo / "hardware" / "BREAD_Slice.kicad_pro-bak").write_text("{}")
+        (self.repo / "_bread-infra").mkdir()
+        (self.repo / "_bread-infra" / "x").write_text("x")
+        (self.repo / "hardware" / "Generated").mkdir()
+        (self.repo / "hardware" / "Generated" / "out.zip").write_text("x")
+        self.assertNotIn("+dirty", source_stamp.stamp(self.repo, LOCAL))
+
+    def test_tracked_generated_outputs_are_not_dirty(self):
+        gen = self.repo / "hardware" / "Generated"
+        gen.mkdir()
+        (gen / "kibot.log").write_text("old")
+        run(self.repo, "add", "hardware/Generated/kibot.log")
+        run(self.repo, "commit", "-q", "-m", "outputs")
+        (gen / "kibot.log").write_text("new")
+        self.assertNotIn("+dirty", source_stamp.stamp(self.repo, LOCAL))
+
+    def test_board_name_when_given(self):
+        self.assertEqual(
+            source_stamp.stamp(self.repo, LOCAL, board="Relay"),
+            f"github.com/feastorg/Slice_X Relay G3 r1 {self.sha}",
+        )
+
+    def test_a_quote_is_refused(self):
+        pcb = self.repo / "hardware" / "BREAD_Slice.kicad_pcb"
+        pcb.write_text(PCB.replace('(rev "G3 r1")', '(rev "G3 \\"r1\\"")'))
+        with self.assertRaises(ValueError):
+            source_stamp.stamp(self.repo, LOCAL)
+
+    def test_no_title_block_rev_is_an_error(self):
+        (self.repo / "hardware" / "BREAD_Slice.kicad_pcb").write_text("(kicad_pcb\n)\n")
+        with self.assertRaises(ValueError):
+            source_stamp.stamp(self.repo, LOCAL)
+
+
+class Ci(Fixture):
+    def env(self, ref: str, default: str = "main", **extra: str) -> dict[str, str]:
+        event = Path(self.tmp.name) / "event.json"
+        event.write_text(json.dumps({"repository": {"default_branch": default}}))
+        env = {
+            "GITHUB_ACTIONS": "true",
+            "GITHUB_SERVER_URL": "https://github.com",
+            "GITHUB_REPOSITORY": "feastorg/Slice_X",
+            "GITHUB_REF": ref,
+            "GITHUB_REF_NAME": ref.rsplit("/", 1)[-1],
+            "GITHUB_EVENT_PATH": str(event),
+        }
+        env.update(extra)
+        return env
+
+    def test_default_branch_push_stamps_the_commit(self):
+        self.assertEqual(
+            source_stamp.stamp(self.repo, self.env("refs/heads/main")),
+            f"github.com/feastorg/Slice_X G3 r1 {self.sha}",
+        )
+
+    def test_tag_stamps_the_commit(self):
+        self.assertTrue(source_stamp.stamp(self.repo, self.env("refs/tags/g3-r1")).endswith(self.sha))
+
+    def test_pull_request_stamps_a_placeholder(self):
+        self.assertEqual(
+            source_stamp.stamp(self.repo, self.env("refs/pull/12/merge")),
+            "github.com/feastorg/Slice_X G3 r1 PR-12 preview",
+        )
+
+    def test_other_branch_stamps_a_placeholder(self):
+        """A manual run on a feature branch: not a commit that boards are ordered from."""
+        self.assertEqual(
+            source_stamp.stamp(self.repo, self.env("refs/heads/feat/x")),
+            "github.com/feastorg/Slice_X G3 r1 x preview",
+        )
+
+    def test_repo_comes_from_the_ci_not_the_remote(self):
+        """A fork's build names the fork; another server names its own host."""
+        env = self.env("refs/heads/main", GITHUB_REPOSITORY="someone/Slice_X")
+        env["GITHUB_SERVER_URL"] = "https://ghe.example.org/"
+        self.assertTrue(source_stamp.stamp(self.repo, env).startswith("ghe.example.org/someone/Slice_X "))
+
+
+class RepoPath(unittest.TestCase):
+    def test_remote_forms(self):
+        cases = {
+            "https://github.com/feastorg/Slice_X.git": "github.com/feastorg/Slice_X",
+            "https://github.com/feastorg/Slice_X": "github.com/feastorg/Slice_X",
+            "git@github.com:feastorg/Slice_X.git": "github.com/feastorg/Slice_X",
+            "ssh://git@codeberg.org:2222/owner/repo.git": "codeberg.org/owner/repo",
+            "https://gitlab.com/group/sub/repo.git": "gitlab.com/group/sub/repo",
+            "https://user@gitlab.com/group/sub/repo": "gitlab.com/group/sub/repo",
+        }
+        for url, want in cases.items():
+            with self.subTest(url):
+                self.assertEqual(source_stamp.repo_path(url), want)
+
+    def test_a_path_is_not_a_remote(self):
+        with self.assertRaises(ValueError):
+            source_stamp.repo_path("/srv/git/board")
+
+
+if __name__ == "__main__":
+    unittest.main()

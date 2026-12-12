@@ -167,7 +167,9 @@ class NeverFails(unittest.TestCase):
             (hw / "BREAD_Slice.kicad_pro").write_text(
                 '{"board": {"design_settings": {"rule_severities": {"footprint_symbol_mismatch": "error"}}}}'
             )
-            body = stackup(TWO_OZ) + footprint("R1", "C17414", "B.Cu")
+            # The source stamp is present, so --prefab has nothing but the two warnings to report.
+            stamp = '(gr_text "${SOURCE_STAMP}" (at 0 0) (layer "F.SilkS"))\n'
+            body = stackup(TWO_OZ) + footprint("R1", "C17414", "B.Cu") + stamp
             (hw / "BREAD_Slice.kicad_pcb").write_text(f"(kicad_pcb (version 20260206)\n{body})\n")
             for argv in ([], ["--prefab"]):
                 with self.subTest(argv=argv):
