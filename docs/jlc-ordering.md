@@ -314,7 +314,8 @@ information only.
 
 A release keeps the files a revision was ordered from. The board needs
 [`templates/release.yml`](../templates/release.yml) at `.github/workflows/release.yml`, and
-the source stamp on its silkscreen.
+the source stamp on its silkscreen. Both must be in the commit you tag: GitHub runs the
+workflow file of the tagged commit, and without one the tag does nothing.
 
 1. Read the order sheet of main's newest build: it must say `Ready to order`. Running the
    board's Release workflow by hand on main makes the package as an artifact and releases
