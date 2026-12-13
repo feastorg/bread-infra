@@ -159,12 +159,19 @@ class KiBotTemplates(unittest.TestCase):
         self.assertNotIn("kibot.log ", make_var("PANEL_OPS"))  # its own log, not the board run's
 
     def test_the_docs_pipeline_reruns_on_a_manifest_change(self):
-        # build-case reads slice.yaml (format, heights): a manifest-only change must rebuild the case.
+        # build-case reads slice.yaml (format, heights): a manifest-only push must rebuild the case.
         wf = yaml.safe_load((TEMPLATES / "docs-pipeline.yml").read_text())
         on = wf[True]  # YAML 1.1 reads the bare key `on` as true
-        for event in ("pull_request", "push"):
-            with self.subTest(event=event):
-                self.assertLessEqual({"slice.yaml", "loaf.yaml", "grain.yaml"}, set(on[event]["paths"]))
+        self.assertLessEqual({"slice.yaml", "loaf.yaml", "grain.yaml"}, set(on["push"]["paths"]))
+
+    def test_every_pull_request_reports_ok(self):
+        # Branch protection requires `ok`: a path filter would leave some PRs with a check that never reports.
+        wf = yaml.safe_load((TEMPLATES / "docs-pipeline.yml").read_text())
+        self.assertIsNone(wf[True]["pull_request"])
+        ok = wf["jobs"]["ok"]
+        self.assertEqual(ok["if"], "always()")
+        # Every job that runs on a pull request; deploy-pages never does.
+        self.assertEqual(set(ok["needs"]), set(wf["jobs"]) - {"ok", "deploy-pages"})
 
     def test_panel_rails_fiducials_and_tooling(self):
         (cfg,) = outputs(CONFIGS[0])["jlc_panel"]["options"]["configs"]

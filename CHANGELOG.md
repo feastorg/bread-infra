@@ -11,9 +11,19 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Changed
+- `templates/docs-pipeline.yml` runs on every pull request, with no path
+  filter, and ends in an `ok` job that passes only when every other job
+  passed or was skipped. Branch protection requires `ok` of a board
+  (feastorg/.github#7). A push to main keeps its path filter.
+- `templates/docs-pipeline.yml` validates the manifest itself, in a
+  `validate-manifest` job behind `ok`.
 - `templates/docs-pipeline.yml`, `templates/ci.yml` and
   `templates/release.yml` call the reusable workflows at `@v1.19.1`, so a
   new board starts with the bottom renders fix.
+
+### Removed
+- `templates/ci.yml`. A board taking the new template deletes its
+  `.github/workflows/ci.yml`.
 
 ---
 
