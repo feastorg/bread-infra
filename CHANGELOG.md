@@ -10,6 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `templates/BREAD_Slice.kicad_dru`: one DRC rule that lets the bus socket's
+  silk (`Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Horizontal`)
+  reach the board edge, and nothing else (#83). On Slice_AQDO and
+  Slice_BUCK it removes the socket's 32 `silk_edge_clearance` warnings and
+  leaves BUCK's terminal block J2 reported. A board takes it as
+  `hardware/BREAD_Slice.kicad_dru`, or adds the rule to its own.
+
 ### Changed
 - `templates/docs-pipeline.yml` runs on every pull request, with no path
   filter, and ends in an `ok` job that passes only when every other job
