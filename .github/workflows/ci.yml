@@ -54,3 +54,24 @@ jobs:
     with:
       manifest_path: templates/slice.yaml.template
       schema_ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  # The one check branch protection requires. It passes only if every job it
+  # needs ended as success or skipped. A job added above joins `needs:`.
+  ok:
+    if: always()
+    needs: [check, validate-manifest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every needed job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          status=0
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *) echo "::error::a needed job ended as '$result'"; status=1 ;;
+            esac
+          done
+          exit "$status"
