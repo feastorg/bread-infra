@@ -41,9 +41,11 @@ BREADS-compatible hardware repos.
 It is not meant to be triggered directly.
 
 To use in other repos, copy [`templates/docs-pipeline.yml`](templates/docs-pipeline.yml)
-to `.github/workflows/docs-pipeline.yml`. It wires up board validation, KiBot ERC/DRC,
-and the board's Pages site, and it runs on **pull requests** as well as pushes — hardware
-checks that only run after merge cannot stop anything from breaking.
+to `.github/workflows/docs-pipeline.yml`. It wires up manifest and board validation,
+KiBot ERC/DRC, the case build and the board's Pages site, and it runs on **every pull
+request** as well as pushes — hardware checks that only run after merge cannot stop
+anything from breaking. Its final `ok` job passes only when the others did; it is the
+one check branch protection requires of a board.
 
 A board's documentation, its `docs/` folder, is published on
 [feastorg.github.io](https://feastorg.github.io/hardware/), under `/hardware/<repo>/`.
@@ -60,9 +62,7 @@ A board's documentation, its `docs/` folder, is published on
 Its root, `kibot/` and every page the board's old docs site had redirect to the matching
 page on feastorg.github.io. Nothing is committed back to the board's `main`.
 
-Board repos also need [`templates/ci.yml`](templates/ci.yml) at
-`.github/workflows/ci.yml`, which validates the manifest,
-[`templates/hardware.Makefile`](templates/hardware.Makefile) at
+Board repos also need [`templates/hardware.Makefile`](templates/hardware.Makefile) at
 `hardware/Makefile`, and [`templates/gitignore`](templates/gitignore) at `.gitignore`.
 A Slice's `README.md` starts from [`templates/slice-README.md`](templates/slice-README.md).
 
@@ -188,5 +188,5 @@ The release commit is reachable only from its tag, so main keeps `main`. CI on
 the tag push runs `set_infra_ref.py --check vX.Y.Z` and fails if the defaults
 do not name the tag. Add the release's CHANGELOG section on main first.
 
-Once the tag is pushed, point `templates/docs-pipeline.yml`, `templates/ci.yml`
+Once the tag is pushed, point `templates/docs-pipeline.yml`
 and `templates/release.yml` at it on main, so a new board starts on the release.

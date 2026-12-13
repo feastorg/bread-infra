@@ -310,7 +310,7 @@ class Workflow(unittest.TestCase):
 
     def test_no_other_template_runs_on_a_tag(self):
         # A push filtered by branches alone does not run for a tag.
-        for name in ("docs-pipeline.yml", "ci.yml"):
+        for name in ("docs-pipeline.yml",):
             with self.subTest(name):
                 push = yaml.safe_load((ROOT / "templates" / name).read_text())[True]["push"]
                 self.assertEqual(push["branches"], ["main"])
