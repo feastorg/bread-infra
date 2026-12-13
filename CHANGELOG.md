@@ -25,6 +25,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 - `templates/ci.yml`. A board taking the new template deletes its
   `.github/workflows/ci.yml`.
 
+### Fixed
+- `kibot-ci.yml`'s Fab job saves its 3D model cache. Its fixed key,
+  `cache_3d-v1`, already held an empty entry, which `actions/cache` never
+  overwrites, so every run fetched every model again (#89). It now keys
+  each run `fab-3d-<run id>` and restores the newest, as build-case's
+  board-step job does (#88). A board takes it with the release.
+
 ---
 
 ## v1.19.1 — 2026-12-13
