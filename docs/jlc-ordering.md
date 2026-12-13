@@ -270,7 +270,7 @@ board's order sheet; this table gives the reasons.
 | Copper weight | "Copper weight and assembly side" above |
 | PCB thickness | the case is built around the baseline thickness, and the slot takes 1.4 to 1.8 mm (`spec/slice/formats.yaml`) |
 | Via covering | the Gerbers tent every via (`tent_vias: true`). JLC may propose Epoxy Filled & Capped when vias sit in pads with no paste, such as a heatsink pad or a net tie: set it back to the sheet's value |
-| Surface finish | chosen for the fleet. Two-sided assembly means two reflows, then hand-soldered through-hole parts; OSP's budget of thermal cycles and its 3 to 6 month shelf life are tighter, and JLC recommends HASL for hand-soldered and through-hole boards. OSP or ENIG only for a future fine-pitch or BGA board built soon after delivery |
+| Surface finish | chosen for the fleet. Two-sided assembly means two reflows, then hand-soldered through-hole parts; OSP's budget of thermal cycles and its 3 to 6 month shelf life are tighter, and JLC recommends HASL for hand-soldered and through-hole boards. ENIG costs more and gains nothing at these boards' pitches. OSP or ENIG only for a future fine-pitch or BGA board built soon after delivery |
 | PCB color, silkscreen | "Fabrication baseline" above |
 | PCB assembly | JLC parts on one side, top or bottom, of a 1 oz board can go Economic; both sides, or another copper weight, need Standard. The sheet reads the CPL's `Layer` column |
 | Delivery format | the Gerber zip is already a panel of one board |
