@@ -65,6 +65,9 @@ page on feastorg.github.io. Nothing is committed back to the board's `main`.
 Board repos also need [`templates/hardware.Makefile`](templates/hardware.Makefile) at
 `hardware/Makefile`, and [`templates/gitignore`](templates/gitignore) at `.gitignore`.
 A Slice's `README.md` starts from [`templates/slice-README.md`](templates/slice-README.md).
+A Slice takes [`templates/BREAD_Slice.kicad_dru`](templates/BREAD_Slice.kicad_dru) at
+`hardware/BREAD_Slice.kicad_dru`, so DRC passes over the bus socket's silk at the bus edge;
+a board with its own rules file adds the rule to it.
 
 ### Releasing a board
 
