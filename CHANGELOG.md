@@ -15,6 +15,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   workflows at `@v1.19.0`, as `templates/release.yml` does, so a new board
   starts on the release.
 
+### Fixed
+- The bottom renders, `board_bottom.png` and the JLC panel's bottom, show
+  the board from below, so its back labels read the right way. They were
+  mirrored a second time, which showed the back as seen through the board
+  from the front.
+
 ---
 
 ## v1.19.0 — 2026-12-12

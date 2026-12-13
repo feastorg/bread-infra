@@ -191,6 +191,16 @@ class KiBotTemplates(unittest.TestCase):
         self.assertTrue(bottom["bottom"])
         self.assertFalse(top.get("bottom", False))
 
+    def test_bottom_renders_show_the_board_from_below(self):
+        # pcbdraw's bottom view is already seen from below; mirror flips it back to a see-through view
+        # from the front, where every back label reads backwards.
+        for name in CONFIGS:
+            out = outputs(name)
+            for render in ("board_bottom_png", "jlc_panel_bottom"):
+                with self.subTest(name=name, render=render):
+                    self.assertTrue(out[render]["options"]["bottom"])
+                    self.assertFalse(out[render]["options"].get("mirror", False))
+
 
 if __name__ == "__main__":
     unittest.main()
