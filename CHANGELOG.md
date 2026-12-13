@@ -10,6 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.20.0 — 2026-12-13
+
+The ok gate, the pre-fab checklist, the bus socket's DRC rule and the Fab
+job's 3D model cache. Boards take it by moving every bread-infra `uses:`
+line to `@v1.20.0` and adding the rule in `hardware/BREAD_Slice.kicad_dru`.
+
 ### Added
 - `templates/BREAD_Slice.kicad_dru`: one DRC rule that lets the bus socket's
   silk (`Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Horizontal`)
