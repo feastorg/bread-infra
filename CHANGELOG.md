@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.19.1 — 2026-12-13
+
+The bottom renders' fix. Boards take it by moving their pin and their
+`hardware/config.kibot.yaml` copy to v1.19.1.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/ci.yml` call the reusable
   workflows at `@v1.19.0`, as `templates/release.yml` does, so a new board
