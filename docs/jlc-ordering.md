@@ -282,33 +282,58 @@ The pre-fab check fails on a via in or touching an SMD pad that takes paste: the
 draws the solder away from the joint. A via in a pad with no paste is listed as
 information only.
 
+## Pre-fab checklist
+
+Before a board's first order, and after any change to it, check the commit to be ordered
+against every line, and fix what fails. Record the commit that passed in the README's
+"Before ordering".
+
+- [ ] **Build and order sheet.** Its Docs Pipeline run on main is green, and the
+      `<board>_JLC_order.md` in its `kibot-site` artifact starts `Ready to order`, with
+      that commit in the stamp (`gh run list -R feastorg/<board> --branch main --workflow
+      "Docs Pipeline" --limit 1`, then `gh run download <id> -n kibot-site`).
+- [ ] **BOM.** `python3 scripts/validate_board.py <board repo> --master-lib
+      <KiCad-Master-Lib> --prefab` passes: every fitted part has an `MPN`, every SMD part
+      an `LCSC` of a C-number or `hand`, and every C-number a placement row. Each
+      C-number's LCSC package matches its footprint, and each hand part's MPN is buyable.
+- [ ] **DRC and ERC.** `kicad-cli pcb drc --schematic-parity --severity-all` and
+      `kicad-cli sch erc --severity-all`: no unconnected items, no parity issues, and
+      every error explained.
+- [ ] **Case and outline.** `validate_board.py ... --format enforce` passes, and the
+      site's `case/case.json` says `height_checked: true`: a part with no model has its
+      height in `slice.yaml`, `hardware.heights`.
+- [ ] **Footprints.** Every footprint new or changed since the last check has its pads
+      compared with the maker's datasheet land pattern.
+- [ ] **Silkscreen.** Connector pin labels, polarity and pin-1 marks agree with the
+      schematic's nets: the bus order, `+`/`-` on power inputs, diodes and LEDs.
+- [ ] **Open issues.** No open issue on the board's repo affects its fabrication or
+      assembly (`gh issue list -R feastorg/<board>`).
+- [ ] **Renders.** `Images/board_top.png` and `Images/board_bottom.png` from the same
+      artifact are signed off.
+
+Without `--prefab` the validator prints one advisory line on the BOM check and does not
+fail on it. Footprints with nothing to buy are skipped and listed: no copper pad (an NPTH
+mounting hole, a logo), a solder jumper (`allow_soldermask_bridges`), or an SMD footprint
+with no pad on a paste layer (a test or thermal pad).
+
 ## Ordering
 
-1. Run the pre-fab check, and fix what it lists:
-
-   ```sh
-   python3 scripts/validate_board.py <board repo> --master-lib <KiCad-Master-Lib> --prefab
-   ```
-
-   Without `--prefab` the validator prints one advisory line on the same check and does
-   not fail on it. Footprints with nothing to buy are skipped and listed: no copper pad
-   (an NPTH mounting hole, a logo), a solder jumper (`allow_soldermask_bridges`), or an
-   SMD footprint with no pad on a paste layer (a test or thermal pad).
-2. Tick the README's "Before ordering" checklist.
-3. Release the revision ("Releasing a board" below) and take the files from the release. A
+1. Pass the pre-fab checklist above, and record the commit in the README's "Before
+   ordering".
+2. Release the revision ("Releasing a board" below) and take the files from the release. A
    board without `release.yml` takes them from the CI run of the commit being ordered, a
    default-branch push. Order only if the first line of `<board>_JLC_order.md` is
    `Ready to order`.
-4. On JLC, upload the Gerber zip and set the form's options from the order sheet.
-5. Upload the BOM and the CPL. On the BOM import, map the "LCSC Part #" column as the part
+3. On JLC, upload the Gerber zip and set the form's options from the order sheet.
+4. Upload the BOM and the CPL. On the BOM import, map the "LCSC Part #" column as the part
    number, so every line takes our C-number instead of a match by its comment. Check that
    every BOM line matched a part, and that no part JLC reports as missing should have been
    on the hand-assembly list.
-6. Check every part's placement and rotation in JLC's placement preview, and fix any that
+5. Check every part's placement and rotation in JLC's placement preview, and fix any that
    is off before paying, starting with the parts `<board>_JLC_alignment.csv` marks "check
    it in JLC's preview". The alignment comes from EasyEDA's footprint for each C-number;
    the preview is the check that JLC places by the same one.
-7. Order the hand-assembly parts from the list.
+6. Order the hand-assembly parts from the list.
 
 ## Releasing a board
 
