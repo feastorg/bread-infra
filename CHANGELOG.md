@@ -28,10 +28,22 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 - `templates/docs-pipeline.yml`, `templates/ci.yml` and
   `templates/release.yml` call the reusable workflows at `@v1.19.1`, so a
   new board starts with the bottom renders fix.
+- The pre-fab checklist (#82) is in `docs/jlc-ordering.md`, "Pre-fab
+  checklist", the first of the order steps: eight checks, from the order
+  sheet to the renders, each with its command where a tool makes it.
+  `templates/slice-README.md`'s "Before ordering" links it and records the
+  commit that passed, in place of its own five lines.
 
 ### Removed
 - `templates/ci.yml`. A board taking the new template deletes its
   `.github/workflows/ci.yml`.
+
+### Fixed
+- `kibot-ci.yml`'s Fab job saves its 3D model cache. Its fixed key,
+  `cache_3d-v1`, already held an empty entry, which `actions/cache` never
+  overwrites, so every run fetched every model again (#89). It now keys
+  each run `fab-3d-<run id>` and restores the newest, as build-case's
+  board-step job does (#88). A board takes it with the release.
 
 ---
 

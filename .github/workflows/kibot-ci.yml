@@ -148,9 +148,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/cache_3d
-          key: cache_3d-v1
+          key: fab-3d-${{ github.run_id }}
           restore-keys: |
-            cache_3d-
+            fab-3d-
 
       # KMLIB_LOCAL resolves the ${KMLIB_LOCAL} 3D-model paths inside KMLib
       # footprints. Unlike ERC/DRC, Fab actually opens the models.
