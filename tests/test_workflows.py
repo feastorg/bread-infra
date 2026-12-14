@@ -25,7 +25,7 @@ class TestCaches(unittest.TestCase):
         # actions/cache never overwrites a key: a fixed key saves once, and an empty first entry stays
         # empty for good (#89). Key each run, and restore the newest entry of the same prefix.
         steps = cache_steps()
-        self.assertIn(("kibot-ci.yml", "Fab"), {(wf, job) for wf, job, _ in steps})
+        self.assertIn(("build-case.yml", "board-step"), {(wf, job) for wf, job, _ in steps})
         for wf, job, step in steps:
             with self.subTest(workflow=wf, job=job):
                 key = step["key"]
@@ -33,6 +33,11 @@ class TestCaches(unittest.TestCase):
                 prefix = key.removesuffix(RUN)
                 self.assertEqual(step["restore-keys"].split(), [prefix])
                 self.assertFalse("cache_3d-v1".startswith(prefix), "would restore the empty cache_3d-v1 entry")
+
+    def test_fab_keeps_no_3d_model_cache(self):
+        # Fab's outputs are all 2D, so it downloads no model: a cache there only saves an empty entry.
+        self.assertNotIn(("kibot-ci.yml", "Fab"), {(wf, job) for wf, job, _ in cache_steps()})
+        self.assertNotIn("KIBOT_3D_MODELS", (WORKFLOWS / "kibot-ci.yml").read_text())
 
 
 if __name__ == "__main__":

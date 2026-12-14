@@ -140,29 +140,15 @@ jobs:
           python3 _bread-infra/scripts/write_project_lib_tables.py hardware \
             --master-lib "$MASTER_LIB"
 
-      - name: Ensure cache dir exists
-        run: mkdir -p ~/cache_3d
-
-      - name: Cache 3D models
-        id: cache-3d
-        uses: actions/cache@v4
-        with:
-          path: ~/cache_3d
-          key: fab-3d-${{ github.run_id }}
-          restore-keys: |
-            fab-3d-
-
-      # KMLIB_LOCAL resolves the ${KMLIB_LOCAL} 3D-model paths inside KMLib
-      # footprints. Unlike ERC/DRC, Fab actually opens the models.
+      # KMLIB_LOCAL resolves the ${KMLIB_LOCAL} 3D-model paths inside KMLib footprints. Fab's outputs are all 2D,
+      # so it downloads no 3D model and keeps no model cache; build-case's board-step job does both.
       - name: Generate SCH files
         run: |
-          export KIBOT_3D_MODELS="$HOME/cache_3d"
           export KMLIB_LOCAL="$GITHUB_WORKSPACE/$MASTER_LIB/kmlib-local"
           make -C hardware/ sch_fab
 
       - name: Generate PCB Fab Files (with retry)
         run: |
-          export KIBOT_3D_MODELS="$HOME/cache_3d"
           export KMLIB_LOCAL="$GITHUB_WORKSPACE/$MASTER_LIB/kmlib-local"
           for i in 1 2 3; do
             if make -C hardware/ pcb_fab; then
