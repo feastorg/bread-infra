@@ -10,6 +10,15 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Removed
+- `kibot-ci.yml`'s Fab job keeps no 3D model cache. Its outputs are all 2D
+  (PDFs, Gerbers, drills, positions, BOMs, the panel and the pcbdraw
+  renders), so KiBot downloads no model and the cache only ever held an
+  empty directory: 228 B under `cache_3d-v1`, and 230 B per run under
+  v1.20.0's `fab-3d-<run id>`. v1.20.0's note that every Fab run fetched
+  every model again was wrong (#89). build-case's board-step job, which
+  exports the board as STEP, keeps its cache.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.20.0`, so a new board starts on the release.
