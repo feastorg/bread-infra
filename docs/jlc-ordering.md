@@ -15,11 +15,13 @@ Each fitted symbol carries one field, `LCSC`, holding one of:
 | `hand` | soldered by hand |
 
 A part whose `LCSC` is empty also goes on the hand-assembly list, so a part is never
-dropped from both. The pre-fab check (below) still asks for a value on every SMD part,
+dropped from both. A part with no footprint, such as a connector's housing, goes there too,
+and cannot take a C-number: JLC places by footprint. The pre-fab check (below) still asks for a value on every SMD part,
 so leaving one empty is never a decision nobody made. Before giving a part a C-number,
 check the LCSC listing's package against the footprint.
 
-Every fitted part also needs an `MPN`: the hand-assembly list is a shopping list.
+Every part to buy, fitted or only in the schematic, also needs an `MPN`: the hand-assembly
+list is a shopping list.
 
 A part marked DNP in KiCad is in none of the JLC files.
 
@@ -34,7 +36,7 @@ in each CI run's `kibot-site` artifact, and on the board's site under `kibot/`.
 | `<board>_JLC_gerbers.zip` | Gerbers and drill files of the JLC panel (below) | JLC's order page, "Add gerber file" |
 | `<board>_JLC_BOM.csv` | Comment, Designator, Footprint, LCSC Part #: the parts whose `LCSC` is a C-number | PCB Assembly, "Add BOM file" |
 | `<board>_JLC_CPL.csv` | Designator, Mid X, Mid Y, Layer, Rotation for the same parts, in panel coordinates | PCB Assembly, "Add CPL file" |
-| `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part with something to buy, by the pre-fab check's rule (a net tie, a solder jumper or an NPTH hole is not) | not uploaded: buy and solder these |
+| `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part with something to buy, by the pre-fab check's rule (a net tie, a solder jumper or an NPTH hole is not), and the schematic's parts with no footprint, such as a connector's housing | not uploaded: buy these, and solder those with a footprint |
 | `<board>_JLC_alignment.csv` | each JLC part's check against JLC's own footprint (below) | not uploaded: read it before the preview |
 | `<board>_JLC_panel_top.png`, `<board>_JLC_panel_bottom.png` | the panel, each side | not uploaded: to check the rails |
 

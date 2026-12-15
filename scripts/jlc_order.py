@@ -172,12 +172,13 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
             ("Parts JLC places", str(len(cpl))),
             ("Check first in JLC's preview", ", ".join(preview) or "no part is marked"),
         ]
-    fields.append(("Parts to solder by hand", f"{by_hand}, listed in `{board}_hand_assembly.csv`"))
+    fields.append(("Parts by hand", f"{by_hand}, listed in `{board}_hand_assembly.csv`"))
 
     findings = vb.fab_findings(repo, hw, exceptions) + copper
     reasons += [f"{f['item']}: {f['msg']}" for f in findings if f["level"] == "warning"]
     excepted = [f"{f['item']}: {f['msg']}" for f in findings if f["level"] == "excepted"]
-    reasons += [f"{ref}: {msg}" for ref, msg in vb.prefab_findings(vb.prefab_parts(hw)[0])]
+    parts = vb.prefab_parts(hw)[0] + vb.schematic_only_parts(hw)
+    reasons += [f"{ref}: {msg}" for ref, msg in vb.prefab_findings(parts)]
     reasons += [
         f"{v['ref']} pad {v['pad']}: {v['what']} in a pad with paste" for v in vb.vias_in_pads(pcb) if v["paste"]
     ]

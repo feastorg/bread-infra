@@ -18,8 +18,8 @@ data/jlc-placement.csv.
 since the row was written, when the resolver could not fit or orient it, when the pads still miss by more
 than RESIDUAL_TOLERANCE_MM after the correction, or when pin 1 or the polarity does not land on the matching
 pad. It writes the per-board report and the KiBot config whose `jlc_rotations` filter carries one
-rotations_and_offsets rule per C-number, and the hand-assembly list: every fitted part JLC does not place,
-by the pre-fab check's rule for what is a part.
+rotations_and_offsets rule per C-number, and the hand-assembly list: every part to buy that JLC does not
+place, by the pre-fab check's rule for what is a part, with the schematic's parts that have no footprint.
 """
 
 from __future__ import annotations
@@ -413,14 +413,15 @@ HAND_COLUMNS = ["Reference", "Value", "Footprint", "MPN", "Description"]
 
 
 def hand_list(repo: Path) -> list[list[str]]:
-    """The hand-assembly list's rows: every fitted part JLC does not place (LCSC `hand`, empty or anything but
+    """The hand-assembly list's rows: every part to buy that JLC does not place (LCSC `hand`, empty or anything but
     a C-number), one row per value, footprint, MPN, LCSC and description, references in order.
 
     The parts are the pre-fab check's (validate_board.prefab_parts): a footprint with nothing to buy, such as a
-    net tie, a solder jumper or an NPTH hole, is on neither."""
+    net tie, a solder jumper or an NPTH hole, is on neither. Parts with no footprint, such as a connector's housing,
+    come from the schematic (validate_board.schematic_only_parts)."""
     fitted, _ = validate_board.prefab_parts(repo / "hardware")
     groups: dict[tuple[str, ...], list[str]] = {}
-    for p in fitted:
+    for p in fitted + validate_board.schematic_only_parts(repo / "hardware"):
         if LCSC_PART.match(p["lcsc"]):
             continue
         key = (p["value"], p["footprint"], p["mpn"], p["lcsc"], p["description"])

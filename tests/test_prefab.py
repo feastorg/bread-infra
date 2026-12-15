@@ -87,6 +87,18 @@ class Prefab(unittest.TestCase):
         self.part("J2", "TerminalBlock:PT_1x08", "through_hole", {"MPN": "1984840"})
         self.assertEqual(self.findings(), {})
 
+    def test_a_schematic_only_part_is_checked_too(self):
+        """A part with no footprint is still bought: it needs an MPN, and JLC cannot place it, so no C-number."""
+        self.part("R1", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C17414"})
+        self.symbols.append(symbol(["J1H"], {"Value": "Housing"}, on_board="no"))
+        self.symbols.append(symbol(["U9"], {"MPN": "x", "LCSC": "C7171"}, on_board="no"))
+        self.write()
+        parts = vb.prefab_parts(self.hw)[0] + vb.schematic_only_parts(self.hw)
+        self.assertEqual(
+            dict(vb.prefab_findings(parts)),
+            {"J1H": "no MPN", "U9": "C-number with no footprint: JLC cannot place it"},
+        )
+
     def test_malformed_lcsc_is_a_finding_on_any_part(self):
         self.part("R1", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C 17414"})
         self.part("J2", "TerminalBlock:PT_1x08", "through_hole", {"MPN": "x", "LCSC": "by hand"})
@@ -241,6 +253,13 @@ class Prefab(unittest.TestCase):
         problems, out = self.run_check(enforce=False, aligned=False)
         self.assertEqual(problems, [])
         self.assertIn("1 JLC part(s) not aligned with JLC's footprint", out)
+
+    def test_prefab_fails_a_schematic_only_part(self):
+        """--prefab checks the parts with no footprint as well as the fitted ones."""
+        self.part("R1", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C17414"})
+        self.symbols.append(symbol(["J1H"], {"Value": "Housing"}, on_board="no"))
+        problems, out = self.run_check(enforce=True)
+        self.assertEqual([p for p in problems if "J1H" in p], ["prefab J1H: no MPN"], out)
 
     def test_advisory_by_default(self):
         self.part("R1", "Resistor_SMD:R_0805", "smd", {})

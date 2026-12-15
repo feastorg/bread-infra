@@ -24,6 +24,15 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   needs, and reads `DO NOT ORDER` on a board still on an older Makefile. A
   board with JLC parts and an empty CPL is now also a reason not to order.
 
+### Fixed
+- The hand-assembly list (`jlc_align.py check --hand`) also lists the
+  schematic's parts that have no footprint, such as a connector's housing or
+  a jumper's cap: in the BOM, not DNP, not a power symbol, and marked not on
+  the board or with no `Footprint` field. They were on no list, so whoever
+  bought from it missed them. The pre-fab check and the order sheet check
+  them too: no MPN, or a C-number JLC cannot place, is a finding. The sheet
+  says "Parts by hand" (#189).
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.0`, and the Docs Pipeline validates manifests

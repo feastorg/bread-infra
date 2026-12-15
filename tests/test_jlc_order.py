@@ -148,7 +148,7 @@ class OrderSheet(unittest.TestCase):
                 "- BOM lines: 1",
                 "- Parts JLC places: 2",
                 "- Check first in JLC's preview: no part is marked",
-                "- Parts to solder by hand: 3, listed in `Slice_RLAY_hand_assembly.csv`",
+                "- Parts by hand: 3, listed in `Slice_RLAY_hand_assembly.csv`",
                 "",
                 "## Files to upload",
                 "",
@@ -242,7 +242,17 @@ class OrderSheet(unittest.TestCase):
         for gone in ("BOM lines", "Parts JLC places", "Check first in JLC's preview", "BOM and CPL", "rails"):
             with self.subTest(gone):
                 self.assertFalse([line for line in lines if gone in line])
-        self.assertIn("- Parts to solder by hand: 3, listed in `Slice_RLAY_hand_assembly.csv`", lines)
+        self.assertIn("- Parts by hand: 3, listed in `Slice_RLAY_hand_assembly.csv`", lines)
+
+    def test_a_schematic_only_part_is_checked_on_the_sheet(self):
+        """A housing with no MPN is not ready to order, though it has no footprint."""
+        sym = (
+            '(symbol (lib_id "x:x") (at 0 0 0) (unit 1) (in_bom yes) (on_board no) (dnp no)\n'
+            '\t(property "Reference" "J1H" (at 0 0 0))\n\t(property "Value" "Housing" (at 0 0 0))\n'
+            '\t(instances (project "b" (path "/1" (reference "J1H") (unit 1)))))\n'
+        )
+        (self.repo / "hardware" / "BREAD_Slice.kicad_sch").write_text(f"(kicad_sch (version 20260306)\n{sym})\n")
+        self.assertIn("J1H: no MPN", self.reasons(self.lines()))
 
     def test_a_cpl_on_a_bare_board_is_a_reason(self):
         self.bare()
