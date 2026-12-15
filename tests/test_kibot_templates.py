@@ -294,9 +294,9 @@ class KiBotTemplates(unittest.TestCase):
 
     def test_mouse_bites_meet_jlcs_rules(self):
         """JLC's capabilities ("Outline", "Mouse bites Panel"): a breakaway with mouse bites at least 5 mm wide,
-        holes of 0.5-0.8 mm recommended, 0.2-0.3 mm between them; and the boards' own 0.25 mm hole-to-hole rule. KiKit (panelize.py, makeMouseBites) spreads
-        int(length / spacing) + 1 holes evenly over a cut as long as its tab, so the pitch is what that gives,
-        not the spacing set."""
+        holes of 0.5-0.8 mm recommended, 0.2-0.3 mm between them; and the boards' own 0.25 mm hole-to-hole rule.
+        KiKit (panelize.py, makeMouseBites) spreads int(length / spacing) + 1 holes evenly over a cut as long as
+        its tab, so the pitch is what that gives, not the spacing set."""
         for cfg_name in CONFIGS:
             with self.subTest(cfg=cfg_name):
                 (cfg,) = outputs(cfg_name)["jlc_panel"]["options"]["configs"]
