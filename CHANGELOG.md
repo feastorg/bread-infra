@@ -35,6 +35,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   exports the board as STEP, keeps its cache.
 
 ### Changed
+- `docs/jlc-ordering.md`, "Source stamp", says to measure the longest stamp,
+  says a hand-run branch build stamps `<branch> preview`, as long as the
+  branch name, and gives the font's measured
+  width per character. On nano-328p the stamp (about 27.5 mm with a
+  commit at 0.8 mm) fits neither side as laid out (about 20 mm free on the
+  bottom, 11 mm on the top); how a narrow board fits it waits on openhpid#40
+  (#173).
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.20.0`, so a new board starts on the release.
 

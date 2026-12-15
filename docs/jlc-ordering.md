@@ -259,9 +259,21 @@ and the commit, for example `github.com/feastorg/Slice_RLAY G3 r1 3049e3c`
   now; a later release makes `--prefab` fail on it.
 - Leave room for the longest stamp. KiKit drops any text that crosses the board outline
   when it makes the JLC panel, without a word, so a stamp that fits as a commit can vanish
-  as `PR-<n> preview` or with `+dirty`. `make pcb_fab` fails when the board has the text
-  and the panel does not. At 1.2 mm text a character is about 1 mm, so a 50-character
-  stamp needs about 50 mm.
+  as `PR-<n> preview` or with `+dirty`. A build run by hand on another branch stamps
+  `<branch> preview`, as long as the branch name makes it: `docs/narrow-board-stamp
+  preview` takes a stamp past 43 mm at 0.8 mm text. `make pcb_fab` fails when the board
+  has the text and the panel does not. KiCad's font is proportional, so measure the
+  longest stamp rather than multiply: a character is 0.80 to 0.90 times the text height on
+  real stamps (0.86 on nano-328p's: 0.69 mm per character at 0.8 mm text), more with
+  digits or wide letters. With descenders and `/`, 0.8 mm text inks about 1.26 mm tall.
+- A narrow board may have no room. On nano-328p (43.2 × 18 mm), at 0.8 mm text the stamp
+  is about 27.5 mm with a commit and 33 mm as `r12 PR-123 preview`. The longest strip 1.26
+  mm tall, 0.15 mm clear of the board's other silkscreen and its parts' courtyards, 0.1 mm
+  of its mask openings and 0.3 mm of its edge, is about 20 mm on the bottom and 11 mm on
+  the top, where the pin labels run the board's length. The stamp keeps its format for
+  now; how a narrow board fits it is open in OpenHPID
+  ([openhpid#40](https://github.com/openhpid/openhpid/issues/40)), and this repo follows
+  it (#173).
 
 ## Order form settings
 
