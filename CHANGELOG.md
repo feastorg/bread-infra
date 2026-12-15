@@ -11,11 +11,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Added
-- `data/jlc-placement.csv`: rows for 23 of nano-4809's C-numbers. 22 are
-  green: four ICs at 270 degrees, the passives, L1 and D6 at 0. D7
-  (C148220, SMAJ22A) is `unknown`: KiCad's `Diode:SMAJ22A` symbol names its
-  pins `A1` and `A2`, so the check cannot tell its cathode. J1 (C165948)
-  waits for its footprint in KiCad-Master-Lib.
+- `data/jlc-placement.csv`: rows for 23 of nano-4809's C-numbers, all
+  green: four ICs at 270 degrees, the passives, L1, D6 and D7 at 0. J1
+  (C165948) waits for its footprint in KiCad-Master-Lib.
 
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
