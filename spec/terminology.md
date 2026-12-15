@@ -149,7 +149,7 @@ for another.
 | Label | Answers | Form | Where it is recorded |
 | --- | --- | --- | --- |
 | Generation | which release of BREADS-compatible hardware the board is built for | G1, G2, G3… | the manifest's `hw_gen_current`; on a released board, its release tag and silkscreen |
-| Revision | which respin of the board within its generation | r1, r2…, from r1 | on a released board, its release tag and silkscreen |
+| Revision | which respin of the board within its generation; a Grain, which has no generation, counts respins alone | r1, r2…, from r1 | on a released board, its release tag and silkscreen |
 | Interface | the slot a Slice plugs into and a Loaf provides | Slice Interface 1, 2… | today only by the manifest's bus connector type (`slice-bus-10pin` is Slice Interface 1) |
 
 The generations so far:
@@ -170,7 +170,9 @@ The generations so far:
 - Generation numbers are fleet-wide whole numbers. A Slice whose first design
   is in today's `hardware/` is heading for G3; it has no G1 or G2 board.
 - A revision counts respins within one generation, starting at r1. A board
-  is named by both: "DCMT G3 r1". A G3 board's silkscreen reads, for example,
+  is named by both: "DCMT G3 r1". A Grain has no generation, so its revision
+  stands alone: "nano-328p r1", tagged `r1`
+  ([Grain manifest](grain/grain-manifest-spec.md#title-block-and-releases)). A G3 board's silkscreen reads, for example,
   "BREAD Slice / DC Motor Controller / SLC_DCMT / G3 r1 11-2026".
 - Earlier labels are quoted as they are, not renamed: silkscreen such as
   "R0 2021" or "rev.A", the `-r1`/`-r2` suffix the template repo names had until 2026-11,

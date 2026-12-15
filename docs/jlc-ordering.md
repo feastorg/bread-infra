@@ -345,7 +345,9 @@ workflow file of the tagged commit, and without one the tag does nothing.
 1. Read the order sheet of main's newest build: it must say `Ready to order`. Running the
    board's Release workflow by hand on main makes the package as an artifact and releases
    nothing.
-2. Tag that commit with the board's revision, `g3-r1` for a title-block `rev` of `G3 r1`:
+2. Tag that commit with the board's revision, `g3-r1` for a title-block `rev` of `G3 r1`.
+   A Grain has no generation: its `rev` is `r1` and its tag `r1`
+   ([Grain manifest](../spec/grain/grain-manifest-spec.md#title-block-and-releases)).
 
    ```sh
    git tag -a g3-r1 -m "G3 r1" <commit>
@@ -356,10 +358,11 @@ workflow file of the tagged commit, and without one the tag does nothing.
    schematic and board PDFs, the interactive BoM, the board renders, the license and
    `SHA256SUMS`.
 3. Order from that zip. `sha256sum -c SHA256SUMS` checks the unpacked files.
-4. When the boards arrive, test them and write a
+4. When the boards arrive, test them; for a Slice, write a
    [bench record](../spec/slice/bench-records.md).
 5. Once the board passes, make the pre-release a full release on GitHub (clear "Set as a
-   pre-release") and set `status: released` in `slice.yaml`.
+   pre-release") and set `status: released` in the board's manifest (`slice.yaml`,
+   `grain.yaml` or `loaf.yaml`).
 
 The files are the ones main's Docs Pipeline run built for that commit. They are never
 rebuilt, since KiCad-Master-Lib moves and a rebuild can differ. If no successful run has
