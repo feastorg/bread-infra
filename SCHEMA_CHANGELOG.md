@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+---
+
+## schema-v2.5 — 2026-12-15
+
 ### Added
 
 - Grain schema 1.1 and loaf schema 2.1: `hardware.exceptions` in

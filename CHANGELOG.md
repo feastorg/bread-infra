@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.0-rc.1 — 2026-12-15
+
+A release candidate: Loaf_x004 pins it to run the stamp checks on a real
+KiKit panel before v1.21.0. The templates stay at `@v1.20.0`.
+
 ### Added
 - A board too narrow for the source stamp on one line can print it as two
   runs, `${SOURCE_STAMP_PATH}` (the repo) and `${SOURCE_STAMP_REV}` (the
