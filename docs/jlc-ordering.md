@@ -153,9 +153,13 @@ puts the one board in a panel with:
 - 5 mm rails on the two side edges, 2 mm from the board: the board's top and bottom in
   KiCad, since x runs from the bus edge to the front edge (`spec/slice/formats.yaml`,
   "Board frame"). No rail on the bus or front edge;
-- tabs 3 mm wide, at most 25 mm apart, joined to the board by mouse bites: 0.5 mm holes at
-  0.8 mm, tangent to the board edge, so the board's outline, notches and holes stay as
-  drawn, arcs included. No V-cut;
+- tabs 5.5 mm wide, over JLC's 5 mm minimum for a breakaway with mouse bites, at most
+  25 mm apart, joined to the board by mouse bites: 8 holes of 0.5 mm per tab, 0.29 mm
+  apart (JLC recommends 0.5-0.8 mm holes, 0.2-0.3 mm apart; the boards' hole-to-hole rule
+  is 0.25 mm), tangent to the board edge, so the board's outline, notches and holes stay as
+  drawn, arcs included. No V-cut. KiKit spreads `int(tab / spacing) + 1` holes evenly over
+  each tab, so the 0.75 mm spacing set is a minimum, not the pitch: a 5 mm tab could have
+  only 0.21 or 0.33 mm between holes;
 - 3 fiducials on each side, on the rails at three of the four corners: 1 mm copper, 2 mm
   mask opening, 3.85 mm from the panel's top or bottom edge and 15 mm from its end;
 - 4 tooling holes of 2 mm, on the rails, 2.5 mm from the edge and 5 mm from the end.
