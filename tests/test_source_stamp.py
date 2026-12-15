@@ -205,10 +205,35 @@ class OnPanel(unittest.TestCase):
                 [path],
             ),
             (["no stamp on this board"], ["nothing"], []),
+            # KiKit fills every variable, so another one in a stamp text matches whatever it became.
+            (["${SOURCE_STAMP} ${REVISION}"], [STAMP + " r1"], []),
+            (["${SOURCE_STAMP} ${REVISION}"], ["github.com/x/y r9 0000000 r1"], ["${SOURCE_STAMP} ${REVISION}"]),
         )
         for board, panel, missing in cases:
             with self.subTest(board=board, panel=panel):
                 self.assertEqual(self.missing(board, panel), missing)
+
+    def test_a_text_box_reaches_the_panel_unbaked(self):
+        """KiKit bakes only plain texts: a text box keeps ${SOURCE_STAMP}, and the panel's copied text variables
+        fill it when it is plotted."""
+        box = '(kicad_pcb\n\t(gr_text_box "%s"\n\t\t(layer "F.SilkS")\n\t)\n)\n'
+        for on_panel, missing in (("${SOURCE_STAMP}", []), (STAMP, []), ("nothing", ["${SOURCE_STAMP}"])):
+            with self.subTest(on_panel):
+                found = source_stamp.missing_on_panel(box % "${SOURCE_STAMP}", box % on_panel, RUNS)
+                self.assertEqual(found, missing)
+
+    def test_unset_values_are_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            board = Path(d) / "b.kicad_pcb"
+            board.write_text(texts("${SOURCE_STAMP}"))
+            run = subprocess.run(
+                ["python3", str(ROOT / "scripts" / "source_stamp.py"), "--on-panel", str(board), str(board)],
+                capture_output=True,
+                text=True,
+                env={"PATH": "/usr/bin:/bin"},
+            )
+            self.assertEqual(run.returncode, 1)
+            self.assertIn("SOURCE_STAMP is not set", run.stderr)
 
     def test_the_command_exits_1_and_names_what_is_missing(self):
         with tempfile.TemporaryDirectory() as d:

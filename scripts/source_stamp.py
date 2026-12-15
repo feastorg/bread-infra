@@ -165,18 +165,22 @@ TEXT = re.compile(r'\((gr_text|gr_text_box)\s+"((?:[^"\\]|\\.)*)"')
 
 
 def missing_on_panel(board: str, panel: str, values: dict[str, str]) -> list[str]:
-    """The board's stamp texts (as written, ${SOURCE_STAMP} or a run) that are not on the panel as KiKit bakes them:
-    the same text with each stamp variable filled. A run is part of the one-line stamp, so finding its value
-    anywhere in the panel would pass with the run's own text gone; the whole text has to be there."""
-    on_panel = {(kind, text) for kind, text in TEXT.findall(panel)}
+    """The board's stamp texts (as written, ${SOURCE_STAMP} or a run) that are not on the panel as KiKit leaves them.
+    KiKit bakes a plain text: every variable filled in, so a stamp variable becomes its value and any other variable
+    matches whatever it became. It leaves a text box as written, filled when the panel is plotted. A run is part of
+    the one-line stamp and the repo path may be printed elsewhere, so the whole text has to be there."""
+    on_panel = TEXT.findall(panel)
     missing = []
     for kind, text in TEXT.findall(board):
         if not any(f"${{{name}}}" in text for name in VARIABLES):
             continue
-        baked = text
-        for name in VARIABLES:
-            baked = baked.replace(f"${{{name}}}", values.get(name, ""))
-        if (kind, baked) not in on_panel:
+        parts = re.split(r"\$\{([^}]*)\}", text)
+        pattern = "".join(
+            re.escape(part) if i % 2 == 0 else re.escape(values.get(part, "")) if part in VARIABLES else ".*?"
+            for i, part in enumerate(parts)
+        )
+        baked = re.compile(pattern, re.S)
+        if not any(k == kind and (baked.fullmatch(t) or (kind == "gr_text_box" and t == text)) for k, t in on_panel):
             missing.append(text)
     return missing
 
@@ -188,6 +192,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--on-panel", nargs=2, type=Path, metavar=("BOARD", "PANEL"), help="check the stamp reached it")
     args = ap.parse_args(argv)
     if args.on_panel:
+        if not os.environ.get("SOURCE_STAMP"):
+            print(
+                "source_stamp: SOURCE_STAMP is not set: run --on-panel from hardware/Makefile, which exports it",
+                file=sys.stderr,
+            )
+            return 1
         board, panel = (path.read_text(errors="ignore") for path in args.on_panel)
         missing = missing_on_panel(board, panel, {name: os.environ.get(name, "") for name in VARIABLES})
         for text in missing:

@@ -267,11 +267,11 @@ and the commit, for example `github.com/feastorg/Slice_RLAY G3 r1 3049e3c`
   as `PR-<n>` or with `+dirty`. A build run by hand on another branch stamps `<branch>
   preview`, as long as the branch name makes it: `docs/narrow-board-stamp preview` takes a
   stamp past 43 mm at 0.8 mm text (#181 tracks stamping the commit instead). `make
-  pcb_fab` fails when the board has a stamp text and the panel does not. KiCad's font is
-  proportional, so measure the longest stamp rather than multiply: a character is 0.80 to
-  0.90 times the text height on real stamps (0.86 on nano-328p's: 0.69 mm per character at
-  0.8 mm text), more with digits or wide letters. With descenders and `/`, 0.8 mm text
-  inks about 1.26 mm tall.
+  pcb_fab` fails when a board-level stamp text (`gr_text` or `gr_text_box`, not a
+  footprint's) is not on the panel. KiCad's font is proportional, so measure the longest
+  stamp rather than multiply: a character is 0.80 to 0.90 times the text height on real
+  stamps (0.86 on nano-328p's: 0.69 mm per character at 0.8 mm text), more with digits or
+  wide letters. With descenders and `/`, 0.8 mm text inks about 1.26 mm tall.
 - A narrow board needs the two runs. On nano-328p (43.2 × 18 mm) the one-line stamp is
   27.6 mm at 0.8 mm text. The longest strip 1.26 mm tall, 0.15 mm clear of the board's
   other silkscreen and its parts' courtyards, 0.1 mm of its mask openings and 0.3 mm of
