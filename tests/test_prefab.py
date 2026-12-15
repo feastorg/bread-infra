@@ -254,6 +254,13 @@ class Prefab(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertIn("1 JLC part(s) not aligned with JLC's footprint", out)
 
+    def test_prefab_fails_a_schematic_only_part(self):
+        """--prefab checks the parts with no footprint as well as the fitted ones."""
+        self.part("R1", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C17414"})
+        self.symbols.append(symbol(["J1H"], {"Value": "Housing"}, on_board="no"))
+        problems, out = self.run_check(enforce=True)
+        self.assertEqual([p for p in problems if "J1H" in p], ["prefab J1H: no MPN"], out)
+
     def test_advisory_by_default(self):
         self.part("R1", "Resistor_SMD:R_0805", "smd", {})
         self.part("J2", "TerminalBlock:PT_1x08", "through_hole", {"MPN": "x"})
