@@ -18,7 +18,9 @@ same thing. Example:
   * The commit is the first 7 hex characters of HEAD, with `+dirty` when a tracked file differs from HEAD.
     KiBot writes the stamp and its two runs into the tracked .kicad_pro (text_variables), so a .kicad_pro counts
     as changed only if it differs once those are removed and the JSON is compared, not the text: KiBot rewrites
-    the file in its own format. Untracked files never count, and neither does hardware/Generated/.
+    the file in its own format. KiBot also saves the .kicad_pcb, clearing the stamp's board properties and moving
+    items within the file, so a .kicad_pcb counts as changed only if its top-level items differ once those
+    properties are removed, in any order. Untracked files never count, and neither does hardware/Generated/.
   * In GitHub Actions a pull request builds a merge commit that never lands on a branch, so it stamps `PR-<n>`.
     Any other build, a run by hand on another branch included, is of a commit in the repository and stamps it.
     A local build stamps the commit, with `+dirty` as above.
@@ -35,7 +37,12 @@ import os
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from validate_board import parse_sexpr  # noqa: E402
 
 # The stamp, and its two runs for a board too narrow for one line (OpenHPID decision 14): hardware/Makefile splits
 # the stamp at its first space, so a stamp made with --board is not split where the board name ends.
@@ -97,22 +104,35 @@ def without_stamp(text: str) -> object:
     return data
 
 
+def board_without_stamp(text: str) -> Counter:
+    """A .kicad_pcb as KiBot's save leaves it the same: its top-level items in any order, without the board
+    properties for the stamp variables. KiBot's set_text_variables clears those properties, which a KiCad save
+    bakes into the board, and saves the board, moving items within the file (Loaf_x004, 2026-12-15)."""
+    items = parse_sexpr(text)  # ["kicad_pcb", item, ...]
+    if items[:1] != ["kicad_pcb"]:
+        raise ValueError("not a KiCad board")
+    return Counter(
+        repr(item)
+        for item in items[1:]
+        if not (isinstance(item, list) and item[:1] == ["property"] and len(item) > 1 and item[1] in VARIABLES)
+    )
+
+
 def dirty(repo: Path) -> bool:
-    """Does a tracked file differ from HEAD, apart from the stamp KiBot writes into a .kicad_pro?"""
+    """Does a tracked file differ from HEAD, apart from KiBot's own writes: the stamp in a .kicad_pro, and the
+    stamp's board properties and the order of items in a .kicad_pcb?"""
     changed = git(repo, "diff", "--name-only", "HEAD", "--").splitlines()
     for name in changed:
         if name.startswith("hardware/Generated/"):
             continue
-        if name.endswith(".kicad_pro"):
-            path = repo / name
-            if path.is_file():
-                try:
-                    now = without_stamp(path.read_text())
-                    then = without_stamp(git(repo, "show", f"HEAD:{name}"))
-                except (json.JSONDecodeError, subprocess.CalledProcessError):
-                    return True
-                if now == then:
+        same = {".kicad_pro": without_stamp, ".kicad_pcb": board_without_stamp}.get(Path(name).suffix)
+        path = repo / name
+        if same and path.is_file():
+            try:
+                if same(path.read_text()) == same(git(repo, "show", f"HEAD:{name}")):
                     continue
+            except (json.JSONDecodeError, IndexError, ValueError, subprocess.CalledProcessError):
+                return True
         return True
     return False
 

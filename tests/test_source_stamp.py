@@ -67,6 +67,39 @@ class Stamp(Fixture):
         self.kibot_writes(f"github.com/feastorg/Slice_X G3 r1 {self.sha}")
         self.assertNotIn("+dirty", source_stamp.stamp(self.repo, LOCAL))
 
+    def kibot_saved_board(self, change: str = "") -> None:
+        """Commit a board as nano-328p's is (a SOURCE_STAMP board property, the stamp text among others), then save
+        it as KiBot's set_text_variables does (Loaf_x004, 2026-12-15): the stamp variables' board properties gone and
+        the stamp text moved to another place in the file. `change` makes one edit more."""
+        stamp = '\t(gr_text "${SOURCE_STAMP}"\n\t\t(layer "F.SilkS")\n\t)\n'
+        other = '\t(gr_text "INT"\n\t\t(layer "F.SilkS")\n\t)\n'
+        props = "".join(
+            f'\t(property "{name}" "{value}")\n'
+            for name, value in (("SOURCE_STAMP", "UNSTAMPED"), ("SOURCE_STAMP_PATH", "UNSTAMPED"), ("OTHER", "x"))
+        )
+        head = PCB.rstrip().removesuffix(")")
+        pcb = self.repo / "hardware" / "BREAD_Slice.kicad_pcb"
+        pcb.write_text(head + props + stamp + other + ")\n")
+        run(self.repo, "commit", "--allow-empty", "-qam", "board with the stamp property")
+        self.sha = run(self.repo, "rev-parse", "HEAD")[:7]
+        saved = head + '\t(property "OTHER" "x")\n' + other + stamp + ")\n"
+        if change == "text":
+            saved = saved.replace('"INT"', '"INT2"')
+        elif change == "property":
+            saved = saved.replace('\t(property "OTHER" "x")\n', "")
+        pcb.write_text(saved)
+
+    def test_kibots_board_save_is_not_dirty(self):
+        """KiBot drops the stamp's board properties and moves the stamp text: nothing a fab sees changes."""
+        self.kibot_saved_board()
+        self.assertEqual(source_stamp.stamp(self.repo, LOCAL), f"github.com/feastorg/Slice_X G3 r1 {self.sha}")
+
+    def test_a_real_board_change_after_kibots_save_is_dirty(self):
+        for change in ("text", "property"):
+            with self.subTest(change):
+                self.kibot_saved_board(change)
+                self.assertTrue(source_stamp.stamp(self.repo, LOCAL).endswith("+dirty"))
+
     def test_another_kicad_pro_change_is_dirty(self):
         data = json.loads(self.pro().read_text())
         data["board"]["design_settings"]["rules"]["min_clearance"] = 0.15
