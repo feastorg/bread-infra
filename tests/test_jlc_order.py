@@ -314,7 +314,6 @@ class OrderSheet(unittest.TestCase):
     def test_a_stamp_that_is_no_commit_renames_the_zip(self):
         for stamp in (
             "github.com/feastorg/Slice_RLAY G3 r1 PR-18",
-            "github.com/feastorg/Slice_RLAY G3 r1 fix/x preview",
             f"{STAMP}+dirty",
             "UNSTAMPED",
             "",

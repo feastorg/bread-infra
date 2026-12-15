@@ -44,15 +44,19 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   exports the board as STEP, keeps its cache.
 
 ### Changed
+- A build run by hand on a branch other than the default stamps its commit,
+  not `<branch> preview`: the commit exists in the repository (OpenHPID
+  decision 7). Only a pull request's build, whose merge commit never lands,
+  stamps a placeholder. Such a branch build's order sheet can now read
+  `Ready to order`; a release still refuses a commit off the default branch,
+  and `docs/jlc-ordering.md` says to order from one (#181).
 - A pull request's build stamps `PR-<n>`, not `PR-<n> preview`: short enough
   for a narrow board's second run, and still no commit to order from (#173).
-- `docs/jlc-ordering.md`, "Source stamp", says to measure the longest stamp,
-  says a hand-run branch build stamps `<branch> preview`, as long as the
-  branch name, and gives the font's measured
-  width per character. On nano-328p the stamp (about 27.5 mm with a
-  commit at 0.8 mm) fits neither side as laid out (about 20 mm free on the
-  bottom, 11 mm on the top); how a narrow board fits it waits on openhpid#40
-  (#173).
+- `docs/jlc-ordering.md`, "Source stamp", says to measure the longest stamp
+  and gives the font's measured width per character. On nano-328p the
+  one-line stamp (27.6 mm at 0.8 mm text) fits neither side as laid out
+  (19.8 mm free on the bottom, 11.0 mm on the top), which the two runs
+  answer (#173).
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.20.0`, so a new board starts on the release.
 
