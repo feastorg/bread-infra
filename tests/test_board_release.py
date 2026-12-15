@@ -281,9 +281,38 @@ class Package(unittest.TestCase):
                 self.refused("ibom.html" if "ibom" in path.name else path.name)
                 path.write_bytes(data)
 
-    def test_a_bare_board(self):
+    def test_a_build_with_no_order_sheet(self):
         self.sheet.unlink()
-        self.refused("a bare board (a Loaf) cannot be released this way yet")
+        self.refused("the build has no Slice_RLAY_JLC_order.md: its Docs Pipeline run made no order files (pcb_fab)")
+
+    def test_a_bare_board_leaves_out_what_only_assembly_needs(self):
+        """A bare board is ordered as the board itself: no BOM, CPL or alignment for JLC, and no panel renders."""
+        self.sheet.write_text(SHEET + "- Delivery format: Single PCB\n")
+        assembly_only = {
+            "Slice_RLAY_JLC_BOM.csv",
+            "Slice_RLAY_JLC_CPL.csv",
+            "Slice_RLAY_JLC_alignment.csv",
+            "Slice_RLAY_JLC_panel_top.png",
+            "Slice_RLAY_JLC_panel_bottom.png",
+        }
+        for name in assembly_only:
+            (self.build / "JLC" / name).unlink()
+        code, outputs, err = self.package()
+        self.assertEqual((code, err), (0, ""))
+        with zipfile.ZipFile(self.out / "Slice_RLAY-g3-r1-jlc.zip") as z:
+            names = set(z.namelist())
+        self.assertEqual(names, {*PACKAGED, "LICENSE", "SHA256SUMS"} - assembly_only)
+
+    def test_only_a_bare_sheet_leaves_them_out(self):
+        """v1.21.0 wrote "none, a bare board" for any empty CPL, with the panel's form: that is not a bare order."""
+        self.sheet.write_text(
+            SHEET
+            + "- PCB assembly: none, a bare board: JLC places no part\n- Delivery format: Panel by Customer, 1 x 1\n"
+        )
+        code, outputs, err = self.package()
+        self.assertEqual((code, err), (0, ""))
+        with zipfile.ZipFile(self.out / "Slice_RLAY-g3-r1-jlc.zip") as z:
+            self.assertEqual(set(z.namelist()), {*PACKAGED, "LICENSE", "SHA256SUMS"})
 
     def test_two_iboms(self):
         (self.build / "BoM" / "other-ibom.html").write_text("")
