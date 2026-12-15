@@ -115,8 +115,17 @@ class Manifests(unittest.TestCase):
             with self.subTest(filename):
                 m["hardware"]["exceptions"] = [{"item": "jlc_side:C11", "reason": "bottom side", "issue": 5}]
                 self.assertEqual(self.check(filename, m), (schema, []))
-                for label, entry in BAD_EXCEPTIONS.items():
-                    with self.subTest(label):
+                for item in ("copper", "jlc_side", "jlc_side:C11", "fab", "fab.mask"):
+                    with self.subTest(f"{filename}: {item}"):
+                        m["hardware"]["exceptions"] = [{"item": item, "reason": "why"}]
+                        self.assertEqual(self.check(filename, m), (schema, []))
+                # Nothing reads another item on a Grain or a Loaf (no format check), so the schema refuses it.
+                out_of_scope = {"format item": "holes", "typo": "jlc-side:C11", "fabx": "fabx"}
+                for label, entry in {
+                    **BAD_EXCEPTIONS,
+                    **{k: {"item": v, "reason": "why"} for k, v in out_of_scope.items()},
+                }.items():
+                    with self.subTest(f"{filename}: {label}"):
                         m["hardware"]["exceptions"] = [entry]
                         self.assertNotEqual(self.check(filename, m)[1], [])
 

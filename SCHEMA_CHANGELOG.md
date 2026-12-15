@@ -13,7 +13,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 - Grain schema 1.1 and loaf schema 2.1: `hardware.exceptions` in
   `schemas/grain.schema.json` and `schemas/loaf.schema.v2.json`, the same
   entries as the slice's, for the copper weight, JLC side and fabrication
-  warnings (#171). Optional; a manifest that uses it says
+  warnings (#171). An `item` is only `copper`, `jlc_side[:<ref>]` or
+  `fab[.<item>]`: nothing reads another on a Grain or a Loaf, which have no
+  format check. Optional; a manifest that uses it says
   `grain_schema_version: "1.1"` or `schema_version: "2.1"`.
   `grain_schema_version` accepts `"1.0"` and `"1.1"`.
 

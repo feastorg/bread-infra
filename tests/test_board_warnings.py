@@ -167,6 +167,13 @@ class Warnings(unittest.TestCase):
                 self.board(parts=bottom, exceptions=why, manifest=manifest)
                 self.assertEqual(self.side(), [("jlc_side:C11", "excepted")])
 
+    def test_two_manifests_read_slice_yaml_and_say_so(self):
+        self.board(exceptions=[], manifest="slice.yaml")
+        (self.repo / "grain.yaml").write_text("hardware:\n  exceptions: []\n")
+        self.assertEqual(
+            vb.manifest_exceptions(self.repo), ([], ["exceptions read from slice.yaml; grain.yaml ignored"])
+        )
+
 
 def baseline(
     general="1.6", core="1.51", finish: str | None = "HAL lead-free", mask=("Green", "Green"), silk=("White", "White")

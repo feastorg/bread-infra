@@ -62,8 +62,8 @@
             "properties": {
               "item": {
                 "type": "string",
-                "minLength": 1,
-                "description": "What differs, as the check names it: copper for the board's outer copper weight; jlc_side:<ref> for one JLC-placed part on B.Cu; fab.mask, fab.silk, fab.finish or fab.thickness for the fabrication baseline. It also covers the items under it (fab covers fab.mask)."
+                "pattern": "^(copper|jlc_side(:.+)?|fab([.:].+)?)$",
+                "description": "What differs, as the check names it: copper for the board's outer copper weight; jlc_side:<ref> for one JLC-placed part on B.Cu; fab.mask, fab.silk, fab.finish or fab.thickness for the fabrication baseline. It also covers the items under it (fab covers fab.mask). Only these items: nothing reads another here."
               },
               "reason": { "type": "string", "minLength": 1 },
               "retire_by": {

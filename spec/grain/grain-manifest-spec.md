@@ -36,7 +36,7 @@ Template: [`templates/grain.yaml.template`](../../templates/grain.yaml.template)
 | `related_slices` | list[string] \| null | Slice repo names this grain works with (e.g. `Slice_STPC`) |
 | `hardware.form_factor` | string \| null | Physical form descriptor (e.g. `arduino-nano-shield`, `pcie-edge`) |
 | `hardware.pcb_layers` | integer \| null | Number of copper layers |
-| `hardware.exceptions` | list \| null | 1.1. Where the board knowingly differs from a fleet rule: a list of `item` (`copper` for outer copper other than 1 oz, `jlc_side:<ref>` for a JLC-placed part on B.Cu, `fab.mask` and the other `fab.*` items for the fabrication baseline), `reason`, and optionally `retire_by` and `issue`, as in the [Slice manifest](../slice/slice-manifest-spec.md). Read by `validate_board.py`'s copper weight, JLC side and fabrication warnings; see [Ordering from JLC](../../docs/jlc-ordering.md#copper-weight-and-assembly-side) |
+| `hardware.exceptions` | list | 1.1. Where the board knowingly differs from a fleet rule: a list of `item` (`copper` for outer copper other than 1 oz, `jlc_side:<ref>` for a JLC-placed part on B.Cu, `fab.mask` and the other `fab.*` items for the fabrication baseline), `reason`, and optionally `retire_by` and `issue`, as in the [Slice manifest](../slice/slice-manifest-spec.md). Read by `validate_board.py`'s copper weight, JLC side and fabrication warnings; see [Ordering from JLC](../../docs/jlc-ordering.md#copper-weight-and-assembly-side) |
 | `firmware.language` | string \| null | Firmware language (e.g. `C++`) — omit section if no firmware |
 | `firmware.framework` | string \| null | Firmware framework (e.g. `arduino`, `platformio`) |
 | `license.firmware` | string \| null | SPDX expression for firmware license |
