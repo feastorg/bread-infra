@@ -159,8 +159,8 @@ class Find(unittest.TestCase):
                 self.refused("does not name a revision like `r1`", "r1")
 
     def test_a_changed_tree(self):
-        with (self.repo / "hardware" / "B.kicad_pcb").open("a") as f:
-            f.write("\n")
+        pcb = self.repo / "hardware" / "B.kicad_pcb"
+        pcb.write_text(pcb.read_text().removesuffix(")") + ' (gr_text "x"))')
         self.refused("+dirty' does not name a revision")
 
     def test_a_commit_off_the_default_branch(self):

@@ -10,6 +10,16 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Fixed
+- A second local build no longer stamps `+dirty` because of KiBot's own save
+  of the board. KiBot's `set_text_variables` makes every local build clear the
+  board's text-variable properties, such as the `SOURCE_STAMP` one a KiCad
+  save bakes in (#175), and save the `.kicad_pcb`, which re-sorts items KiCad
+  keeps in another order; `source_stamp.py` now compares a changed
+  `.kicad_pcb` with HEAD's without the stamp variables' board properties and
+  in any order. Seen on a Loaf_x004 copy with nano-io-shield's property: `R4
+  7bcd70f+dirty` after one `make drc`, `R4 7bcd70f` with the fix.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.2`, so a new board starts on the release.
