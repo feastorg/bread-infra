@@ -40,7 +40,11 @@ export SOURCE_STAMP SOURCE_STAMP_PATH SOURCE_STAMP_REV
 # A bare board, with no part for JLC to place, is ordered as the board itself (jlc_order.py --is-bare): its
 # Gerber zip comes from the board run, not the panel, and the panel run makes only the CPL, which stays empty.
 ifeq ($(origin BARE),undefined)
-BARE:=$(shell python3 $(INFRA)/scripts/jlc_order.py .. --is-bare 2>/dev/null)
+BARE_ANSWER:=$(shell python3 $(INFRA)/scripts/jlc_order.py .. --is-bare 2>/dev/null)
+ifeq ($(BARE_ANSWER),)
+$(warning could not tell whether the board is bare (is INFRA=$(INFRA) a bread-infra clone?); its Gerber zip comes from the panel)
+endif
+BARE:=$(filter bare,$(BARE_ANSWER))
 endif
 BOARD_JLC=$(if $(BARE),jlc_gerbers jlc_drill jlc_zip)
 PANEL_JLC=$(if $(BARE),jlc_cpl,jlc_zip jlc_cpl jlc_panel_top jlc_panel_bottom)

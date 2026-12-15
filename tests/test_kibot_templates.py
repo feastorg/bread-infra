@@ -241,6 +241,28 @@ class KiBotTemplates(unittest.TestCase):
                 (hw / "b.kicad_pcb").write_text(f"(kicad_pcb (version 20260206)\n{footprint('R1', lcsc)})\n")
                 self.assertEqual(make_value("BARE", f"INFRA={ROOT}", "SOURCE_STAMP=x", cwd=hw), bare)
 
+    def test_an_unknown_answer_warns_and_keeps_the_panel(self):
+        """jlc_order.py not found or failing: make says so, and the board takes the panel flow, not a bare one."""
+        with tempfile.TemporaryDirectory() as d:
+            run = subprocess.run(
+                [
+                    "make",
+                    "--no-print-directory",
+                    "-f",
+                    str(TEMPLATES / "hardware.Makefile"),
+                    "--eval",
+                    "v: ; @echo '[$(BARE)]'",
+                    "v",
+                    "INFRA=/nonexistent",
+                    "SOURCE_STAMP=x",
+                ],
+                capture_output=True,
+                text=True,
+                cwd=d,
+            )
+        self.assertEqual((run.returncode, run.stdout.strip()), (0, "[]"))
+        self.assertIn("could not tell whether the board is bare", run.stderr)
+
     def test_jlc_files_come_from_the_panel(self):
         # The first run makes the panel from the board; the second makes the Gerbers, the CPL and the renders
         # from the panel's PCB. The BOM stays on the board.

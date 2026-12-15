@@ -115,7 +115,7 @@ def package(checkout: Path, build: Path, out: Path, stamp: str) -> dict[str, obj
         raise ValueError(f"expected one BoM/*-ibom.html in the build, found {len(iboms)}")
     names = ["JLC_gerbers.zip", "hand_assembly.csv"]
     # A bare board is ordered as the board itself (jlc_order.py): JLC places nothing, and there is no panel.
-    if f"- PCB assembly: {jlc_order.BARE}" not in lines:
+    if "- {}: {}".format(*jlc_order.SINGLE_PCB) not in lines:
         names += ["JLC_BOM.csv", "JLC_CPL.csv", "JLC_alignment.csv", "JLC_panel_top.png", "JLC_panel_bottom.png"]
     files = [sheet, *(build / "JLC" / f"{board}_{name}" for name in names)]
     files += [build / "Schematic.pdf", build / "PCB.pdf", iboms[0]]

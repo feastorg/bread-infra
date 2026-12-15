@@ -3,7 +3,7 @@
 
 Usage:
     jlc_order.py <board repo> --out <KiBot output folder> --board NAME    (reads $SOURCE_STAMP)
-    jlc_order.py <board repo> --is-bare    (prints `bare` when JLC places no part, for hardware/Makefile)
+    jlc_order.py <board repo> --is-bare    (prints `bare` or `assembled`, for hardware/Makefile)
 
 The last step of hardware/Makefile's pcb_fab. From the files the build just made it writes
 JLC/<board>_JLC_order.md: the values JLC's order form asks for, so a board can be ordered without opening
@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import zipfile
 from decimal import ROUND_HALF_DOWN, Decimal
 from pathlib import Path
 
@@ -39,10 +40,11 @@ FORM = [
     ("Product description", "Development Board, HS code 847330"),
 ]
 # A bare board, with no part for JLC to place, is ordered as the board itself: no panel, no assembly.
-# board_release.py reads the sheet's assembly line to package it so.
 BARE = "none, a bare board: JLC places no part"
+# board_release.py packages a bare board by this line, which only a bare board's sheet has.
+SINGLE_PCB = ("Delivery format", "Single PCB")
 FORM_BARE = [
-    ("Delivery format", "Single PCB"),
+    SINGLE_PCB,
     ("Via covering", "Tented, no epoxy fill"),
     ("Product description", "Development Board, HS code 847330"),
 ]
@@ -86,7 +88,18 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
     pcb = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in hw.glob("*.kicad_pcb"))
     bare = vb.bare_board(hw)
 
+    # KiBot names each Gerber after the PCB it was plotted from: <board>_panel-* for the panel.
+    panel_zip = any(
+        n.startswith(f"{board}_panel-") for n in zipfile.ZipFile(jlc / f"{board}_JLC_gerbers.zip").namelist()
+    )
+
     reasons: list[str] = []
+    if bare and panel_zip:
+        reasons.append("the Gerber zip is the panel's, but the board is bare: copy templates/hardware.Makefile")
+    if not bare and not panel_zip:
+        reasons.append("the Gerber zip is the board's own, but JLC places parts on it: it needs the panel")
+    if not bare and not cpl:
+        reasons.append("the board has JLC parts, but the CPL places none")
     if bare and cpl:
         # The build made a plain-board zip, but KiBot's CPL has parts for JLC to place: order neither.
         reasons.append(f"the CPL places {len(cpl)} part(s), but the board is bare: no fitted part has a C-number")
@@ -200,8 +213,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--is-bare", action="store_true", help="print `bare` if JLC places no part, and stop")
     args = ap.parse_args(argv)
     if args.is_bare:
-        if vb.bare_board(args.repo / "hardware"):
-            print("bare")
+        hw = args.repo / "hardware"
+        if not any(hw.glob("*.kicad_pcb")):
+            print(f"jlc_order: no .kicad_pcb in {hw}", file=sys.stderr)
+            return 1
+        print("bare" if vb.bare_board(hw) else "assembled")
         return 0
     if args.out is None or args.board is None:
         ap.error("--out and --board are required")

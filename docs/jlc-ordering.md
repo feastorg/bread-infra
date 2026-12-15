@@ -180,7 +180,11 @@ zip from the board's own Gerbers and drill files, in JLC's format; the panel run
 the CPL, which stays empty. The order sheet lists the Gerber zip alone, with "Single PCB"
 and none of the rail, BOM, CPL or assembly settings, and a release leaves out the BOM, the
 CPL, the alignment report and the panel renders. If KiBot's CPL still names a part, the
-sheet reads `DO NOT ORDER`: the board and its CPL disagree.
+sheet reads `DO NOT ORDER`: the board and its CPL disagree. So it does when the Gerber zip
+is not what the board needs: the panel's (files named `<board>_panel-*`) for a bare board,
+whose `hardware/Makefile` predates bare boards, or the board's own for one JLC assembles;
+and when a board with JLC parts has an empty CPL. Copy `templates/hardware.Makefile` with
+the pin bump that brings this in.
 
 ## Copper weight and assembly side
 

@@ -18,7 +18,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   CPL or assembly settings, and reads `DO NOT ORDER` if KiBot's CPL still
   names a part; `board_release.py package` leaves out the BOM, CPL,
   alignment report and panel renders. Its refusal of a build with no order
-  sheet now names that cause rather than "a bare board".
+  sheet now names that cause rather than "a bare board". A board takes this
+  by copying `templates/hardware.Makefile` with its next pin bump: the order
+  sheet checks the Gerber zip is the panel's or the board's own as the board
+  needs, and reads `DO NOT ORDER` on a board still on an older Makefile. A
+  board with JLC parts and an empty CPL is now also a reason not to order.
 
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
