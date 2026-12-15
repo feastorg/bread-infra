@@ -171,7 +171,7 @@ class Warnings(unittest.TestCase):
         self.board(exceptions=[], manifest="slice.yaml")
         (self.repo / "grain.yaml").write_text("hardware:\n  exceptions: [{item: copper, reason: x}]\n")
         self.assertEqual(
-            vb.manifest_exceptions(self.repo), ([], ["exceptions read from slice.yaml; grain.yaml's ignored"])
+            vb.manifest_exceptions(self.repo), ([], ["exceptions read from slice.yaml; those in grain.yaml ignored"])
         )
         for text in ("id: x\n", "hardware:\n  exceptions: []\n", ""):
             with self.subTest(text):

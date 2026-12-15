@@ -1159,7 +1159,7 @@ def manifest_exceptions(repo: Path) -> tuple[list[dict], list[str]]:
         return ((yaml.safe_load(manifest.read_text()) or {}).get("hardware") or {}).get("exceptions") or []
 
     ignored = [m.name for m in found[1:] if exceptions(m)]
-    notes = [f"exceptions read from {found[0].name}; {', '.join(ignored)}'s ignored"] if ignored else []
+    notes = [f"exceptions read from {found[0].name}; those in {', '.join(ignored)} ignored"] if ignored else []
     return exceptions(found[0]), notes
 
 

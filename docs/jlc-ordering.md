@@ -56,6 +56,8 @@ files the build made. Its first line is `Ready to order` or `DO NOT ORDER`, with
   it does not know. The sheet shows what it found, never the baseline in its place;
 - a "Fabrication baseline" or copper weight warning that the manifest does not except. An
   excepted one is listed with its reason, and the board stays orderable;
+- exceptions in a second manifest, which are not read: the repo has more than one of
+  `slice.yaml`, `grain.yaml` and `loaf.yaml`, and only the first counts;
 - a part the pre-fab check finds not ready, or a via in a pad with paste.
 
 A reason never fails the build. A missing file does, and so does a second Gerber job file.
