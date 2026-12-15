@@ -433,6 +433,19 @@ class SourceStamp(unittest.TestCase):
                 self.board(STAMP_TEXT % layer)
                 self.assertEqual(self.advisory(), "")
 
+    def test_stamp_in_two_runs_passes(self):
+        """A narrow board prints the path run and the revision run apart, even on opposite sides."""
+        path = (STAMP_TEXT % "F.SilkS").replace("${SOURCE_STAMP}", "${SOURCE_STAMP_PATH}")
+        rev = (STAMP_TEXT % "B.SilkS").replace("${SOURCE_STAMP}", "${SOURCE_STAMP_REV}")
+        self.board(path + rev)
+        self.assertEqual(self.advisory(), "")
+
+    def test_one_run_alone_is_reported(self):
+        for present, missing in (("SOURCE_STAMP_PATH", "SOURCE_STAMP_REV"), ("SOURCE_STAMP_REV", "SOURCE_STAMP_PATH")):
+            with self.subTest(present):
+                self.board((STAMP_TEXT % "F.SilkS").replace("${SOURCE_STAMP}", f"${{{present}}}"))
+                self.assertIn(f"prefab (advisory): ${{{present}}} with no ${{{missing}}}", self.advisory())
+
     def test_stamp_within_other_text_passes(self):
         self.board((STAMP_TEXT % "F.SilkS").replace('"${SOURCE_STAMP}"', '"src: ${SOURCE_STAMP}"'))
         self.assertEqual(self.advisory(), "")

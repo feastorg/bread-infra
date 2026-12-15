@@ -3,6 +3,7 @@
 
 Usage:
     python source_stamp.py <repo-root> [--board NAME]
+    python source_stamp.py --on-panel <board.kicad_pcb> <panel.kicad_pcb>    (reads $SOURCE_STAMP and its runs)
 
 The board's silkscreen holds the KiCad text variable ${SOURCE_STAMP}. hardware/Makefile passes this script's
 output to KiBot (`-E "SOURCE_STAMP=..."`), whose set_text_variables preflight fills the variable, and CI runs it
@@ -15,11 +16,11 @@ same thing. Example:
     `origin` remote (https://, ssh:// and git@ forms).
   * The revision is the board's title-block `rev`.
   * The commit is the first 7 hex characters of HEAD, with `+dirty` when a tracked file differs from HEAD.
-    KiBot writes the stamp into the tracked .kicad_pro (text_variables), so a .kicad_pro counts as changed only
-    if it differs once SOURCE_STAMP is removed and the JSON is compared, not the text: KiBot rewrites the file
-    in its own format. Untracked files never count, and neither does hardware/Generated/.
+    KiBot writes the stamp and its two runs into the tracked .kicad_pro (text_variables), so a .kicad_pro counts
+    as changed only if it differs once those are removed and the JSON is compared, not the text: KiBot rewrites
+    the file in its own format. Untracked files never count, and neither does hardware/Generated/.
   * In GitHub Actions, only a push to the default branch or a tag stamps a commit. A pull request builds a merge
-    commit that never lands on a branch, so it stamps `PR-<n> preview`; any other ref stamps `<ref> preview`.
+    commit that never lands on a branch, so it stamps `PR-<n>`; any other ref stamps `<ref> preview`.
     A local build stamps the commit, with `+dirty` as above.
 
 The stamp never contains a double quote, a dollar sign, a backtick or a backslash: hardware/Makefile and the
@@ -37,7 +38,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-VARIABLE = "SOURCE_STAMP"
+# The stamp, and its two runs for a board too narrow for one line (OpenHPID decision 14): hardware/Makefile splits
+# the stamp at its first space, so a stamp made with --board is not split where the board name ends.
+VARIABLES = ("SOURCE_STAMP", "SOURCE_STAMP_PATH", "SOURCE_STAMP_REV")
 UNSAFE = set('"$`\\')
 SHA_LEN = 7
 REV = re.compile(r'\(title_block\b.*?\(rev\s+"((?:[^"\\]|\\.)*)"\)', re.S)
@@ -90,7 +93,8 @@ def without_stamp(text: str) -> object:
     data = json.loads(text)
     tv = data.get("text_variables")
     if isinstance(tv, dict):
-        tv.pop(VARIABLE, None)
+        for name in VARIABLES:
+            tv.pop(name, None)
     return data
 
 
@@ -121,7 +125,7 @@ def ci_preview(env: dict[str, str]) -> str | None:
     ref = env.get("GITHUB_REF", "")
     m = re.match(r"^refs/pull/(\d+)/", ref)
     if m:
-        return f"PR-{m.group(1)} preview"
+        return f"PR-{m.group(1)}"
     if ref.startswith("refs/tags/"):
         return None
     default = None
@@ -157,11 +161,52 @@ def orderable(text: str) -> bool:
     return re.search(rf" [0-9a-f]{{{SHA_LEN}}}\Z", text) is not None
 
 
+TEXT = re.compile(r'\((gr_text|gr_text_box)\s+"((?:[^"\\]|\\.)*)"')
+
+
+def missing_on_panel(board: str, panel: str, values: dict[str, str]) -> list[str]:
+    """The board's stamp texts (as written, ${SOURCE_STAMP} or a run) that are not on the panel as KiKit leaves them.
+    KiKit bakes a plain text: every variable filled in, so a stamp variable becomes its value and any other variable
+    matches whatever it became. It leaves a text box as written, filled when the panel is plotted. A run is part of
+    the one-line stamp and the repo path may be printed elsewhere, so the whole text has to be there."""
+    on_panel = TEXT.findall(panel)
+    missing = []
+    for kind, text in TEXT.findall(board):
+        if not any(f"${{{name}}}" in text for name in VARIABLES):
+            continue
+        parts = re.split(r"\$\{([^}]*)\}", text)
+        pattern = "".join(
+            re.escape(part) if i % 2 == 0 else re.escape(values.get(part, "")) if part in VARIABLES else ".*?"
+            for i, part in enumerate(parts)
+        )
+        baked = re.compile(pattern, re.S)
+        if not any(k == kind and (baked.fullmatch(t) or (kind == "gr_text_box" and t == text)) for k, t in on_panel):
+            missing.append(text)
+    return missing
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("repo", type=Path, nargs="?", default=Path("."))
     ap.add_argument("--board", help="the board's name, when the repo holds more than one")
+    ap.add_argument("--on-panel", nargs=2, type=Path, metavar=("BOARD", "PANEL"), help="check the stamp reached it")
     args = ap.parse_args(argv)
+    if args.on_panel:
+        if not os.environ.get("SOURCE_STAMP"):
+            print(
+                "source_stamp: SOURCE_STAMP is not set: run --on-panel from hardware/Makefile, which exports it",
+                file=sys.stderr,
+            )
+            return 1
+        board, panel = (path.read_text(errors="ignore") for path in args.on_panel)
+        missing = missing_on_panel(board, panel, {name: os.environ.get(name, "") for name in VARIABLES})
+        for text in missing:
+            print(
+                f"source_stamp: the stamp text {text!r} is not on the JLC panel: KiKit drops a text that crosses the"
+                " board outline, so make room for the longest stamp (a pull request or +dirty one)",
+                file=sys.stderr,
+            )
+        return 1 if missing else 0
     try:
         print(stamp(args.repo.resolve(), dict(os.environ), args.board))
     except (ValueError, subprocess.CalledProcessError) as e:

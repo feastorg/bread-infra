@@ -73,7 +73,8 @@ from inside KiCad and silently passes CI:
      docs/jlc-ordering.md, "Copper weight and assembly side".
  12. Pre-fab: the board carries the source stamp, a text on a silkscreen layer holding
      ${SOURCE_STAMP}, which the build fills with the repo, revision and commit
-     (scripts/source_stamp.py). Without it a fabricated board cannot be traced to the
+     (scripts/source_stamp.py), or, on a board too narrow for one line, two texts holding
+     ${SOURCE_STAMP_PATH} and ${SOURCE_STAMP_REV}. Without it a fabricated board cannot be traced to the
      files it was made from. Advisory, with or without --prefab, until the fleet's
      templates and boards carry the text; a later release makes --prefab fail on it.
 
@@ -1060,23 +1061,44 @@ def jlc_alignment(hw: Path) -> list[str]:
     return problems
 
 
-SOURCE_STAMP_TEXT = re.compile(
-    r'\((?:gr_text|gr_text_box)\s+"(?:[^"\\]|\\.)*\$\{SOURCE_STAMP\}(?:[^"\\]|\\.)*"[^()]*'
-    r'(?:\((?!layer\b)[^()]*(?:\([^()]*\)[^()]*)*\)\s*)*\(layer\s+"[FB]\.SilkS"'
-)
+# A board prints ${SOURCE_STAMP} on one line, or, too narrow for that, ${SOURCE_STAMP_PATH} and ${SOURCE_STAMP_REV}
+# (OpenHPID decision 14).
+STAMP_RUNS = ("SOURCE_STAMP_PATH", "SOURCE_STAMP_REV")
+STAMP_TEXTS = {
+    name: re.compile(
+        r'\((?:gr_text|gr_text_box)\s+"(?:[^"\\]|\\.)*\$\{' + name + r'\}(?:[^"\\]|\\.)*"[^()]*'
+        r'(?:\((?!layer\b)[^()]*(?:\([^()]*\)[^()]*)*\)\s*)*\(layer\s+"[FB]\.SilkS"'
+    )
+    for name in ("SOURCE_STAMP", *STAMP_RUNS)
+}
+
+
+def stamp_texts(text: str) -> set[str]:
+    """The stamp variables the board has as a text on F.SilkS or B.SilkS."""
+    return {name for name, pattern in STAMP_TEXTS.items() if pattern.search(text)}
 
 
 def has_source_stamp(text: str) -> bool:
-    """Does the board have a ${SOURCE_STAMP} text on F.SilkS or B.SilkS?"""
-    return bool(SOURCE_STAMP_TEXT.search(text))
+    """Does the board's silkscreen carry the whole stamp: ${SOURCE_STAMP}, or both of its runs?"""
+    found = stamp_texts(text)
+    return "SOURCE_STAMP" in found or set(STAMP_RUNS) <= found
 
 
 def check_source_stamp(hw: Path) -> None:
-    """Pre-fab: the silkscreen carries ${SOURCE_STAMP} (scripts/source_stamp.py). Advisory for now, with or
-    without --prefab: no board carries it yet, and a --prefab pass is the first step of an order."""
+    """Pre-fab: the silkscreen carries ${SOURCE_STAMP}, or its two runs (scripts/source_stamp.py). Advisory for
+    now, with or without --prefab: no board carries it yet, and a --prefab pass is the first step of an order."""
     pcbs = sorted(hw.glob("*.kicad_pcb"))
-    if not pcbs or any(has_source_stamp(pcb.read_text(errors="ignore")) for pcb in pcbs):
+    texts = [pcb.read_text(errors="ignore") for pcb in pcbs]
+    if not pcbs or any(has_source_stamp(text) for text in texts):
         return
+    for text in texts:
+        found = stamp_texts(text) & set(STAMP_RUNS)
+        if found:
+            (present,) = found
+            (missing,) = set(STAMP_RUNS) - found
+            print(f"  prefab (advisory): ${{{present}}} with no ${{{missing}}} on a silkscreen layer; the stamp's")
+            print("    other run is missing (docs/jlc-ordering.md, \"Source stamp\")")
+            return
     print("  prefab (advisory): no ${SOURCE_STAMP} text on a silkscreen layer; the board cannot be traced to its")
     print("    source commit (docs/jlc-ordering.md, \"Source stamp\")")
 

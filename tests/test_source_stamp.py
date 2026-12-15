@@ -50,10 +50,11 @@ class Fixture(unittest.TestCase):
         return self.repo / "hardware" / "BREAD_Slice.kicad_pro"
 
     def kibot_writes(self, value: str) -> None:
-        """What KiBot's set_text_variables does: the variable in text_variables, written back with sorted keys,
-        indent 2 and no final newline."""
+        """What KiBot's set_text_variables does: each variable the templates set, in text_variables, written back
+        with sorted keys, indent 2 and no final newline."""
         data = json.loads(self.pro().read_text())
-        data["text_variables"]["SOURCE_STAMP"] = value
+        path, rev = value.split(" ", 1)
+        data["text_variables"].update(SOURCE_STAMP=value, SOURCE_STAMP_PATH=path, SOURCE_STAMP_REV=rev)
         self.pro().write_text(json.dumps(data, sort_keys=True, indent=2))
 
 
@@ -146,9 +147,10 @@ class Ci(Fixture):
         self.assertTrue(source_stamp.stamp(self.repo, self.env("refs/tags/g3-r1")).endswith(self.sha))
 
     def test_pull_request_stamps_a_placeholder(self):
+        """Short, so it fits a narrow board's second run; its last word never reads as a commit."""
         self.assertEqual(
             source_stamp.stamp(self.repo, self.env("refs/pull/12/merge")),
-            "github.com/feastorg/Slice_X G3 r1 PR-12 preview",
+            "github.com/feastorg/Slice_X G3 r1 PR-12",
         )
 
     def test_other_branch_stamps_a_placeholder(self):
@@ -170,6 +172,87 @@ class Ci(Fixture):
         self.assertTrue(source_stamp.stamp(self.repo, env).startswith("ghe.example.org/someone/Slice_X "))
 
 
+STAMP = "github.com/feastorg/nano-328p r1 3049e3c"
+RUNS = {"SOURCE_STAMP": STAMP, "SOURCE_STAMP_PATH": "github.com/feastorg/nano-328p", "SOURCE_STAMP_REV": "r1 3049e3c"}
+
+
+def texts(*items: str) -> str:
+    """A board or panel file holding these gr_text items, in KiCad 10's layout."""
+    return "(kicad_pcb\n" + "".join(f'\t(gr_text "{t}"\n\t\t(layer "F.SilkS")\n\t)\n' for t in items) + ")\n"
+
+
+class OnPanel(unittest.TestCase):
+    """pcb_fab's check: each stamp text on the board reached the JLC panel, as KiKit bakes it."""
+
+    def missing(self, board: list[str], panel: list[str]) -> list[str]:
+        return source_stamp.missing_on_panel(texts(*board), texts(*panel), RUNS)
+
+    def test_each_stamp_text_must_be_on_the_panel(self):
+        one, path, rev = "${SOURCE_STAMP}", "${SOURCE_STAMP_PATH}", "${SOURCE_STAMP_REV}"
+        cases = (
+            ([one], [STAMP], []),
+            ([one], ["nothing"], [one]),
+            (["src: " + one], ["src: " + STAMP], []),
+            ([path, rev], [RUNS["SOURCE_STAMP_PATH"], RUNS["SOURCE_STAMP_REV"]], []),
+            ([path, rev], [RUNS["SOURCE_STAMP_PATH"]], [rev]),
+            ([path, rev], [RUNS["SOURCE_STAMP_REV"]], [path]),
+            # Both runs dropped, the one line kept: a run is a part of the one line, never found inside it.
+            ([one, path, rev], [STAMP], [path, rev]),
+            # The path run dropped, the repo printed elsewhere as plain text that is not the run's own text.
+            (
+                [path, rev, "see github.com/feastorg/nano-328p"],
+                ["see github.com/feastorg/nano-328p", "r1 3049e3c"],
+                [path],
+            ),
+            (["no stamp on this board"], ["nothing"], []),
+            # KiKit fills every variable, so another one in a stamp text matches whatever it became.
+            (["${SOURCE_STAMP} ${REVISION}"], [STAMP + " r1"], []),
+            (["${SOURCE_STAMP} ${REVISION}"], ["github.com/x/y r9 0000000 r1"], ["${SOURCE_STAMP} ${REVISION}"]),
+        )
+        for board, panel, missing in cases:
+            with self.subTest(board=board, panel=panel):
+                self.assertEqual(self.missing(board, panel), missing)
+
+    def test_a_text_box_reaches_the_panel_unbaked(self):
+        """KiKit bakes only plain texts: a text box keeps ${SOURCE_STAMP}, and the panel's copied text variables
+        fill it when it is plotted."""
+        box = '(kicad_pcb\n\t(gr_text_box "%s"\n\t\t(layer "F.SilkS")\n\t)\n)\n'
+        for on_panel, missing in (("${SOURCE_STAMP}", []), (STAMP, []), ("nothing", ["${SOURCE_STAMP}"])):
+            with self.subTest(on_panel):
+                found = source_stamp.missing_on_panel(box % "${SOURCE_STAMP}", box % on_panel, RUNS)
+                self.assertEqual(found, missing)
+
+    def test_unset_values_are_named(self):
+        with tempfile.TemporaryDirectory() as d:
+            board = Path(d) / "b.kicad_pcb"
+            board.write_text(texts("${SOURCE_STAMP}"))
+            run = subprocess.run(
+                ["python3", str(ROOT / "scripts" / "source_stamp.py"), "--on-panel", str(board), str(board)],
+                capture_output=True,
+                text=True,
+                env={"PATH": "/usr/bin:/bin"},
+            )
+            self.assertEqual(run.returncode, 1)
+            self.assertIn("SOURCE_STAMP is not set", run.stderr)
+
+    def test_the_command_exits_1_and_names_what_is_missing(self):
+        with tempfile.TemporaryDirectory() as d:
+            board, panel = Path(d) / "b.kicad_pcb", Path(d) / "p.kicad_pcb"
+            board.write_text(texts("${SOURCE_STAMP_PATH}", "${SOURCE_STAMP_REV}"))
+            for on_panel, code in ((["r1 3049e3c"], 1), (["github.com/feastorg/nano-328p", "r1 3049e3c"], 0)):
+                with self.subTest(on_panel):
+                    panel.write_text(texts(*on_panel))
+                    run = subprocess.run(
+                        ["python3", str(ROOT / "scripts" / "source_stamp.py"), "--on-panel", str(board), str(panel)],
+                        capture_output=True,
+                        text=True,
+                        env={"PATH": "/usr/bin:/bin", **RUNS},
+                    )
+                    self.assertEqual(run.returncode, code, run.stderr)
+                    if code:
+                        self.assertIn("${SOURCE_STAMP_PATH}", run.stderr)
+
+
 class RepoPath(unittest.TestCase):
     def test_remote_forms(self):
         cases = {
@@ -187,7 +270,16 @@ class RepoPath(unittest.TestCase):
     def test_only_a_stamp_ending_in_a_commit_is_orderable(self):
         head = "github.com/feastorg/Slice_X G3 r1"
         self.assertTrue(source_stamp.orderable(f"{head} 3049e3c"))
-        for tail in ("3049e3c+dirty", "PR-12 preview", "3049e3c preview", "3049e3", "3049e3c1", "3049e3g", "3049e3c\n"):
+        for tail in (
+            "3049e3c+dirty",
+            "PR-12",
+            "PR-1234567",
+            "3049e3c preview",
+            "3049e3",
+            "3049e3c1",
+            "3049e3g",
+            "3049e3c\n",
+        ):
             with self.subTest(tail=tail):
                 self.assertFalse(source_stamp.orderable(f"{head} {tail}"))
         for text in ("UNSTAMPED", "", "3049e3c"):
