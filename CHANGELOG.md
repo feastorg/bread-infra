@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.3 — 2026-12-15
+
+A second local build no longer stamps `+dirty` because of KiBot's own save of
+the board. A board takes it with the pin bump; no template changes.
+
 ### Fixed
 - A second local build no longer stamps `+dirty` because of KiBot's own save
   of the board. KiBot's `set_text_variables` makes every local build clear the
