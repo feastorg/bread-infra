@@ -23,7 +23,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   pair by name, the mirror image does not fit` when the fit paired two pads
   or more by name and JLC's drawing, mirrored, does not fit too: names on
   one line fit a mirror image as well as the part. Pads paired by pin
-  function confirm nothing, and a part with a pad 1 is checked as before.
+  function do not count toward it, and a part with a pad 1 is checked as
+  before.
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.3`, so a new board starts on the release.
 
