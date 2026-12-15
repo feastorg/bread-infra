@@ -68,9 +68,10 @@ class Stamp(Fixture):
         self.assertNotIn("+dirty", source_stamp.stamp(self.repo, LOCAL))
 
     def kibot_saved_board(self, change: str = "") -> None:
-        """Commit a board as nano-328p's is (a SOURCE_STAMP board property, the stamp text among others), then save
-        it as KiBot's set_text_variables does (Loaf_x004, 2026-12-15): the stamp variables' board properties gone and
-        the stamp text moved to another place in the file. `change` makes one edit more."""
+        """Commit a board with stamp board properties, as nano-io-shield has SOURCE_STAMP and nano-328p the two runs,
+        and the stamp text among others; then save it as KiBot's set_text_variables does (Loaf_x004, 2026-12-15):
+        the stamp variables' board properties gone and the stamp text moved to another place in the file. `change`
+        makes one edit more."""
         stamp = '\t(gr_text "${SOURCE_STAMP}"\n\t\t(layer "F.SilkS")\n\t)\n'
         other = '\t(gr_text "INT"\n\t\t(layer "F.SilkS")\n\t)\n'
         props = "".join(
@@ -85,6 +86,12 @@ class Stamp(Fixture):
         saved = head + '\t(property "OTHER" "x")\n' + other + stamp + ")\n"
         if change == "text":
             saved = saved.replace('"INT"', '"INT2"')
+        elif change == "duplicate":
+            saved = saved.removesuffix(")\n") + other + ")\n"
+        elif change == "unparsable":
+            saved = saved.removesuffix(")\n")
+        elif change == "schematic":
+            saved = saved.replace("(kicad_pcb", "(kicad_sch", 1)
         elif change == "property":
             saved = saved.replace('\t(property "OTHER" "x")\n', "")
         pcb.write_text(saved)
@@ -95,7 +102,7 @@ class Stamp(Fixture):
         self.assertEqual(source_stamp.stamp(self.repo, LOCAL), f"github.com/feastorg/Slice_X G3 r1 {self.sha}")
 
     def test_a_real_board_change_after_kibots_save_is_dirty(self):
-        for change in ("text", "property"):
+        for change in ("text", "property", "duplicate", "unparsable", "schematic"):
             with self.subTest(change):
                 self.kibot_saved_board(change)
                 self.assertTrue(source_stamp.stamp(self.repo, LOCAL).endswith("+dirty"))
