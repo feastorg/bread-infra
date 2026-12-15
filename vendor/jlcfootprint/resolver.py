@@ -122,6 +122,7 @@ class Verdict:
     placement: Optional[Placement] = field(default=None, repr=False, compare=False)
     # JLC pad number -> the KiCad pad number it paired with, by name or by pin
     # function, on the multi-pin path.
+    paired_by_name: bool = False  # whether paired_numbers came from the pad numbers, not pin functions
     paired_numbers: dict[str, str] = field(
         default_factory=dict, repr=False, compare=False
     )
@@ -190,6 +191,7 @@ def _finish_multi_pin(
     can rest on "shared pad names", so the notes that say so are its own.
     """
     verdict.paired_numbers = {jlc[key].number: kicad[key].number for key in kicad}
+    verdict.paired_by_name = by_name
     verdict.rotation = ccw_correction(placement.rotation_deg)
     verdict.method = "geometry"
     if verdict.confidence == "none":

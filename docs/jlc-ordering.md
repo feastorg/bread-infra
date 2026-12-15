@@ -81,7 +81,9 @@ by package name and cannot see either.
 each part it finds the quarter turn and the origin offset that put JLC's pads on ours,
 and checks that pin 1, a diode's cathode or a capacitor's positive terminal lands on the
 pad of the same name. A pad with no pin function on the board takes the schematic
-symbol's pin name.
+symbol's pin name. A part with no pad named `1`, such as a USB-C's `A1`...`B12`, is
+confirmed by two pads or more paired by name, if JLC's footprint mirrored does not fit
+too: names on one line fit a mirror image as well as the part.
 
 The results live in `data/jlc-placement.csv`, one row per C-number, footprint and
 footprint hash (the pads and their pin functions):

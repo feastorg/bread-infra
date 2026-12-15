@@ -24,6 +24,24 @@ UNIT = 0.254  # EasyEDA's canvas unit, mm
 DPAK = [("1", -5.04, -2.28, 2.2, 1.2), ("2", 1.26, 0.0, 6.4, 5.8), ("3", -5.04, 2.28, 2.2, 1.2)]
 SOT23 = [("1", -0.9375, -0.95, 1.475, 0.6), ("2", -0.9375, 0.95, 1.475, 0.6), ("3", 0.9375, 0.0, 1.475, 0.6)]
 SMA = [("1", -2.0, 0.0, 2.5, 1.8), ("2", 2.0, 0.0, 2.5, 1.8)]
+# A USB-C's signal row, as on HRO's TYPE-C-31-M-12: pads named A1...B12, none named 1, all on one line, and the four
+# shell pads off it, which are SH on ours and 1...4 on JLC's.
+USBC_ROW = [
+    (n, x, -4.045, 0.3, 1.0)
+    for n, x in (
+        ("A5", -1.25),
+        ("B8", -1.75),
+        ("A6", -0.25),
+        ("B7", -0.75),
+        ("A7", 0.25),
+        ("B6", 0.75),
+        ("A8", 1.25),
+        ("B5", 1.75),
+    )
+]
+SHELL = [(-4.32, -3.13), (4.32, -3.13), (-4.32, 1.05), (4.32, 1.05)]
+USBC = USBC_ROW + [("SH", x, y, 1.0, 1.8) for x, y in SHELL]
+USBC_JLC = USBC_ROW + [(str(i), x, y, 1.0, 1.8) for i, (x, y) in enumerate(SHELL, 1)]
 
 
 def screen_rot(x: float, y: float, deg: float) -> tuple[float, float]:
@@ -167,6 +185,54 @@ class Resolve(unittest.TestCase):
         self.assertEqual(row.status, "unknown")
         self.assertIn("EasyEDA has no footprint", ja.row_problem(row) or "")
 
+    def test_a_part_with_no_pad_one_is_confirmed_by_its_pad_names(self):
+        usbc = part(USBC, ref="J1", footprint="KMLib_Connectors:HRO_TYPE-C-31-M-12")
+        row = self.row(usbc, record("C165948", "USB-C", jlc_drawing(USBC_JLC, 0, (0, 0)), []))
+        self.assertEqual(row.status, "green")
+        self.assertEqual(row.pin1, "ok, no pad 1: 8 pads pair by name, the mirror image does not fit")
+        self.assertIsNone(ja.row_problem(row))
+        # Turned half a turn by JLC, it is confirmed at 180.
+        row = self.row(usbc, record("C165948", "USB-C", jlc_drawing(USBC_JLC, 180, (0, 0)), []))
+        self.assertEqual((row.angle, row.pin1[:2]), ("180", "ok"))
+
+    def test_names_on_one_line_do_not_confirm_a_part_with_no_pad_one(self):
+        # The signal row alone fits its own mirror image, so the names cannot tell which way round JLC draws it.
+        row = self.row(part(USBC_ROW, ref="J1"), record("C1", "USB-C", jlc_drawing(USBC_ROW, 0, (0, 0)), []))
+        self.assertEqual(row.pin1, "unknown, no pad 1 and the mirror image fits too")
+        self.assertIn("pin 1 or polarity not confirmed", ja.row_problem(row) or "")
+        # A DFN-6 sharing only IN and OUT, on its symmetry line, which JLC draws mirrored: its other four pins
+        # would land on the wrong pads (the case that brought the mirror check).
+        dfn = [
+            ("IN", -1.0, 0.0, 0.8, 0.35),
+            ("OUT", 1.0, 0.0, 0.8, 0.35),
+            ("X1", -1.0, -0.65, 0.8, 0.35),
+            ("X2", -1.0, 0.65, 0.8, 0.35),
+            ("X3", 1.0, -0.65, 0.8, 0.35),
+            ("X4", 1.0, 0.65, 0.8, 0.35),
+        ]
+        jlc = [({"X1": "P1", "X2": "P2", "X3": "P3", "X4": "P4"}.get(n, n), -x, y, w, h) for n, x, y, w, h in dfn]
+        row = self.row(part(dfn, ref="U1"), record("C1", "DFN-6", jlc_drawing(jlc, 0, (0, 0)), []))
+        self.assertFalse(row.pin1.startswith("ok"), row.pin1)
+
+    def test_pads_paired_by_pin_function_do_not_confirm_a_part_with_no_pad_one(self):
+        # JLC names A and K the other way round and its symbol's labels pair them back: the pairs are by function,
+        # even where a pair's names agree, so they say nothing about the part's orientation.
+        four = [
+            ("A", -1.0, 0.0, 0.6, 0.6),
+            ("K", 1.0, 0.0, 0.6, 0.6),
+            ("G", 0.0, 1.5, 0.6, 0.6),
+            ("H", 0.0, -1.5, 0.6, 0.6),
+        ]
+        functions = {"A": "A", "K": "K", "G": "G", "H": "H"}
+        rec = record(
+            "C1",
+            "X",
+            jlc_drawing(four, 0, (0, 0), {"A": "K", "K": "A"}),
+            [("K", "A"), ("A", "K"), ("G", "G"), ("H", "H")],
+        )
+        row = self.row(part(four, functions, ref="U1"), rec)
+        self.assertEqual(row.pin1, "unknown")
+
     def test_pin_one_not_paired_fails(self):
         # A fitted part whose JLC pad 1 paired with nothing: the turn may be right, pin 1 is not confirmed.
         v = ja.Verdict(status="green", method="geometry", rotation=0)
@@ -174,6 +240,18 @@ class Resolve(unittest.TestCase):
         self.assertEqual(ja.pin1_verdict(v), "unknown")
         v.paired_numbers = {"1": "3", "3": "1"}
         self.assertEqual(ja.pin1_verdict(v), "ok, JLC pad 1 pairs with our pad 3 by pin function")
+        # Pad 1 on our footprint, so its names prove nothing about it.
+        self.assertEqual(
+            ja.pin1_verdict(v, frozenset({"1", "2", "3"})), "ok, JLC pad 1 pairs with our pad 3 by pin function"
+        )
+        v.paired_numbers, v.paired_by_name = {"2": "2", "3": "3"}, True
+        self.assertEqual(ja.pin1_verdict(v, frozenset({"1", "2", "3"})), "unknown")
+        # No pad 1, and pads paired by name: the mirror check in resolve_row then decides.
+        v.paired_numbers, v.paired_by_name = {"A": "A", "K": "K"}, True
+        self.assertEqual(ja.pin1_verdict(v, frozenset({"A", "K"}))[:2], "ok")
+        # The same pairs made by pin function, as when JLC's A and K are swapped back by the labels: not by name.
+        v.paired_by_name = False
+        self.assertEqual(ja.pin1_verdict(v, frozenset({"A", "K"})), "unknown")
         row = self.row(part(DPAK), record("C1", "TO-252-2", jlc_drawing(DPAK, 0, (0, 0)), []))
         row.pin1 = "unknown"
         self.assertIn("pin 1 or polarity not confirmed", ja.row_problem(row) or "")

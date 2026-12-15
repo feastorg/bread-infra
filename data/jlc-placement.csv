@@ -72,6 +72,7 @@ C149504,Resistor_SMD:R_0805_2012Metric,291cd86a603c3a1f,R0805,green,fits,axis,0,
 C149504,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-10
 C151394,Package_TO_SOT_SMD:SOT-23-5,636fc6a5151dd1ce,SOT-25-5_L3.0-W1.8-P0.95-LS3.0-BL,green,fits,geometry,270,0.052,0.000,0.254,ok,,2026-12-10
 C160404,Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal,3f04132aadc2cdc4,CONN-SMD_4P-P1.00_SM04B-SRSS-TB-LF-SN,green,fits,geometry,0,0.000,-0.062,0.000,ok,pad counts differ (5 vs 6) but the 4 shared names align,2026-12-10
+C165948,KMLib_Connectors:HRO_TYPE-C-31-M-12,d7d0bdfa59528bdc,USB-C_SMD-TYPE-C-31-M-12_1,green,fits,geometry,0,0.000,-1.571,0.000,"ok, no pad 1: 8 pads pair by name, the mirror image does not fit",pad counts differ (17 vs 16) but the 8 shared names align,2026-12-15
 C167879,Inductor_SMD:L_Changjiang_FNR4030S,d96dd8a15e8f8c57,IND-SMD_L4.0-W4.0_FNR40XXS,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",KiCad pads are smaller than JLC's land pattern,2026-12-15
 C178637,Capacitor_SMD:CP_Elec_6.3x7.7,d3dbe7e1d51ed95c,CAP-SMD_BD6.3-L6.6-W6.6-FD,green,fits,polarity,0,0.000,0.000,0.030,ok,assumed KiCad pad 1 = +,2026-12-10
 C191023,Diode_SMD:D_SOD-323,7150697469c1d078,SOD-323_L1.8-W1.3-LS2.5-RD,green,fits,polarity,0,0.000,0.000,0.122,ok,KiCad pads are smaller than JLC's land pattern,2026-12-15

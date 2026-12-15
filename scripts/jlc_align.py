@@ -37,7 +37,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -222,10 +222,12 @@ def write_table(path: Path, rows: dict[tuple[str, str, str], Row]) -> None:
             w.writerow([getattr(r, c) for c in COLUMNS])
 
 
-def pin1_verdict(v: Verdict) -> str:
+def pin1_verdict(v: Verdict, kicad_numbers: frozenset[str] | None = None) -> str:
     """Whether pin 1, or a polarized part's reference terminal, lands on the pad of the same meaning.
 
-    `ok`: it does. `ok, ...`: it does, with the caveat named. Anything else fails the check."""
+    `ok`: it does. `ok, ...`: it does, with the caveat named. Anything else fails the check. A part with no pad 1
+    among `kicad_numbers` (a USB-C's A1...B12) has no pin 1 to find: a fit that paired its pads by name gives
+    `ok, no pad 1: ...`, which resolve_row keeps only if JLC's drawing mirrored does not fit too."""
     if v.status not in ("green", "yellow"):
         return "unknown"
     if v.method == "polarity":
@@ -241,7 +243,18 @@ def pin1_verdict(v: Verdict) -> str:
         return "ok"
     if "1" in paired:
         return f"ok, JLC pad 1 pairs with our pad {paired['1']} by pin function"
+    if kicad_numbers is not None and "1" not in kicad_numbers and v.paired_by_name and len(paired) >= 2:
+        return f"ok, no pad 1: {len(paired)} pads pair by name, the mirror image does not fit"
     return "unknown"
+
+
+def mirror_fits(part: Part, record: ComponentRecord) -> bool:
+    """Does JLC's drawing, mirrored, fit our footprint too? Names on one line fit a mirror image as well as the
+    part, so for a part with no pad 1 only the pads off that line tell them apart."""
+    pads = [{**p, "x": -p["x"], "rotation": -p.get("rotation", 0.0)} for p in record.pads]
+    mirrored = replace(record, pads=pads, footprint_shapes=[], symbol_shapes=[])
+    v = resolve_record(part.pads, part.footprint.split(":")[-1], mirrored, kicad_courtyard=part.courtyard)
+    return v.status in ("green", "yellow")
 
 
 def resolve_row(part: Part, record: ComponentRecord, checked: str) -> Row:
@@ -255,10 +268,12 @@ def resolve_row(part: Part, record: ComponentRecord, checked: str) -> Row:
         status=v.status,
         fit=v.fit,
         method=v.method,
-        pin1=pin1_verdict(v),
+        pin1=pin1_verdict(v, frozenset(p.number for p in part.pads)),
         notes=v.note_text if record.status != "none" else "EasyEDA has no footprint for this part",
         checked=checked,
     )
+    if row.pin1.startswith("ok, no pad 1") and mirror_fits(part, record):
+        row.pin1 = "unknown, no pad 1 and the mirror image fits too"
     origin = v.origin
     if v.rotation is not None and origin is not None:
         row.angle = str(v.rotation % 360)
