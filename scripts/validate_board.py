@@ -950,6 +950,34 @@ def prefab_parts(hw: Path) -> tuple[list[dict], list[tuple[str, str]]]:
     return sorted(parts, key=lambda p: natural(p["ref"])), sorted(skipped, key=lambda s: natural(s[0]))
 
 
+def schematic_only_parts(hw: Path) -> list[dict]:
+    """The parts to buy that have no footprint on the board, such as a connector's housing or a jumper's cap: each
+    schematic symbol in the BOM and not DNP whose reference no footprint has, in prefab_parts' shape with an empty
+    layer and type. A power symbol (`#` reference) is none."""
+    on_board = set()
+    for pcb in sorted(hw.glob("*.kicad_pcb")):
+        for fp in _kids(parse_sexpr(pcb.read_text(errors="ignore")), "footprint"):
+            on_board.add({p[1]: p[2] for p in _kids(fp, "property") if len(p) > 2}.get("Reference", ""))
+    parts = []
+    for ref, sym in _symbol_fields(hw).items():
+        flags, fields = sym["flags"], sym["fields"]
+        if ref.startswith("#") or ref in on_board or flags.get("in_bom") == "no" or flags.get("dnp") == "yes":
+            continue
+        parts.append(
+            {
+                "ref": ref,
+                "type": "",
+                "mpn": fields.get("MPN", "").strip(),
+                "lcsc": fields.get("LCSC", "").strip(),
+                "value": fields.get("Value", ""),
+                "footprint": fields.get("Footprint", ""),
+                "description": fields.get("Description", ""),
+                "layer": "",
+            }
+        )
+    return parts
+
+
 def prefab_findings(parts: list[dict]) -> list[tuple[str, str]]:
     """(ref, what is missing) for each fitted part not ready to order: every part needs an MPN, and every SMD part
     an LCSC of a C-number or `hand`. An LCSC that is neither is a finding on any part."""

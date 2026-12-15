@@ -417,10 +417,11 @@ def hand_list(repo: Path) -> list[list[str]]:
     a C-number), one row per value, footprint, MPN, LCSC and description, references in order.
 
     The parts are the pre-fab check's (validate_board.prefab_parts): a footprint with nothing to buy, such as a
-    net tie, a solder jumper or an NPTH hole, is on neither."""
+    net tie, a solder jumper or an NPTH hole, is on neither. Parts with no footprint, such as a connector's housing,
+    come from the schematic (validate_board.schematic_only_parts)."""
     fitted, _ = validate_board.prefab_parts(repo / "hardware")
     groups: dict[tuple[str, ...], list[str]] = {}
-    for p in fitted:
+    for p in fitted + validate_board.schematic_only_parts(repo / "hardware"):
         if LCSC_PART.match(p["lcsc"]):
             continue
         key = (p["value"], p["footprint"], p["mpn"], p["lcsc"], p["description"])

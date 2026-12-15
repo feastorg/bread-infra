@@ -10,6 +10,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Fixed
+- The hand-assembly list (`jlc_align.py check --hand`) also lists the
+  schematic's parts that have no footprint on the board, such as a
+  connector's housing or a jumper's cap: in the BOM, not DNP and not a power
+  symbol. They were on no list, so whoever bought from it missed them (#189).
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.0`, and the Docs Pipeline validates manifests

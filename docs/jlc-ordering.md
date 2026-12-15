@@ -34,7 +34,7 @@ in each CI run's `kibot-site` artifact, and on the board's site under `kibot/`.
 | `<board>_JLC_gerbers.zip` | Gerbers and drill files of the JLC panel (below) | JLC's order page, "Add gerber file" |
 | `<board>_JLC_BOM.csv` | Comment, Designator, Footprint, LCSC Part #: the parts whose `LCSC` is a C-number | PCB Assembly, "Add BOM file" |
 | `<board>_JLC_CPL.csv` | Designator, Mid X, Mid Y, Layer, Rotation for the same parts, in panel coordinates | PCB Assembly, "Add CPL file" |
-| `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part with something to buy, by the pre-fab check's rule (a net tie, a solder jumper or an NPTH hole is not) | not uploaded: buy and solder these |
+| `<board>_hand_assembly.csv` | Reference, Value, Footprint, MPN, Description: every other fitted part with something to buy, by the pre-fab check's rule (a net tie, a solder jumper or an NPTH hole is not), and the schematic's parts with no footprint, such as a connector's housing | not uploaded: buy and solder these |
 | `<board>_JLC_alignment.csv` | each JLC part's check against JLC's own footprint (below) | not uploaded: read it before the preview |
 | `<board>_JLC_panel_top.png`, `<board>_JLC_panel_bottom.png` | the panel, each side | not uploaded: to check the rails |
 
