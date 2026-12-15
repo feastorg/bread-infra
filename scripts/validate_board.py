@@ -1147,16 +1147,20 @@ MANIFESTS = ("slice.yaml", "grain.yaml", "loaf.yaml")
 
 def manifest_exceptions(repo: Path) -> tuple[list[dict], list[str]]:
     """The hardware.exceptions of the repo's manifest (slice.yaml, grain.yaml or loaf.yaml, the first found), and
-    notes: when they could not be read, or when the repo has another manifest whose exceptions are not read."""
+    notes: when they could not be read, or when another manifest in the repo declares exceptions that are not read."""
     found = [repo / name for name in MANIFESTS if (repo / name).is_file()]
     if not found:
         return [], []
-    others = ", ".join(m.name for m in found[1:])
-    notes = [f"exceptions read from {found[0].name}; {others} ignored"] if others else []
     if yaml is None:
-        return [], [*notes, "exceptions not read: PyYAML unavailable"]
-    hw = (yaml.safe_load(found[0].read_text()) or {}).get("hardware") or {}
-    return hw.get("exceptions") or [], notes
+        return [], ["exceptions not read: PyYAML unavailable"]
+
+    def exceptions(manifest: Path) -> list[dict]:
+        assert yaml is not None
+        return ((yaml.safe_load(manifest.read_text()) or {}).get("hardware") or {}).get("exceptions") or []
+
+    ignored = [m.name for m in found[1:] if exceptions(m)]
+    notes = [f"exceptions read from {found[0].name}; {', '.join(ignored)}'s ignored"] if ignored else []
+    return exceptions(found[0]), notes
 
 
 def except_warnings(raw: list[tuple[str, str]], exceptions: list[dict], root: str) -> list[dict]:

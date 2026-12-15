@@ -167,12 +167,16 @@ class Warnings(unittest.TestCase):
                 self.board(parts=bottom, exceptions=why, manifest=manifest)
                 self.assertEqual(self.side(), [("jlc_side:C11", "excepted")])
 
-    def test_two_manifests_read_slice_yaml_and_say_so(self):
+    def test_a_second_manifest_with_exceptions_is_noted(self):
         self.board(exceptions=[], manifest="slice.yaml")
-        (self.repo / "grain.yaml").write_text("hardware:\n  exceptions: []\n")
+        (self.repo / "grain.yaml").write_text("hardware:\n  exceptions: [{item: copper, reason: x}]\n")
         self.assertEqual(
-            vb.manifest_exceptions(self.repo), ([], ["exceptions read from slice.yaml; grain.yaml ignored"])
+            vb.manifest_exceptions(self.repo), ([], ["exceptions read from slice.yaml; grain.yaml's ignored"])
         )
+        for text in ("id: x\n", "hardware:\n  exceptions: []\n", ""):
+            with self.subTest(text):
+                (self.repo / "grain.yaml").write_text(text)
+                self.assertEqual(vb.manifest_exceptions(self.repo), ([], []))
 
 
 def baseline(

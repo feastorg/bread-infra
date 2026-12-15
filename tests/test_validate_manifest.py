@@ -120,9 +120,13 @@ class Manifests(unittest.TestCase):
                         m["hardware"]["exceptions"] = [{"item": item, "reason": "why"}]
                         self.assertEqual(self.check(filename, m), (schema, []))
                 # Nothing reads another item on a Grain or a Loaf (no format check), so the schema refuses it.
-                out_of_scope = {"format item": "holes", "typo": "jlc-side:C11", "fabx": "fabx"}
+                out_of_scope = {"format item": "holes", "typo": "jlc-side:C11", "fabx": "fabx", "fab colon": "fab:mask"}
+                # The malformed entries get an item the pattern accepts, so each fails for its own reason.
+                malformed = {
+                    k: {**e, "item": "copper"} if e.get("item") == "holes" else e for k, e in BAD_EXCEPTIONS.items()
+                }
                 for label, entry in {
-                    **BAD_EXCEPTIONS,
+                    **malformed,
                     **{k: {"item": v, "reason": "why"} for k, v in out_of_scope.items()},
                 }.items():
                     with self.subTest(f"{filename}: {label}"):
