@@ -901,6 +901,13 @@ def nothing_to_buy(fp: list, attr: set[str]) -> str | None:
     return None
 
 
+def bare_board(hw: Path) -> bool:
+    """Does JLC place no part on the board: no fitted part with a C-number? A bare board is ordered as a plain PCB
+    (docs/jlc-ordering.md, "A bare board")."""
+    fitted, _ = prefab_parts(hw)
+    return not any(LCSC_PART.match(p["lcsc"]) for p in fitted)
+
+
 def prefab_parts(hw: Path) -> tuple[list[dict], list[tuple[str, str]]]:
     """The board's fitted parts, each {ref, type, mpn, lcsc, value, footprint, description, layer}, and (ref, why) for
     each fitted footprint skipped.
