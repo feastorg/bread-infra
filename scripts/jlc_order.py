@@ -3,6 +3,7 @@
 
 Usage:
     jlc_order.py <board repo> --out <KiBot output folder> --board NAME    (reads $SOURCE_STAMP)
+    jlc_order.py <board repo> --is-bare    (prints `bare` or `assembled`, for hardware/Makefile)
 
 The last step of hardware/Makefile's pcb_fab. From the files the build just made it writes
 JLC/<board>_JLC_order.md: the values JLC's order form asks for, so a board can be ordered without opening
@@ -20,6 +21,7 @@ import json
 import os
 import re
 import sys
+import zipfile
 from decimal import ROUND_HALF_DOWN, Decimal
 from pathlib import Path
 
@@ -37,6 +39,16 @@ FORM = [
     ("BOM and CPL", "Complete File"),
     ("Product description", "Development Board, HS code 847330"),
 ]
+# A bare board, with no part for JLC to place, is ordered as the board itself: no panel, no assembly.
+BARE = "none, a bare board: JLC places no part"
+# board_release.py packages a bare board by this line, which only a bare board's sheet has.
+SINGLE_PCB = ("Delivery format", "Single PCB")
+FORM_BARE = [
+    SINGLE_PCB,
+    ("Via covering", "Tented, no epoxy fill"),
+    ("Product description", "Development Board, HS code 847330"),
+]
+STEPS_BARE = ["Choose the quantity.", "Pay."]
 STEPS = [
     "Choose the quantity.",
     'On the BOM import, map the "LCSC Part #" column as the part number.',
@@ -74,8 +86,23 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
     if not set(sides) <= {"top", "bottom"}:
         raise ValueError(f"{board}_JLC_CPL.csv: Layer {sides}, expected top or bottom")
     pcb = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in hw.glob("*.kicad_pcb"))
+    bare = vb.bare_board(hw)
+
+    # KiBot names each Gerber after the PCB it was plotted from: <board>_panel-* for the panel.
+    panel_zip = any(
+        n.startswith(f"{board}_panel-") for n in zipfile.ZipFile(jlc / f"{board}_JLC_gerbers.zip").namelist()
+    )
 
     reasons: list[str] = []
+    if bare and panel_zip:
+        reasons.append("the Gerber zip is the panel's, but the board is bare: copy templates/hardware.Makefile")
+    if not bare and not panel_zip:
+        reasons.append("the Gerber zip is the board's own, but JLC places parts on it: it needs the panel")
+    if not bare and not cpl:
+        reasons.append("the board has JLC parts, but the CPL places none")
+    if bare and cpl:
+        # The build made a plain-board zip, but KiBot's CPL has parts for JLC to place: order neither.
+        reasons.append(f"the CPL places {len(cpl)} part(s), but the board is bare: no fitted part has a C-number")
     fields: list[tuple[str, str]] = []
 
     def field(label: str, values: dict[str, str | None]) -> str:
@@ -111,7 +138,8 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
     field("Surface finish", {"": "LeadFree HASL" if finish == vb.FAB_FINISH else finish})
     # The job file's size includes the outline's 0.05 mm line: 70.05 is a 70.0 mm board.
     x, y = (size.get(k) and Decimal(str(size[k])).quantize(Decimal("0.1"), ROUND_HALF_DOWN) for k in "XY")
-    field("Board size", {"": f"{x} x {y} mm (JLC shows the larger panel)" if x and y else None})
+    panel = "" if bare else " (JLC shows the larger panel)"
+    field("Board size", {"": f"{x} x {y} mm{panel}" if x and y else None})
 
     def colors(what: str) -> dict[str, str | None]:
         return {side: stackup.get(f"{side} {what}", {}).get("Color") for side in ("Top", "Bottom")}
@@ -127,8 +155,8 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
         field("Inner copper weight", weights(inner))
 
     side = "both sides" if len(sides) == 2 else f"{''.join(sides)} side"
-    if not sides:
-        assembly = "none, a bare board: JLC places no part"
+    if bare or not sides:
+        assembly = BARE
     elif len(sides) == 2 or outer != "1 oz":
         assembly = f"Standard, {side}"
     else:
@@ -137,13 +165,14 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
             assembly += "; use Standard if the form refuses Economic"
     preview = [row["ref"] for row in alignment if "check it in JLC's preview" in row["result"]]
     by_hand = sum(len(row["Reference"].split()) for row in hand)
-    fields += [
-        ("PCB assembly", assembly),
-        ("BOM lines", str(len(bom))),
-        ("Parts JLC places", str(len(cpl))),
-        ("Check first in JLC's preview", ", ".join(preview) or "no part is marked"),
-        ("Parts by hand", f"{by_hand}, listed in `{board}_hand_assembly.csv`"),
-    ]
+    fields.append(("PCB assembly", assembly))
+    if not bare:
+        fields += [
+            ("BOM lines", str(len(bom))),
+            ("Parts JLC places", str(len(cpl))),
+            ("Check first in JLC's preview", ", ".join(preview) or "no part is marked"),
+        ]
+    fields.append(("Parts by hand", f"{by_hand}, listed in `{board}_hand_assembly.csv`"))
 
     findings = vb.fab_findings(repo, hw, exceptions) + copper
     reasons += [f"{f['item']}: {f['msg']}" for f in findings if f["level"] == "warning"]
@@ -154,11 +183,15 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
         f"{v['ref']} pad {v['pad']}: {v['what']} in a pad with paste" for v in vb.vias_in_pads(pcb) if v["paste"]
     ]
 
-    files = [
-        ("Gerber file", f"`{board}_JLC_gerbers{'' if ready else '_NOT_FOR_ORDER'}.zip`"),
-        ("BOM file", f"`{board}_JLC_BOM.csv`"),
-        ("CPL file", f"`{board}_JLC_CPL.csv`"),
-    ]
+    gerbers = f"`{board}_JLC_gerbers{'' if ready else '_NOT_FOR_ORDER'}.zip`"
+    if bare:
+        files = [("Gerber file", f"{gerbers}, the board itself, not a panel")]
+    else:
+        files = [
+            ("Gerber file", gerbers),
+            ("BOM file", f"`{board}_JLC_BOM.csv`"),
+            ("CPL file", f"`{board}_JLC_CPL.csv`"),
+        ]
 
     def section(title: str, pairs: list[tuple[str, str]]) -> list[str]:
         return ["", title, "", *(f"- {label}: {value}" for label, value in pairs)]
@@ -168,17 +201,27 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
     if excepted:
         lines += ["", "## Off the baseline on purpose", "", *(f"- {e}" for e in excepted)]
     lines += section("## Files to upload", files)
-    lines += section("## The same on every board", FORM)
-    lines += ["", "## By hand", "", *(f"{n}. {step}" for n, step in enumerate(STEPS, 1))]
+    lines += section("## The same on every board", FORM_BARE if bare else FORM)
+    lines += ["", "## By hand", "", *(f"{n}. {step}" for n, step in enumerate(STEPS_BARE if bare else STEPS, 1))]
     return "\n".join(lines) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("repo", type=Path)
-    ap.add_argument("--out", type=Path, required=True, help="KiBot's output folder, hardware/Generated")
-    ap.add_argument("--board", required=True, help="the name the JLC files start with")
+    ap.add_argument("--out", type=Path, help="KiBot's output folder, hardware/Generated")
+    ap.add_argument("--board", help="the name the JLC files start with")
+    ap.add_argument("--is-bare", action="store_true", help="print `bare` if JLC places no part, and stop")
     args = ap.parse_args(argv)
+    if args.is_bare:
+        hw = args.repo / "hardware"
+        if not any(hw.glob("*.kicad_pcb")):
+            print(f"jlc_order: no .kicad_pcb in {hw}", file=sys.stderr)
+            return 1
+        print("bare" if vb.bare_board(hw) else "assembled")
+        return 0
+    if args.out is None or args.board is None:
+        ap.error("--out and --board are required")
     if not re.fullmatch(r"[\w.-]+", args.board):
         ap.error(f"--board {args.board!r} is not a plain file name")
     stamp = os.environ.get("SOURCE_STAMP", "")

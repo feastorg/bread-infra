@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import jlc_order  # noqa: E402
 import source_stamp  # noqa: E402
 
 # A Slice's or a Loaf's revision, and a Grain's, which has no generation (spec/grain/grain-manifest-spec.md).
@@ -98,7 +99,7 @@ def package(checkout: Path, build: Path, out: Path, stamp: str) -> dict[str, obj
     board, _, tag, commit = read_stamp(stamp, is_grain(checkout))
     sheet = build / "JLC" / f"{board}_JLC_order.md"
     if not sheet.is_file():
-        raise ValueError(f"the build has no {sheet.name}: a bare board (a Loaf) cannot be released this way yet")
+        raise ValueError(f"the build has no {sheet.name}: its Docs Pipeline run made no order files (pcb_fab)")
     if blocked := sorted(p.name for p in build.rglob("*NOT_FOR_ORDER*")):
         raise ValueError(f"the build is not for order: {', '.join(blocked)}")
     lines = sheet.read_text(encoding="utf-8").splitlines()
@@ -112,8 +113,10 @@ def package(checkout: Path, build: Path, out: Path, stamp: str) -> dict[str, obj
     iboms = sorted(build.glob("BoM/*-ibom.html"))
     if len(iboms) != 1:
         raise ValueError(f"expected one BoM/*-ibom.html in the build, found {len(iboms)}")
-    names = ["JLC_gerbers.zip", "JLC_BOM.csv", "JLC_CPL.csv", "hand_assembly.csv", "JLC_alignment.csv"]
-    names += ["JLC_panel_top.png", "JLC_panel_bottom.png"]
+    names = ["JLC_gerbers.zip", "hand_assembly.csv"]
+    # A bare board is ordered as the board itself (jlc_order.py): JLC places nothing, and there is no panel.
+    if "- {}: {}".format(*jlc_order.SINGLE_PCB) not in lines:
+        names += ["JLC_BOM.csv", "JLC_CPL.csv", "JLC_alignment.csv", "JLC_panel_top.png", "JLC_panel_bottom.png"]
     files = [sheet, *(build / "JLC" / f"{board}_{name}" for name in names)]
     files += [build / "Schematic.pdf", build / "PCB.pdf", iboms[0]]
     files += [build / "Images" / "board_top.png", build / "Images" / "board_bottom.png", checkout / "LICENSE"]

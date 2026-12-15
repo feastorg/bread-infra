@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -42,6 +43,8 @@ JOB = {
     ],
 }
 TWO_OZ = baseline(core="1.44").replace("0.035", "0.07")
+# A part JLC places, so the board is not bare.
+JLC_PART = footprint("R1", "C17414")
 
 
 class OrderSheet(unittest.TestCase):
@@ -56,13 +59,22 @@ class OrderSheet(unittest.TestCase):
         self.sheet = self.jlc / "Slice_RLAY_JLC_order.md"
         self.zip = self.jlc / "Slice_RLAY_JLC_gerbers.zip"
         self.not_for_order = self.jlc / "Slice_RLAY_JLC_gerbers_NOT_FOR_ORDER.zip"
-        self.zip.write_text("new")
+        self.gerbers(panel=True)
         self.job = copy.deepcopy(JOB)
         self.board(baseline() + footprint("R1", "C17414") + STAMP_TEXT)
         self.cpl("top", "bottom")
         self.write("JLC_BOM", '"Comment","Designator","Footprint","LCSC Part #"\n"10k","R1,R2","R_0805","C17414"\n')
         self.write("JLC_alignment", "ref,lcsc,result,notes\nR1,C17414,ok,\n")
         self.write("hand_assembly", "Reference,Value,Footprint,MPN,Description\nJ3 J4,x,x,x,\nA1,x,x,x,\n")
+
+    def gerbers(self, panel: bool) -> bytes:
+        """The Gerber zip, as KiBot's jlc_zip writes it: files named after the PCB they were plotted from, the
+        panel's or the board's own."""
+        stem = "Slice_RLAY_panel" if panel else "BREAD_Slice"
+        with zipfile.ZipFile(self.zip, "w") as z:
+            for name in (f"{stem}-F_Cu.gtl", f"{stem}-Edge_Cuts.gm1", f"{stem}-PTH.drl"):
+                z.writestr(name, "G04*")
+        return self.zip.read_bytes()
 
     def write(self, name: str, text: str) -> None:
         (self.jlc / f"Slice_RLAY_{name}.csv").write_text(text)
@@ -157,7 +169,6 @@ class OrderSheet(unittest.TestCase):
             (["top", "top"], "Economic, top side"),
             (["bottom"], "Economic, bottom side"),
             (["top", "bottom"], "Standard, both sides"),
-            ([], "none, a bare board: JLC places no part"),
         ):
             with self.subTest(sides=sides):
                 self.cpl(*sides)
@@ -170,7 +181,7 @@ class OrderSheet(unittest.TestCase):
         self.cpl("top")
         for side in ("Top", "Bottom"):
             self.layer(f"{side} Solder Mask")["Color"] = "Black"
-        self.board(baseline(mask=("Black", "Black")), [{"item": "fab.mask", "reason": "optics"}])
+        self.board(baseline(mask=("Black", "Black")) + JLC_PART, [{"item": "fab.mask", "reason": "optics"}])
         lines = self.lines()
         self.assertEqual(lines[0], "Ready to order")
         self.assertIn("- PCB color: Black", lines)
@@ -202,8 +213,87 @@ class OrderSheet(unittest.TestCase):
         self.board(baseline() + STAMP_TEXT.replace("SOURCE_STAMP", "SOURCE_STAMP_PATH"))
         self.assertIn("- Stamp on the silkscreen: none on this board", self.lines())
 
+    def bare(self) -> None:
+        """A board whose fitted parts are all by hand: an empty BOM and CPL, as KiBot writes them."""
+        self.board(baseline() + footprint("R1", "hand") + STAMP_TEXT)
+        self.cpl()
+        self.write("JLC_BOM", '"Comment","Designator","Footprint","LCSC Part #"\n')
+        self.write("JLC_alignment", "ref,lcsc,result,notes\n")
+        self.gerbers(panel=False)
+
+    def test_a_bare_board_is_ordered_as_a_plain_pcb(self):
+        self.bare()
+        lines = self.lines()
+        self.assertEqual(lines[0], "Ready to order")
+        self.assertIn("- PCB assembly: none, a bare board: JLC places no part", lines)
+        self.assertIn("- Board size: 70.0 x 100.0 mm", lines)
+        files = lines[lines.index("## Files to upload") + 2 : lines.index("## The same on every board") - 1]
+        self.assertEqual(files, ["- Gerber file: `Slice_RLAY_JLC_gerbers.zip`, the board itself, not a panel"])
+        form = lines[lines.index("## The same on every board") + 2 : lines.index("## By hand") - 1]
+        self.assertEqual(
+            form,
+            [
+                "- Delivery format: Single PCB",
+                "- Via covering: Tented, no epoxy fill",
+                "- Product description: Development Board, HS code 847330",
+            ],
+        )
+        self.assertEqual(lines[lines.index("## By hand") + 2 :], ["1. Choose the quantity.", "2. Pay."])
+        for gone in ("BOM lines", "Parts JLC places", "Check first in JLC's preview", "BOM and CPL", "rails"):
+            with self.subTest(gone):
+                self.assertFalse([line for line in lines if gone in line])
+        self.assertIn("- Parts by hand: 3, listed in `Slice_RLAY_hand_assembly.csv`", lines)
+
+    def test_a_cpl_on_a_bare_board_is_a_reason(self):
+        self.bare()
+        self.cpl("top")
+        self.assertEqual(
+            self.reasons(self.lines()),
+            ["the CPL places 1 part(s), but the board is bare: no fitted part has a C-number"],
+        )
+
+    def test_a_board_with_jlc_parts_and_no_cpl_is_a_reason(self):
+        self.cpl()
+        self.assertIn("the board has JLC parts, but the CPL places none", self.reasons(self.lines()))
+
+    def test_the_gerber_zip_must_match_the_board(self):
+        """A board whose hardware/Makefile predates bare boards still zips the panel: its sheet must not say the
+        board itself. And an assembly order's zip is the panel's, with its rails and fiducials."""
+        self.bare()
+        self.gerbers(panel=True)
+        self.assertIn(
+            "the Gerber zip is the panel's, but the board is bare: copy templates/hardware.Makefile",
+            self.reasons(self.lines()),
+        )
+        self.board(baseline() + JLC_PART + STAMP_TEXT)
+        self.cpl("top")
+        self.gerbers(panel=False)
+        self.assertIn(
+            "the Gerber zip is the board's own, but JLC places parts on it: it needs the panel",
+            self.reasons(self.lines()),
+        )
+
+    def test_is_bare_answers_for_make(self):
+        not_bare = lambda: self.board(baseline() + JLC_PART)  # noqa: E731
+        for setup, answer in ((self.bare, "bare\n"), (not_bare, "assembled\n")):
+            with self.subTest(answer=answer):
+                setup()
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    status = jlc_order.main([str(self.repo), "--is-bare"])
+                self.assertEqual((status, out.getvalue()), (0, answer))
+
+    def test_is_bare_fails_with_no_board(self):
+        for pcb in (self.repo / "hardware").glob("*.kicad_pcb"):
+            pcb.unlink()
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            status = jlc_order.main([str(self.repo), "--is-bare"])
+        self.assertEqual((status, out.getvalue()), (1, ""))
+        self.assertIn("no .kicad_pcb", err.getvalue())
+
     def test_no_stamp_on_the_silkscreen_is_a_note_only(self):
-        self.board(baseline())
+        self.board(baseline() + JLC_PART)
         lines = self.lines()
         self.assertEqual(lines[0], "Ready to order")
         self.assertIn("- Stamp on the silkscreen: none on this board", lines)
@@ -214,10 +304,10 @@ class OrderSheet(unittest.TestCase):
         for name in ("JLC_gerbers.zip", "JLC_CPL.csv", "JLC_BOM.csv", "JLC_alignment.csv", "hand_assembly.csv"):
             with self.subTest(name=name):
                 path = self.jlc / f"Slice_RLAY_{name}"
-                text = path.read_text()
+                data = path.read_bytes()
                 path.unlink()
                 self.assert_fails(path.name)
-                path.write_text(text)
+                path.write_bytes(data)
 
     def test_one_job_file_only(self):
         (self.out / "Gerbers" / "other-job.gbrjob").write_text("{}")
@@ -276,7 +366,7 @@ class OrderSheet(unittest.TestCase):
 
     def test_a_baseline_warning_is_a_reason(self):
         self.job["GeneralSpecs"]["Finish"] = "Immersion gold"
-        self.board(baseline(finish="Immersion gold"))
+        self.board(baseline(finish="Immersion gold") + JLC_PART)
         lines = self.lines()
         self.assertEqual(
             self.reasons(lines),
@@ -288,10 +378,10 @@ class OrderSheet(unittest.TestCase):
         for name in ("F.Cu", "B.Cu"):
             self.layer(name)["Thickness"] = 0.07
         self.cpl("top")
-        self.board(TWO_OZ)
+        self.board(TWO_OZ + JLC_PART)
         msg = "copper: BREAD_Slice.kicad_pcb: outer copper F.Cu 0.07 mm, B.Cu 0.07 mm, expected 0.035 mm (1 oz)"
         self.assertEqual(self.reasons(self.lines()), [msg])
-        self.board(TWO_OZ, [{"item": "copper", "reason": "7 A heater path"}])
+        self.board(TWO_OZ + JLC_PART, [{"item": "copper", "reason": "7 A heater path"}])
         lines = self.lines()
         self.assertEqual(lines[0], "Ready to order")
         self.assertIn("- Outer copper weight: 2 oz", lines)
@@ -299,14 +389,17 @@ class OrderSheet(unittest.TestCase):
         self.assertIn(f"- {msg}; excepted: 7 A heater path", lines)
 
     def test_a_part_not_ready_to_order_is_a_reason(self):
-        self.board(baseline() + footprint("R1", ""))
+        self.board(baseline() + footprint("R1", "") + footprint("R2", "C17414"))
         self.assertEqual(self.reasons(self.lines()), ["R1: SMD with no LCSC (a C-number, or `hand`)"])
 
     def test_a_via_in_a_pasted_pad_is_a_reason(self):
         via = '(via (at 0 0) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu"))\n'
         self.board(baseline() + footprint("R1", "C17414") + via)
         self.assertIn("R1 pad 1: via at (0, 0) in a pad with paste", self.reasons(self.lines()))
+        # A test pad has nothing to buy, so the board is bare and its CPL empty.
         self.board(baseline() + footprint("TP1", "C17414", paste=False) + via)
+        self.cpl()
+        self.gerbers(panel=False)
         self.assertEqual(self.lines()[0], "Ready to order")
 
     # the stamp and the zip
@@ -319,7 +412,7 @@ class OrderSheet(unittest.TestCase):
             "",
         ):
             with self.subTest(stamp=stamp):
-                self.zip.write_text("new")
+                new = self.gerbers(panel=True)
                 self.not_for_order.write_text("stale")
                 lines = self.lines(stamp)
                 want = f"source stamp: `{stamp or 'none'}` is not a commit to order from"
@@ -327,15 +420,16 @@ class OrderSheet(unittest.TestCase):
                 self.assertIn("- Gerber file: `Slice_RLAY_JLC_gerbers_NOT_FOR_ORDER.zip`", lines)
                 self.assertFalse([line for line in lines if line.startswith("- Source:")])
                 self.assertFalse(self.zip.exists())
-                self.assertEqual(self.not_for_order.read_text(), "new")
+                self.assertEqual(self.not_for_order.read_bytes(), new)
 
     def test_a_good_stamp_removes_the_stale_zip_and_nothing_else(self):
         self.not_for_order.write_text("stale")
         other = self.jlc / "Slice_HEAT_JLC_gerbers_NOT_FOR_ORDER.zip"
         other.write_text("another board's")
+        new = self.zip.read_bytes()
         self.lines()
         self.assertFalse(self.not_for_order.exists())
-        self.assertEqual(self.zip.read_text(), "new")
+        self.assertEqual(self.zip.read_bytes(), new)
         self.assertTrue(other.exists())
 
     def test_only_the_stamp_renames_the_zip(self):
