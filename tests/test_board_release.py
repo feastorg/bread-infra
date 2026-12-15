@@ -143,10 +143,14 @@ class Find(unittest.TestCase):
             with self.subTest(tag=tag):
                 self.refused("is not the board's revision, r1: expected r1", tag)
 
-    def test_a_repo_with_a_slice_and_a_grain_manifest(self):
-        (self.repo / "slice.yaml").write_text('schema_version: "2.1"\n')
-        self.grain("r1")
-        self.refused("both slice.yaml and grain.yaml", "r1")
+    def test_a_repo_with_a_grain_and_another_manifest(self):
+        for other in ("slice.yaml", "loaf.yaml"):
+            with self.subTest(other):
+                for name in ("slice.yaml", "loaf.yaml"):
+                    (self.repo / name).unlink(missing_ok=True)
+                (self.repo / other).write_text('schema_version: "2.1"\n')
+                self.grain("r1")
+                self.refused(f"both {other} and grain.yaml", "r1")
 
     def test_a_grain_revision_has_no_generation(self):
         for rev in ("G3 r1", "R1", "r1 2026", "1"):
