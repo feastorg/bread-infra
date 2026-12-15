@@ -51,7 +51,8 @@ placement alignment below, per C-number.
 `make pcb_fab` ends with `scripts/jlc_order.py`, which writes `<board>_JLC_order.md` from the
 files the build made. Its first line is `Ready to order` or `DO NOT ORDER`, with the reasons:
 
-- the source stamp is not a commit;
+- the source stamp is not a commit. A commit says what the files were built from, not that
+  it is on the default branch: order from a release, which checks that ("Releasing a board");
 - a value is not set in the board file, is not the same on both sides, or is a copper weight
   it does not know. The sheet shows what it found, never the baseline in its place;
 - a "Fabrication baseline" or copper weight warning that the manifest does not except. An

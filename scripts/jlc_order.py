@@ -93,7 +93,7 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
     ready = source_stamp.orderable(stamp)
     if not ready:
         reasons.append(f"source stamp: `{stamp or 'none'}` is not a commit to order from")
-    m = re.fullmatch(r"(\S+) (.+?) (\S+ preview|\S+)", stamp)
+    m = re.fullmatch(r"(\S+) (.+?) (\S+)", stamp)
     url, revision, commit = m.groups() if m else ("", "NOT SET", "NOT SET")
     fields += [("Board", board), ("Revision", revision), ("Commit", commit)]
     if ready:

@@ -24,8 +24,7 @@ same thing. Example:
     A local build stamps the commit, with `+dirty` as above.
 
 The stamp never contains a double quote, a dollar sign, a backtick or a backslash: hardware/Makefile and the
-KiBot config quote it, and the shell reads it. A ref name in a placeholder is cut down to safe characters; any
-other part holding one of them is an error.
+KiBot config quote it, and the shell reads it. A part holding one of them is an error.
 """
 
 from __future__ import annotations
