@@ -10,6 +10,15 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.1 — 2026-12-15
+
+Bare boards ordered as the board itself, schematic-only parts on the
+hand-assembly list, and placement rows for nano-328p's JLC parts (#192). A
+board takes the bare-board flow by copying `templates/hardware.Makefile` with
+the pin bump.
+
 ### Added
 - A bare board, with no fitted part whose `LCSC` is a C-number, is ordered as
   the board itself (#188). `hardware/Makefile` asks `jlc_order.py --is-bare`
