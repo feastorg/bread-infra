@@ -5,10 +5,11 @@ Usage:
     board_release.py find <board repo> --branch main [--tag g3-r1]
     board_release.py package <board repo> --build <kibot-site> --out <folder>    (reads $SOURCE_STAMP)
 
-`find` computes the checkout's source stamp and checks that its revision is the tag (`G3 r1` is `g3-r1`), that the
-commit is on the default branch and that the tag has no release yet. Then it finds the default branch's Docs
-Pipeline run that built this commit. It never asks for a new build: KiCad-Master-Lib moves, so a rebuild can differ
-from the one main made. Without --tag, a dry run, the tag is the one the revision names.
+`find` computes the checkout's source stamp and checks that its revision is the tag (`G3 r1` is `g3-r1`; a Grain,
+whose repo has a grain.yaml, has no generation, and its `r1` is `r1`), that the commit is on the default branch
+and that the tag has no release yet. Then it finds the default branch's Docs Pipeline run that built this commit. It
+never asks for a new build: KiCad-Master-Lib moves, so a rebuild can differ from the one main made. Without --tag, a
+dry run, the tag is the one the revision names.
 
 `package` checks that build's order sheet against the stamp and writes <board>-<tag>-jlc.zip: what it takes to order
 the board, with SHA256SUMS. The same build always gives the same bytes.
@@ -32,14 +33,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import source_stamp  # noqa: E402
 
-STAMP = re.compile(r"\S+/([\w.-]+) (G[0-9]+ r[0-9]+) ([0-9a-f]{7})")
+# A Slice's or a Loaf's revision, and a Grain's, which has no generation (spec/grain/grain-manifest-spec.md).
+REVISION = {False: ("G[0-9]+ r[0-9]+", "G3 r1"), True: ("r[0-9]+", "r1")}
 
 
-def read_stamp(stamp: str) -> tuple[str, str, str, str]:
+def is_grain(checkout: Path) -> bool:
+    return (checkout / "grain.yaml").is_file()
+
+
+def read_stamp(stamp: str, grain: bool) -> tuple[str, str, str, str]:
     """The board, revision, tag and short commit a stamp names."""
-    m = STAMP.fullmatch(stamp)
+    revision, example = REVISION[grain]
+    m = re.fullmatch(rf"\S+/([\w.-]+) ({revision}) ([0-9a-f]{{7}})", stamp)
     if not m:
-        raise ValueError(f"source stamp {stamp!r} does not name a revision like `G3 r1` and a commit")
+        raise ValueError(f"source stamp {stamp!r} does not name a revision like `{example}` and a commit")
     board, revision, commit = m.groups()
     return board, revision, revision.lower().replace(" ", "-"), commit
 
@@ -71,7 +78,7 @@ def find_run(repo: str, sha: str, branch: str) -> int:
 
 def find(checkout: Path, branch: str, tag: str) -> dict[str, object]:
     stamp = source_stamp.stamp(checkout, dict(os.environ))
-    board, revision, want, _ = read_stamp(stamp)
+    board, revision, want, _ = read_stamp(stamp, is_grain(checkout))
     if tag and tag != want:
         raise ValueError(f"tag {tag!r} is not the board's revision, {revision}: expected {want}")
     sha = source_stamp.git(checkout, "rev-parse", "HEAD")
@@ -84,7 +91,7 @@ def find(checkout: Path, branch: str, tag: str) -> dict[str, object]:
 
 
 def package(checkout: Path, build: Path, out: Path, stamp: str) -> dict[str, object]:
-    board, _, tag, commit = read_stamp(stamp)
+    board, _, tag, commit = read_stamp(stamp, is_grain(checkout))
     sheet = build / "JLC" / f"{board}_JLC_order.md"
     if not sheet.is_file():
         raise ValueError(f"the build has no {sheet.name}: a bare board (a Loaf) cannot be released this way yet")

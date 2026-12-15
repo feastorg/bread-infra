@@ -118,11 +118,36 @@ class Find(unittest.TestCase):
                 self.refused("is not the board's revision, G3 r1: expected g3-r1", tag)
 
     def test_a_revision_that_names_no_tag(self):
-        for rev in ("R0 2021", "G3", "G3 r1 11-2026", "g3 r1"):
+        for rev in ("R0 2021", "G3", "G3 r1 11-2026", "g3 r1", "r1"):
             with self.subTest(rev=rev):
                 self.board(rev)
                 git(self.repo, "commit", "-qam", "rev")
                 self.refused("does not name a revision")
+
+    def grain(self, rev: str) -> None:
+        (self.repo / "grain.yaml").write_text('grain_schema_version: "1.1"\n')
+        self.board(rev)
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-qm", "grain")
+        self.sha = git(self.repo, "rev-parse", "HEAD")
+        git(self.repo, "update-ref", "refs/remotes/origin/main", self.sha)
+        self.runs = [self.a_run(7)]
+
+    def test_a_grain_is_tagged_with_its_revision_alone(self):
+        self.grain("r1")
+        code, outputs, err = self.find("r1")
+        self.assertEqual((code, err), (0, ""))
+        stamp = f"github.com/{REPO} r1 {self.sha[:7]}"
+        self.assertEqual(outputs, {"stamp": stamp, "title": "Slice_RLAY r1", "run_id": "7"})
+        for tag in ("r2", "g3-r1", "R1", "r1-rc1"):
+            with self.subTest(tag=tag):
+                self.refused("is not the board's revision, r1: expected r1", tag)
+
+    def test_a_grain_revision_has_no_generation(self):
+        for rev in ("G3 r1", "R1", "r1 2026", "1"):
+            with self.subTest(rev=rev):
+                self.grain(rev)
+                self.refused("does not name a revision like `r1`", "r1")
 
     def test_a_changed_tree(self):
         with (self.repo / "hardware" / "B.kicad_pcb").open("a") as f:
@@ -285,6 +310,15 @@ class Package(unittest.TestCase):
             with self.subTest(stamp):
                 self.refused("does not name a revision", stamp)
 
+    def test_a_grain_package_is_named_by_its_revision(self):
+        (self.repo / "grain.yaml").write_text('grain_schema_version: "1.1"\n')
+        grain = STAMP.replace("G3 r1", "r1")
+        self.sheet.write_text(SHEET.replace(STAMP, grain))
+        self.refused("does not name a revision like `r1`")
+        code, outputs, err = self.package(grain)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(outputs["asset"], str(self.out / "Slice_RLAY-r1-jlc.zip"))
+
 
 class Workflow(unittest.TestCase):
     def setUp(self):
@@ -299,7 +333,8 @@ class Workflow(unittest.TestCase):
 
     def test_the_caller_runs_on_a_revision_tag_or_by_hand(self):
         # YAML 1.1 reads the bare key `on` as true.
-        self.assertEqual(self.caller[True], {"push": {"tags": ["g[0-9]+-r[0-9]+"]}, "workflow_dispatch": None})
+        tags = ["g[0-9]+-r[0-9]+", "r[0-9]+"]
+        self.assertEqual(self.caller[True], {"push": {"tags": tags}, "workflow_dispatch": None})
         uses = self.caller["jobs"]["release"]["uses"]
         self.assertRegex(uses, r"^feastorg/bread-infra/\.github/workflows/board-release\.yml@v\d+\.\d+\.\d+$")
 

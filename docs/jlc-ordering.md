@@ -345,7 +345,9 @@ workflow file of the tagged commit, and without one the tag does nothing.
 1. Read the order sheet of main's newest build: it must say `Ready to order`. Running the
    board's Release workflow by hand on main makes the package as an artifact and releases
    nothing.
-2. Tag that commit with the board's revision, `g3-r1` for a title-block `rev` of `G3 r1`:
+2. Tag that commit with the board's revision, `g3-r1` for a title-block `rev` of `G3 r1`.
+   A Grain has no generation: its `rev` is `r1` and its tag `r1`
+   ([Grain manifest](../spec/grain/grain-manifest-spec.md#title-block-and-releases)).
 
    ```sh
    git tag -a g3-r1 -m "G3 r1" <commit>
