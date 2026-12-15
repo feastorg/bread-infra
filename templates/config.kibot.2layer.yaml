@@ -209,15 +209,18 @@ outputs:
             type: railstb
             width: 5
             space: 2
+          # JLC's minimum for a breakaway with mouse bites is 5 mm (docs/jlc-ordering.md, "The JLC panel").
           tabs:
             type: spacing
-            width: 3
+            width: 5.5
             spacing: 25
-          # Holes tangent to the board edge, so the board's outline stays as drawn.
+          # Holes tangent to the board edge, so the board's outline stays as drawn. KiKit spreads
+          # int(5.5 / 0.75) + 1 = 8 holes over a 5.5 mm tab: 0.786 mm apart, 0.29 mm between holes, within
+          # JLC's 0.2-0.3 and over the boards' 0.25 mm hole-to-hole rule.
           cuts:
             type: mousebites
             drill: 0.5
-            spacing: 0.8
+            spacing: 0.75
             offset: -0.25
           # 3 per side, on the rails: KiKit puts them on both sides, at three of the four corners.
           fiducials:

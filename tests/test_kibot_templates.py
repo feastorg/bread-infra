@@ -292,6 +292,23 @@ class KiBotTemplates(unittest.TestCase):
         # Every job that runs on a pull request; deploy-pages never does.
         self.assertEqual(set(ok["needs"]), set(wf["jobs"]) - {"ok", "deploy-pages"})
 
+    def test_mouse_bites_meet_jlcs_rules(self):
+        """JLC's capabilities ("Outline", "Mouse bites Panel"): a breakaway with mouse bites at least 5 mm wide,
+        holes of 0.5-0.8 mm recommended, 0.2-0.3 mm between them; and the boards' own 0.25 mm hole-to-hole rule.
+        KiKit (panelize.py, makeMouseBites) spreads int(length / spacing) + 1 holes evenly over a cut as long as
+        its tab, so the pitch is what that gives, not the spacing set."""
+        for cfg_name in CONFIGS:
+            with self.subTest(cfg=cfg_name):
+                (cfg,) = outputs(cfg_name)["jlc_panel"]["options"]["configs"]
+                tab, cuts = cfg["tabs"]["width"], cfg["cuts"]
+                self.assertGreaterEqual(tab, 5)
+                self.assertTrue(0.5 <= cuts["drill"] <= 0.8)
+                for length in (tab - 0.01, tab, tab + 0.01):  # a cut a hair off its tab's width
+                    holes = int(length / cuts["spacing"]) + 1
+                    gap = length / (holes - 1) - cuts["drill"]
+                    # 0.25: the boards' hole-to-hole rule, which KiCad's DRC holds the panel's holes to.
+                    self.assertTrue(0.25 <= gap <= 0.3, f"{length} mm cut: {holes} holes, {gap:.3f} mm apart")
+
     def test_panel_rails_fiducials_and_tooling(self):
         (cfg,) = outputs(CONFIGS[0])["jlc_panel"]["options"]["configs"]
         self.assertEqual(cfg["layout"], {"type": "grid", "rows": 1, "cols": 1})

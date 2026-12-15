@@ -10,6 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Fixed
+- The JLC panel's mouse-bite tabs are 5.5 mm wide, over JLC's stated 5 mm
+  minimum for a breakaway with mouse bites; they were 3 mm. The holes are set
+  0.75 mm apart, which KiKit spreads to 8 per tab, 0.29 mm between holes:
+  inside JLC's recommended 0.2-0.3 mm and over the boards' 0.25 mm
+  hole-to-hole rule. The old 0.8 mm gave 4 per 3 mm tab, 0.5 mm apart. A
+  board takes this by copying its KiBot config template (#195).
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.1`, so a new board starts on the release.
