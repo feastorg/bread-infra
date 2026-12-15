@@ -315,7 +315,7 @@ class Package(unittest.TestCase):
                 self.refused(f"expected `{line.strip()}`")
 
     def test_a_stamp_that_is_no_commit(self):
-        for stamp in ("", "UNSTAMPED", STAMP + "+dirty", STAMP.replace("ed1e7ac", "PR-30 preview")):
+        for stamp in ("", "UNSTAMPED", STAMP + "+dirty", STAMP.replace("ed1e7ac", "PR-30")):
             with self.subTest(stamp):
                 self.refused("does not name a revision", stamp)
 

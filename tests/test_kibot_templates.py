@@ -2,7 +2,6 @@
 
 import re
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -138,43 +137,25 @@ class KiBotTemplates(unittest.TestCase):
             ("github.com/feastorg/Slice_RLAY G3 r1 PR-12", "github.com/feastorg/Slice_RLAY|G3 r1 PR-12"),
             ("github.com/feastorg/nano-328p r1 3049e3c+dirty", "github.com/feastorg/nano-328p|r1 3049e3c+dirty"),
             ("UNSTAMPED", "UNSTAMPED|UNSTAMPED"),
+            ("", "UNSTAMPED|UNSTAMPED"),
         ):
             with self.subTest(stamp):
                 run = self.make(show, "show", f"SOURCE_STAMP={stamp}")
                 self.assertEqual((run.returncode, run.stdout.strip()), (0, runs), run.stderr)
 
-    def test_pcb_fab_fails_when_a_stamp_text_misses_the_panel(self):
+    def test_pcb_fab_checks_the_stamp_reached_the_panel(self):
+        """After the board run makes the panel, before the panel run; the check is source_stamp.py --on-panel."""
         mk = (TEMPLATES / "hardware.Makefile").read_text()
         body = re.search(r"(?m)^pcb_fab:\n((?:\t.*\n)+)", mk)
         assert body
-        self.assertIn("\t$(STAMP_ON_PANEL)\n", body.group(1))
-        stamp = "github.com/feastorg/nano-328p r1 3049e3c"
-        with tempfile.TemporaryDirectory() as d:
-            board, panel = Path(d) / "b.kicad_pcb", Path(d) / "p.kicad_pcb"
-            cases = (
-                ("${SOURCE_STAMP}", stamp, None),
-                ("${SOURCE_STAMP}", "nothing", "SOURCE_STAMP"),
-                ("${SOURCE_STAMP_PATH} ${SOURCE_STAMP_REV}", "github.com/feastorg/nano-328p and r1 3049e3c", None),
-                ("${SOURCE_STAMP_PATH} ${SOURCE_STAMP_REV}", "github.com/feastorg/nano-328p", "SOURCE_STAMP_REV"),
-                ("${SOURCE_STAMP_PATH} ${SOURCE_STAMP_REV}", "r1 3049e3c", "SOURCE_STAMP_PATH"),
-                ("no stamp on this board", "nothing", None),
-            )
-            for on_board, on_panel, missing in cases:
-                with self.subTest(on_board=on_board, on_panel=on_panel):
-                    board.write_text(on_board)
-                    panel.write_text(on_panel)
-                    run = self.make(
-                        "check: ; $(STAMP_ON_PANEL)",
-                        "check",
-                        f"SOURCE_STAMP={stamp}",
-                        f"PRJ_PCB={board}",
-                        f"PANEL_PCB={panel}",
-                    )
-                    if missing:
-                        self.assertNotEqual(run.returncode, 0)
-                        self.assertIn(f"({missing}) is not on the JLC panel", run.stderr)
-                    else:
-                        self.assertEqual(run.returncode, 0, run.stderr)
+        cmds = body.group(1).replace("\\\n", " ").splitlines()
+        check = "\tpython3 $(INFRA)/scripts/source_stamp.py --on-panel $(PRJ_PCB) $(PANEL_PCB)"
+        self.assertEqual(cmds.index(check), len(cmds) - 3)
+
+    def test_the_panel_check_is_not_a_substring_grep(self):
+        """A run is part of the one-line stamp, so grepping the panel for its value passes when the run is gone."""
+        mk = (TEMPLATES / "hardware.Makefile").read_text()
+        self.assertNotIn("grep", mk)
 
     def test_jlc_bom_has_one_line_per_lcsc_number(self):
         self.assertEqual(outputs(CONFIGS[0])["jlc_bom"]["options"]["group_fields"], ["LCSC", "value"])

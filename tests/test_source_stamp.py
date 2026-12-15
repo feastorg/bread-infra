@@ -50,10 +50,11 @@ class Fixture(unittest.TestCase):
         return self.repo / "hardware" / "BREAD_Slice.kicad_pro"
 
     def kibot_writes(self, value: str) -> None:
-        """What KiBot's set_text_variables does: the variable in text_variables, written back with sorted keys,
-        indent 2 and no final newline."""
+        """What KiBot's set_text_variables does: each variable the templates set, in text_variables, written back
+        with sorted keys, indent 2 and no final newline."""
         data = json.loads(self.pro().read_text())
-        data["text_variables"]["SOURCE_STAMP"] = value
+        path, rev = value.split(" ", 1)
+        data["text_variables"].update(SOURCE_STAMP=value, SOURCE_STAMP_PATH=path, SOURCE_STAMP_REV=rev)
         self.pro().write_text(json.dumps(data, sort_keys=True, indent=2))
 
 
@@ -169,6 +170,62 @@ class Ci(Fixture):
         env = self.env("refs/heads/main", GITHUB_REPOSITORY="someone/Slice_X")
         env["GITHUB_SERVER_URL"] = "https://ghe.example.org/"
         self.assertTrue(source_stamp.stamp(self.repo, env).startswith("ghe.example.org/someone/Slice_X "))
+
+
+STAMP = "github.com/feastorg/nano-328p r1 3049e3c"
+RUNS = {"SOURCE_STAMP": STAMP, "SOURCE_STAMP_PATH": "github.com/feastorg/nano-328p", "SOURCE_STAMP_REV": "r1 3049e3c"}
+
+
+def texts(*items: str) -> str:
+    """A board or panel file holding these gr_text items, in KiCad 10's layout."""
+    return "(kicad_pcb\n" + "".join(f'\t(gr_text "{t}"\n\t\t(layer "F.SilkS")\n\t)\n' for t in items) + ")\n"
+
+
+class OnPanel(unittest.TestCase):
+    """pcb_fab's check: each stamp text on the board reached the JLC panel, as KiKit bakes it."""
+
+    def missing(self, board: list[str], panel: list[str]) -> list[str]:
+        return source_stamp.missing_on_panel(texts(*board), texts(*panel), RUNS)
+
+    def test_each_stamp_text_must_be_on_the_panel(self):
+        one, path, rev = "${SOURCE_STAMP}", "${SOURCE_STAMP_PATH}", "${SOURCE_STAMP_REV}"
+        cases = (
+            ([one], [STAMP], []),
+            ([one], ["nothing"], [one]),
+            (["src: " + one], ["src: " + STAMP], []),
+            ([path, rev], [RUNS["SOURCE_STAMP_PATH"], RUNS["SOURCE_STAMP_REV"]], []),
+            ([path, rev], [RUNS["SOURCE_STAMP_PATH"]], [rev]),
+            ([path, rev], [RUNS["SOURCE_STAMP_REV"]], [path]),
+            # Both runs dropped, the one line kept: a run is a part of the one line, never found inside it.
+            ([one, path, rev], [STAMP], [path, rev]),
+            # The path run dropped, the repo printed elsewhere as plain text that is not the run's own text.
+            (
+                [path, rev, "see github.com/feastorg/nano-328p"],
+                ["see github.com/feastorg/nano-328p", "r1 3049e3c"],
+                [path],
+            ),
+            (["no stamp on this board"], ["nothing"], []),
+        )
+        for board, panel, missing in cases:
+            with self.subTest(board=board, panel=panel):
+                self.assertEqual(self.missing(board, panel), missing)
+
+    def test_the_command_exits_1_and_names_what_is_missing(self):
+        with tempfile.TemporaryDirectory() as d:
+            board, panel = Path(d) / "b.kicad_pcb", Path(d) / "p.kicad_pcb"
+            board.write_text(texts("${SOURCE_STAMP_PATH}", "${SOURCE_STAMP_REV}"))
+            for on_panel, code in ((["r1 3049e3c"], 1), (["github.com/feastorg/nano-328p", "r1 3049e3c"], 0)):
+                with self.subTest(on_panel):
+                    panel.write_text(texts(*on_panel))
+                    run = subprocess.run(
+                        ["python3", str(ROOT / "scripts" / "source_stamp.py"), "--on-panel", str(board), str(panel)],
+                        capture_output=True,
+                        text=True,
+                        env={"PATH": "/usr/bin:/bin", **RUNS},
+                    )
+                    self.assertEqual(run.returncode, code, run.stderr)
+                    if code:
+                        self.assertIn("${SOURCE_STAMP_PATH}", run.stderr)
 
 
 class RepoPath(unittest.TestCase):

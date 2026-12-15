@@ -33,19 +33,10 @@ endif
 endif
 # The stamp in two runs, for a board too narrow for one line (OpenHPID decision 14): the repo, then the revision
 # and commit. A board prints ${SOURCE_STAMP}, or ${SOURCE_STAMP_PATH} and ${SOURCE_STAMP_REV}, apart if need be.
-SOURCE_STAMP_PATH:=$(firstword $(SOURCE_STAMP))
+SOURCE_STAMP_PATH:=$(or $(firstword $(SOURCE_STAMP)),UNSTAMPED)
 SOURCE_STAMP_REV:=$(or $(wordlist 2,$(words $(SOURCE_STAMP)),$(SOURCE_STAMP)),UNSTAMPED)
-# Exported for pcb_fab's check that the stamp reached the panel, and for its order sheet.
+# Exported for pcb_fab's check that the stamp reached the panel (source_stamp.py --on-panel) and its order sheet.
 export SOURCE_STAMP SOURCE_STAMP_PATH SOURCE_STAMP_REV
-# pcb_fab's check: every stamp text the board has reached the JLC panel. KiKit drops a text that crosses the
-# board outline without a word.
-define STAMP_ON_PANEL
-@for v in SOURCE_STAMP SOURCE_STAMP_PATH SOURCE_STAMP_REV; do \
-	if grep -qF "\$${$$v}" $(PRJ_PCB) && ! grep -qF -- "$$(printenv $$v)" $(PANEL_PCB); then \
-		echo "pcb_fab: the source stamp ($$v) is not on the JLC panel: KiKit drops a text that crosses the" \
-			"board outline, so make room for the longest stamp (a pull request or +dirty one)" >&2; exit 1; fi; \
-done
-endef
 # The panel run's KiBot config: config.kibot.yaml with the board's JLC rotations and origins (jlc_align.py).
 JLC_ALIGN=$(OUT_DIR)/jlc_align.kibot.yaml
 PRJ_SCH=BREAD_Slice.kicad_sch
@@ -79,7 +70,7 @@ pcb_fab:
 		print_pcb gerbers excellon_drill gerber_drills position \
 		board_top_png board_bottom_png \
 		jlc_bom jlc_panel
-	$(STAMP_ON_PANEL)
+	python3 $(INFRA)/scripts/source_stamp.py --on-panel $(PRJ_PCB) $(PANEL_PCB)
 	$(KIBOT) $(PANEL_OPS) -c $(JLC_ALIGN) -e $(PRJ_SCH) -b $(PANEL_PCB) -d $(OUT_DIR) \
 		jlc_zip jlc_cpl jlc_panel_top jlc_panel_bottom
 	python3 $(INFRA)/scripts/jlc_order.py .. --out $(OUT_DIR) --board $(BOARD)

@@ -58,7 +58,7 @@ jobs:
           path: _bread-infra
 
       # The silkscreen's source stamp, computed once before anything writes to the board's tree and exported for
-      # every make in this job (scripts/source_stamp.py). A pull request stamps a preview placeholder.
+      # every make in this job (scripts/source_stamp.py). A pull request stamps a placeholder, PR-<n>.
       - name: Source stamp
         run: |
           stamp=$(python3 _bread-infra/scripts/source_stamp.py .)
@@ -93,7 +93,7 @@ jobs:
           path: _bread-infra
 
       # The silkscreen's source stamp, computed once before anything writes to the board's tree and exported for
-      # every make in this job (scripts/source_stamp.py). A pull request stamps a preview placeholder.
+      # every make in this job (scripts/source_stamp.py). A pull request stamps a placeholder, PR-<n>.
       - name: Source stamp
         run: |
           stamp=$(python3 _bread-infra/scripts/source_stamp.py .)
@@ -128,7 +128,7 @@ jobs:
           path: _bread-infra
 
       # The silkscreen's source stamp, computed once before anything writes to the board's tree and exported for
-      # every make in this job (scripts/source_stamp.py). A pull request stamps a preview placeholder.
+      # every make in this job (scripts/source_stamp.py). A pull request stamps a placeholder, PR-<n>.
       - name: Source stamp
         run: |
           stamp=$(python3 _bread-infra/scripts/source_stamp.py .)
