@@ -136,7 +136,7 @@ class OrderSheet(unittest.TestCase):
                 "- BOM lines: 1",
                 "- Parts JLC places: 2",
                 "- Check first in JLC's preview: no part is marked",
-                "- Parts to solder by hand: 3, listed in `Slice_RLAY_hand_assembly.csv`",
+                "- Parts by hand: 3, listed in `Slice_RLAY_hand_assembly.csv`",
                 "",
                 "## Files to upload",
                 "",

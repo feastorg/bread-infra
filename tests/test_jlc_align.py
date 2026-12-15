@@ -462,6 +462,31 @@ class HandList(unittest.TestCase):
             ],
         )
 
+    def test_an_unplaced_part_is_not_schematic_only(self):
+        """A symbol with a footprint that is not on the board yet, or under another reference, is a layout behind
+        its schematic, not a part with no footprint: it stays off the list rather than being bought twice."""
+        sym, _ = hand_part("R9", "x:x", "", "tht", {"Value": "1k", "MPN": "x", "LCSC": "hand"})
+        sym = sym.replace(
+            '(property "Reference" "R9" (at 0 0 0))',
+            '(property "Reference" "R9" (at 0 0 0))\n\t\t(property "Footprint" "Resistor_SMD:R_0805" (at 0 0 0))',
+        )
+        self.board(
+            hand_part("J1", "Connector:PinHeader_1x02", "through_hole", "tht", {"Value": "Conn_01x02", "LCSC": "hand"}),
+            (sym, ""),
+        )
+        self.assertEqual(self.refs(), ["J1"])
+
+    def test_a_schematic_only_part_keeps_its_footprint_field_and_jlcs_rule(self):
+        def sch_only(ref: str, fields: dict) -> tuple[str, str]:
+            sym, _ = hand_part(ref, "x:x", "", "tht", fields)
+            return sym.replace("(on_board yes)", "(on_board no)"), ""
+
+        self.board(
+            sch_only("J1H", {"Value": "Housing", "MPN": "50-57-9402", "Footprint": "Connector_Molex:Housing_1x02"}),
+            sch_only("U9", {"Value": "Buffer", "MPN": "x", "LCSC": "C7171"}),
+        )
+        self.assertEqual(ja.hand_list(self.repo), [["J1H", "Housing", "Housing_1x02", "50-57-9402", ""]])
+
     def test_cli_writes_the_list_beside_a_failing_check(self):
         self.board(
             hand_part("NT1", "NetTie:NetTie-2_SMD_Pad2.0mm", "exclude_from_pos_files", "smd_no_paste", {}),

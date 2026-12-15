@@ -87,6 +87,18 @@ class Prefab(unittest.TestCase):
         self.part("J2", "TerminalBlock:PT_1x08", "through_hole", {"MPN": "1984840"})
         self.assertEqual(self.findings(), {})
 
+    def test_a_schematic_only_part_is_checked_too(self):
+        """A part with no footprint is still bought: it needs an MPN, and JLC cannot place it, so no C-number."""
+        self.part("R1", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C17414"})
+        self.symbols.append(symbol(["J1H"], {"Value": "Housing"}, on_board="no"))
+        self.symbols.append(symbol(["U9"], {"MPN": "x", "LCSC": "C7171"}, on_board="no"))
+        self.write()
+        parts = vb.prefab_parts(self.hw)[0] + vb.schematic_only_parts(self.hw)
+        self.assertEqual(
+            dict(vb.prefab_findings(parts)),
+            {"J1H": "no MPN", "U9": "C-number with no footprint: JLC cannot place it"},
+        )
+
     def test_malformed_lcsc_is_a_finding_on_any_part(self):
         self.part("R1", "Resistor_SMD:R_0805", "smd", {"MPN": "x", "LCSC": "C 17414"})
         self.part("J2", "TerminalBlock:PT_1x08", "through_hole", {"MPN": "x", "LCSC": "by hand"})
