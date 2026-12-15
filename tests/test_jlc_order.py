@@ -193,6 +193,15 @@ class OrderSheet(unittest.TestCase):
         self.write("JLC_alignment", 'ref,result\nR1,ok\nU1,"ok, check it in JLC\'s preview"\n')
         self.assertIn("- Check first in JLC's preview: U1", self.lines())
 
+    def test_a_stamp_in_two_runs_is_on_the_silkscreen(self):
+        runs = STAMP_TEXT.replace("SOURCE_STAMP", "SOURCE_STAMP_PATH") + STAMP_TEXT.replace(
+            "SOURCE_STAMP", "SOURCE_STAMP_REV"
+        ).replace("F.SilkS", "B.SilkS")
+        self.board(baseline() + runs)
+        self.assertIn(f"- Stamp on the silkscreen: {STAMP}", self.lines())
+        self.board(baseline() + STAMP_TEXT.replace("SOURCE_STAMP", "SOURCE_STAMP_PATH"))
+        self.assertIn("- Stamp on the silkscreen: none on this board", self.lines())
+
     def test_no_stamp_on_the_silkscreen_is_a_note_only(self):
         self.board(baseline())
         lines = self.lines()
@@ -304,7 +313,7 @@ class OrderSheet(unittest.TestCase):
 
     def test_a_stamp_that_is_no_commit_renames_the_zip(self):
         for stamp in (
-            "github.com/feastorg/Slice_RLAY G3 r1 PR-18 preview",
+            "github.com/feastorg/Slice_RLAY G3 r1 PR-18",
             "github.com/feastorg/Slice_RLAY G3 r1 fix/x preview",
             f"{STAMP}+dirty",
             "UNSTAMPED",

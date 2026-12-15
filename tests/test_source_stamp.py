@@ -146,9 +146,10 @@ class Ci(Fixture):
         self.assertTrue(source_stamp.stamp(self.repo, self.env("refs/tags/g3-r1")).endswith(self.sha))
 
     def test_pull_request_stamps_a_placeholder(self):
+        """Short, so it fits a narrow board's second run; its last word never reads as a commit."""
         self.assertEqual(
             source_stamp.stamp(self.repo, self.env("refs/pull/12/merge")),
-            "github.com/feastorg/Slice_X G3 r1 PR-12 preview",
+            "github.com/feastorg/Slice_X G3 r1 PR-12",
         )
 
     def test_other_branch_stamps_a_placeholder(self):
@@ -187,7 +188,16 @@ class RepoPath(unittest.TestCase):
     def test_only_a_stamp_ending_in_a_commit_is_orderable(self):
         head = "github.com/feastorg/Slice_X G3 r1"
         self.assertTrue(source_stamp.orderable(f"{head} 3049e3c"))
-        for tail in ("3049e3c+dirty", "PR-12 preview", "3049e3c preview", "3049e3", "3049e3c1", "3049e3g", "3049e3c\n"):
+        for tail in (
+            "3049e3c+dirty",
+            "PR-12",
+            "PR-1234567",
+            "3049e3c preview",
+            "3049e3",
+            "3049e3c1",
+            "3049e3g",
+            "3049e3c\n",
+        ):
             with self.subTest(tail=tail):
                 self.assertFalse(source_stamp.orderable(f"{head} {tail}"))
         for text in ("UNSTAMPED", "", "3049e3c"):

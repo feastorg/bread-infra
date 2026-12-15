@@ -1,6 +1,8 @@
 """Tests for the board KiBot templates. Run: python3 -m unittest discover tests"""
 
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -105,6 +107,75 @@ class KiBotTemplates(unittest.TestCase):
                 self.assertRegex(mk, rf'(?m)^{ops}=.* -E "SOURCE_STAMP=\$\(SOURCE_STAMP\)"')
         self.assertNotRegex(mk, r"\$\(KIBOT\)(?!.*\$\((?:EXTRA|PANEL)_OPS\))", "a KiBot run without the stamp")
 
+    def test_split_stamp_runs_reach_every_kibot_run(self):
+        """A narrow board prints the stamp as two runs (OpenHPID decision 14): ${SOURCE_STAMP_PATH} and
+        ${SOURCE_STAMP_REV}, filled like ${SOURCE_STAMP} and UNSTAMPED by default."""
+        for cfg in CONFIGS:
+            config, defaults = documents(cfg)
+            for name in ("SOURCE_STAMP_PATH", "SOURCE_STAMP_REV"):
+                with self.subTest(cfg=cfg, name=name):
+                    self.assertIn({"name": name, "text": f"@{name}@"}, config["preflight"]["set_text_variables"])
+                    self.assertEqual(defaults["definitions"][name], "UNSTAMPED")
+        mk = (TEMPLATES / "hardware.Makefile").read_text()
+        for ops in ("EXTRA_OPS", "PANEL_OPS"):
+            for name in ("SOURCE_STAMP_PATH", "SOURCE_STAMP_REV"):
+                with self.subTest(ops=ops, name=name):
+                    self.assertRegex(mk, rf'(?m)^{ops}=.* -E "{name}=\$\({name}\)"')
+
+    def make(self, target: str, *args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
+        """Run the template Makefile with GNU make, with a target added by --eval."""
+        return subprocess.run(
+            ["make", "--no-print-directory", "-f", str(TEMPLATES / "hardware.Makefile"), "--eval", target, *args],
+            capture_output=True,
+            text=True,
+            cwd=cwd,
+        )
+
+    def test_the_runs_split_the_stamp_between_the_path_and_the_revision(self):
+        show = 'show: ; @printf "%s|%s\\n" "$$SOURCE_STAMP_PATH" "$$SOURCE_STAMP_REV"'
+        for stamp, runs in (
+            ("github.com/feastorg/nano-328p r1 3049e3c", "github.com/feastorg/nano-328p|r1 3049e3c"),
+            ("github.com/feastorg/Slice_RLAY G3 r1 PR-12", "github.com/feastorg/Slice_RLAY|G3 r1 PR-12"),
+            ("github.com/feastorg/nano-328p r1 3049e3c+dirty", "github.com/feastorg/nano-328p|r1 3049e3c+dirty"),
+            ("UNSTAMPED", "UNSTAMPED|UNSTAMPED"),
+        ):
+            with self.subTest(stamp):
+                run = self.make(show, "show", f"SOURCE_STAMP={stamp}")
+                self.assertEqual((run.returncode, run.stdout.strip()), (0, runs), run.stderr)
+
+    def test_pcb_fab_fails_when_a_stamp_text_misses_the_panel(self):
+        mk = (TEMPLATES / "hardware.Makefile").read_text()
+        body = re.search(r"(?m)^pcb_fab:\n((?:\t.*\n)+)", mk)
+        assert body
+        self.assertIn("\t$(STAMP_ON_PANEL)\n", body.group(1))
+        stamp = "github.com/feastorg/nano-328p r1 3049e3c"
+        with tempfile.TemporaryDirectory() as d:
+            board, panel = Path(d) / "b.kicad_pcb", Path(d) / "p.kicad_pcb"
+            cases = (
+                ("${SOURCE_STAMP}", stamp, None),
+                ("${SOURCE_STAMP}", "nothing", "SOURCE_STAMP"),
+                ("${SOURCE_STAMP_PATH} ${SOURCE_STAMP_REV}", "github.com/feastorg/nano-328p and r1 3049e3c", None),
+                ("${SOURCE_STAMP_PATH} ${SOURCE_STAMP_REV}", "github.com/feastorg/nano-328p", "SOURCE_STAMP_REV"),
+                ("${SOURCE_STAMP_PATH} ${SOURCE_STAMP_REV}", "r1 3049e3c", "SOURCE_STAMP_PATH"),
+                ("no stamp on this board", "nothing", None),
+            )
+            for on_board, on_panel, missing in cases:
+                with self.subTest(on_board=on_board, on_panel=on_panel):
+                    board.write_text(on_board)
+                    panel.write_text(on_panel)
+                    run = self.make(
+                        "check: ; $(STAMP_ON_PANEL)",
+                        "check",
+                        f"SOURCE_STAMP={stamp}",
+                        f"PRJ_PCB={board}",
+                        f"PANEL_PCB={panel}",
+                    )
+                    if missing:
+                        self.assertNotEqual(run.returncode, 0)
+                        self.assertIn(f"({missing}) is not on the JLC panel", run.stderr)
+                    else:
+                        self.assertEqual(run.returncode, 0, run.stderr)
+
     def test_jlc_bom_has_one_line_per_lcsc_number(self):
         self.assertEqual(outputs(CONFIGS[0])["jlc_bom"]["options"]["group_fields"], ["LCSC", "value"])
 
@@ -141,7 +212,7 @@ class KiBotTemplates(unittest.TestCase):
             self.assertNotIn("hand_assembly", outputs(cfg))
         self.assertIn("$(PANEL_OPS) -c $(JLC_ALIGN) ", cmds[-2])  # the panel run takes its rules
         self.assertEqual(cmds[-1], "\tpython3 $(INFRA)/scripts/jlc_order.py .. --out $(OUT_DIR) --board $(BOARD)")
-        self.assertRegex(mk, r"(?m)^export SOURCE_STAMP$")
+        self.assertRegex(mk, r"(?m)^export SOURCE_STAMP SOURCE_STAMP_PATH SOURCE_STAMP_REV$")
         self.assertRegex(mk, r"(?m)^INFRA\?=\.\./_bread-infra$")
 
     def test_jlc_files_come_from_the_panel(self):

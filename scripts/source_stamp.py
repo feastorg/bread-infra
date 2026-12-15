@@ -19,7 +19,7 @@ same thing. Example:
     if it differs once SOURCE_STAMP is removed and the JSON is compared, not the text: KiBot rewrites the file
     in its own format. Untracked files never count, and neither does hardware/Generated/.
   * In GitHub Actions, only a push to the default branch or a tag stamps a commit. A pull request builds a merge
-    commit that never lands on a branch, so it stamps `PR-<n> preview`; any other ref stamps `<ref> preview`.
+    commit that never lands on a branch, so it stamps `PR-<n>`; any other ref stamps `<ref> preview`.
     A local build stamps the commit, with `+dirty` as above.
 
 The stamp never contains a double quote, a dollar sign, a backtick or a backslash: hardware/Makefile and the
@@ -121,7 +121,7 @@ def ci_preview(env: dict[str, str]) -> str | None:
     ref = env.get("GITHUB_REF", "")
     m = re.match(r"^refs/pull/(\d+)/", ref)
     if m:
-        return f"PR-{m.group(1)} preview"
+        return f"PR-{m.group(1)}"
     if ref.startswith("refs/tags/"):
         return None
     default = None

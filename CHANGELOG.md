@@ -11,6 +11,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Added
+- A board too narrow for the source stamp on one line can print it as two
+  runs, `${SOURCE_STAMP_PATH}` (the repo) and `${SOURCE_STAMP_REV}` (the
+  revision and commit), per OpenHPID decision 14. `hardware/Makefile` and the
+  KiBot templates fill both; the pre-fab check, the order sheet and
+  `make pcb_fab`'s panel check take the one line or both runs (#173).
 - `board_release.py` takes a Grain's revision, `r1`, in a repo with a
   `grain.yaml`, and its tag is `r1`; a Slice or a Loaf keeps `G3 r1` and
   `g3-r1`. `templates/release.yml` also runs on `r[0-9]+` tags. A tag that
@@ -35,6 +40,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   exports the board as STEP, keeps its cache.
 
 ### Changed
+- A pull request's build stamps `PR-<n>`, not `PR-<n> preview`: short enough
+  for a narrow board's second run, and still no commit to order from (#173).
 - `docs/jlc-ordering.md`, "Source stamp", says to measure the longest stamp,
   says a hand-run branch build stamps `<branch> preview`, as long as the
   branch name, and gives the font's measured
