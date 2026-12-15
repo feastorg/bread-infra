@@ -126,6 +126,21 @@ class Warnings(unittest.TestCase):
 
     # JLC side
 
+    def test_a_bare_board_has_no_jlc_part(self):
+        """Bare: no fitted part has a C-number, so JLC places nothing and the board is ordered as a plain PCB."""
+        cases = (
+            ([footprint("R1", "C17414")], False),
+            ([footprint("R1", "hand"), footprint("R2", "C17414", "B.Cu")], False),
+            ([footprint("R1", "hand"), footprint("J1", "")], True),
+            ([footprint("R1", "C17414", attr="smd dnp")], True),
+            ([footprint("TP1", "C17414", paste=False)], True),
+            ([], True),
+        )
+        for i, (parts, bare) in enumerate(cases):
+            with self.subTest(case=i):
+                self.board(parts=parts)
+                self.assertEqual(vb.bare_board(self.hw), bare)
+
     def test_jlc_part_on_bottom_warns(self):
         self.board(parts=[footprint("R1", "C17414", "B.Cu"), footprint("R2", "C17414", "F.Cu")])
         self.assertEqual(self.side(), [("jlc_side:R1", "warning")])

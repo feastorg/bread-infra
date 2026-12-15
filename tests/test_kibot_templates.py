@@ -2,12 +2,15 @@
 
 import re
 import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 import yaml
 
-TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES = ROOT / "templates"
 CONFIGS = ["config.kibot.2layer.yaml", "config.kibot.4layer.yaml"]
 JLC = {"jlc_zip", "jlc_bom", "jlc_cpl"}
 PANEL = {"jlc_panel", "jlc_panel_top", "jlc_panel_bottom", "jlc_gerbers", "jlc_drill"}
@@ -22,10 +25,34 @@ def outputs(name: str) -> dict[str, dict]:
     return {o["name"]: o for o in documents(name)[0]["outputs"]}
 
 
-def make_runs() -> dict[str, list[tuple[str, list[str]]]]:
+def make_value(name: str, *args: str, cwd: Path | None = None) -> str:
+    """A variable's value as GNU make sees it in the template, with these command-line settings."""
+    run = subprocess.run(
+        [
+            "make",
+            "--no-print-directory",
+            "-f",
+            str(TEMPLATES / "hardware.Makefile"),
+            "--eval",
+            f"v: ; @echo '$({name})'",
+            "v",
+            *args,
+        ],
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+        check=True,
+    )
+    return run.stdout.strip()
+
+
+def make_runs(bare: bool = False) -> dict[str, list[tuple[str, list[str]]]]:
     """Each Makefile target that makes outputs, as its KiBot runs: (the -b board, the output names after
-    `-d $(OUT_DIR)`). The erc and drc targets name a preflight to skip and make no outputs."""
+    `-d $(OUT_DIR)`), for a board with JLC parts or a bare one. The erc and drc targets name a preflight to skip
+    and make no outputs."""
     text = (TEMPLATES / "hardware.Makefile").read_text()
+    for name in ("BOARD_JLC", "PANEL_JLC"):
+        text = text.replace(f"$({name})", make_value(name, f"BARE={'bare' if bare else ''}", "SOURCE_STAMP=x"))
     out = {}
     for m in re.finditer(r"^(\w+):\n((?:\t.*\n)+)", text, re.M):
         runs = []
@@ -195,6 +222,24 @@ class KiBotTemplates(unittest.TestCase):
         self.assertEqual(cmds[-1], "\tpython3 $(INFRA)/scripts/jlc_order.py .. --out $(OUT_DIR) --board $(BOARD)")
         self.assertRegex(mk, r"(?m)^export SOURCE_STAMP SOURCE_STAMP_PATH SOURCE_STAMP_REV$")
         self.assertRegex(mk, r"(?m)^INFRA\?=\.\./_bread-infra$")
+
+    def test_a_bare_boards_gerbers_come_from_the_board(self):
+        """No part for JLC to place: the Gerber zip is the board itself, and the panel run makes only the CPL."""
+        board, panel = make_runs(bare=True)["pcb_fab"]
+        self.assertEqual(board[0], "$(PRJ_PCB)")
+        self.assertLessEqual({"jlc_bom", "jlc_panel", "jlc_gerbers", "jlc_drill", "jlc_zip"}, set(board[1]))
+        self.assertEqual(panel, ("$(PANEL_PCB)", ["jlc_cpl"]))
+
+    def test_bare_comes_from_the_board_file(self):
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_board_warnings import footprint
+
+        for lcsc, bare in (("hand", "bare"), ("C17414", "")):
+            with self.subTest(lcsc=lcsc), tempfile.TemporaryDirectory() as d:
+                hw = Path(d) / "board" / "hardware"
+                hw.mkdir(parents=True)
+                (hw / "b.kicad_pcb").write_text(f"(kicad_pcb (version 20260206)\n{footprint('R1', lcsc)})\n")
+                self.assertEqual(make_value("BARE", f"INFRA={ROOT}", "SOURCE_STAMP=x", cwd=hw), bare)
 
     def test_jlc_files_come_from_the_panel(self):
         # The first run makes the panel from the board; the second makes the Gerbers, the CPL and the renders

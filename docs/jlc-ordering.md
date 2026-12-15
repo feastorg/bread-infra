@@ -171,6 +171,17 @@ are the current templates (`templates/config.kibot.2layer.yaml` or `4layer`, and
 `templates/hardware.Makefile`). Copy both: the Makefile names outputs only the new config
 defines.
 
+### A bare board
+
+A board with no part for JLC to place, no fitted part whose `LCSC` is a C-number, is
+ordered as the board itself: no panel, no assembly. `hardware/Makefile` asks
+`jlc_order.py --is-bare` when it starts, and for a bare board the board run makes the Gerber
+zip from the board's own Gerbers and drill files, in JLC's format; the panel run makes only
+the CPL, which stays empty. The order sheet lists the Gerber zip alone, with "Single PCB"
+and none of the rail, BOM, CPL or assembly settings, and a release leaves out the BOM, the
+CPL, the alignment report and the panel renders. If KiBot's CPL still names a part, the
+sheet reads `DO NOT ORDER`: the board and its CPL disagree.
+
 ## Copper weight and assembly side
 
 Two rules keep an order on JLC's one-sided Economic assembly:
@@ -393,5 +404,6 @@ rebuilt, since KiCad-Master-Lib moves and a rebuild can differ. If no successful
 them, or they have expired, the release fails: run Docs Pipeline on main, then run the
 release again. That builds main's newest commit, so it helps only when the tag is on it.
 
-A released tag is never published again: a change to the board is a new revision. A bare
-board (a Loaf) has no order sheet and cannot be released this way yet.
+A released tag is never published again: a change to the board is a new revision. A build
+with no order sheet, such as a board whose `hardware/Makefile` predates `pcb_fab`'s order
+files, cannot be released this way.

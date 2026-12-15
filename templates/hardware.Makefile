@@ -37,6 +37,13 @@ SOURCE_STAMP_PATH:=$(or $(firstword $(SOURCE_STAMP)),UNSTAMPED)
 SOURCE_STAMP_REV:=$(or $(wordlist 2,$(words $(SOURCE_STAMP)),$(SOURCE_STAMP)),UNSTAMPED)
 # Exported for pcb_fab's check that the stamp reached the panel (source_stamp.py --on-panel) and its order sheet.
 export SOURCE_STAMP SOURCE_STAMP_PATH SOURCE_STAMP_REV
+# A bare board, with no part for JLC to place, is ordered as the board itself (jlc_order.py --is-bare): its
+# Gerber zip comes from the board run, not the panel, and the panel run makes only the CPL, which stays empty.
+ifeq ($(origin BARE),undefined)
+BARE:=$(shell python3 $(INFRA)/scripts/jlc_order.py .. --is-bare 2>/dev/null)
+endif
+BOARD_JLC=$(if $(BARE),jlc_gerbers jlc_drill jlc_zip)
+PANEL_JLC=$(if $(BARE),jlc_cpl,jlc_zip jlc_cpl jlc_panel_top jlc_panel_bottom)
 # The panel run's KiBot config: config.kibot.yaml with the board's JLC rotations and origins (jlc_align.py).
 JLC_ALIGN=$(OUT_DIR)/jlc_align.kibot.yaml
 PRJ_SCH=BREAD_Slice.kicad_sch
@@ -57,7 +64,7 @@ sch_fab:
 		print_sch interactive_bom bom_html bom_csv
 
 # pcb_fab also makes the JLC order files in Generated/JLC (docs/jlc-ordering.md): the BOM from the board,
-# then the Gerber zip, the CPL and the renders from the JLC panel.
+# then the Gerber zip, the CPL and the renders from the JLC panel; a bare board's Gerber zip is the board's own.
 # After the board run it checks that the source stamp reached the panel's silkscreen.
 # It starts by checking every JLC part against JLC's own footprint (jlc_align.py): it fails on a part
 # not yet checked or not aligned, and writes the alignment report, the panel run's rotation rules and the
@@ -69,10 +76,9 @@ pcb_fab:
 	$(KIBOT) $(EXTRA_OPS) -e $(PRJ_SCH) -b $(PRJ_PCB) -d $(OUT_DIR) \
 		print_pcb gerbers excellon_drill gerber_drills position \
 		board_top_png board_bottom_png \
-		jlc_bom jlc_panel
+		jlc_bom jlc_panel $(BOARD_JLC)
 	python3 $(INFRA)/scripts/source_stamp.py --on-panel $(PRJ_PCB) $(PANEL_PCB)
-	$(KIBOT) $(PANEL_OPS) -c $(JLC_ALIGN) -e $(PRJ_SCH) -b $(PANEL_PCB) -d $(OUT_DIR) \
-		jlc_zip jlc_cpl jlc_panel_top jlc_panel_bottom
+	$(KIBOT) $(PANEL_OPS) -c $(JLC_ALIGN) -e $(PRJ_SCH) -b $(PANEL_PCB) -d $(OUT_DIR) $(PANEL_JLC)
 	python3 $(INFRA)/scripts/jlc_order.py .. --out $(OUT_DIR) --board $(BOARD)
 
 erc_and_fab:
