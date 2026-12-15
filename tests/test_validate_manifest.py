@@ -43,6 +43,25 @@ LOAF_V2 = {
     "interconnect": {"slice_slots": 4, "bus": {"type": "i2c"}},
 }
 
+GRAIN = {
+    "grain_schema_version": "1.0",
+    "id": "nano-328p",
+    "name": "Nano 328P",
+    "category": "module",
+    "status": "prototype",
+    "summary": "Nano-format ATmega328P board.",
+    "license": {"hardware": "CERN-OHL-S-2.0"},
+    "repository": {"url": "https://github.com/feastorg/nano-328p"},
+    "hardware": {"form_factor": "arduino-nano", "pcb_layers": 2},
+}
+
+BAD_EXCEPTIONS = {
+    "no reason": {"item": "holes"},
+    "no item": {"reason": "why"},
+    "empty item": {"item": "", "reason": "why"},
+    "unknown key": {"item": "holes", "reason": "why", "owner": "me"},
+}
+
 
 class Manifests(unittest.TestCase):
     def check(self, filename, manifest):
@@ -79,16 +98,34 @@ class Manifests(unittest.TestCase):
             {"item": "zones.front_io:J2", "reason": "terminals on the top edge"},
         ]
         self.assertEqual(self.check("slice.yaml", m), ("slice.schema.v2.json", []))
-        bad = {
-            "no reason": {"item": "holes"},
-            "no item": {"reason": "why"},
-            "empty item": {"item": "", "reason": "why"},
-            "unknown key": {"item": "holes", "reason": "why", "owner": "me"},
-        }
-        for label, entry in bad.items():
+        for label, entry in BAD_EXCEPTIONS.items():
             with self.subTest(label):
                 m["hardware"]["exceptions"] = [entry]
                 self.assertNotEqual(self.check("slice.yaml", m)[1], [])
+
+    def test_grain_and_loaf_exceptions(self):
+        grain = copy.deepcopy(GRAIN)
+        grain["grain_schema_version"] = "1.1"
+        loaf = copy.deepcopy(LOAF_V2)
+        loaf["schema_version"] = "2.1"
+        for filename, m, schema in (
+            ("grain.yaml", grain, "grain.schema.json"),
+            ("loaf.yaml", loaf, "loaf.schema.v2.json"),
+        ):
+            with self.subTest(filename):
+                m["hardware"]["exceptions"] = [{"item": "jlc_side:C11", "reason": "bottom side", "issue": 5}]
+                self.assertEqual(self.check(filename, m), (schema, []))
+                for label, entry in BAD_EXCEPTIONS.items():
+                    with self.subTest(label):
+                        m["hardware"]["exceptions"] = [entry]
+                        self.assertNotEqual(self.check(filename, m)[1], [])
+
+    def test_grain_schema_versions(self):
+        for version, ok in (("1.0", True), ("1.1", True), ("1.2", False), ("2.0", False)):
+            with self.subTest(version):
+                m = copy.deepcopy(GRAIN)
+                m["grain_schema_version"] = version
+                self.assertEqual(self.check("grain.yaml", m)[1] == [], ok)
 
     def test_core(self):
         m = copy.deepcopy(SLICE_V2)

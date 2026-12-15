@@ -8,6 +8,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/)
 
 ## [Unreleased]
 
+### Added
+
+- Grain schema 1.1 and loaf schema 2.1: `hardware.exceptions` in
+  `schemas/grain.schema.json` and `schemas/loaf.schema.v2.json`, the same
+  entries as the slice's, for the copper weight, JLC side and fabrication
+  warnings (#171). Optional; a manifest that uses it says
+  `grain_schema_version: "1.1"` or `schema_version: "2.1"`.
+  `grain_schema_version` accepts `"1.0"` and `"1.1"`.
+
 ### Changed
 
 - Slice and loaf schema 2.x: the description of `status` says `released` means

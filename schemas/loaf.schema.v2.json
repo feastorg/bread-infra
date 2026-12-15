@@ -51,6 +51,32 @@
           "properties": {
             "layers": { "type": "integer", "minimum": 1 }
           }
+        },
+        "exceptions": {
+          "type": "array",
+          "description": "Loaf schema 2.1. Where the board knowingly differs from a fleet rule (docs/jlc-ordering.md): outer copper other than 1 oz, a JLC-placed part on B.Cu, or the fabrication baseline. validate_board.py reports a matching warning as excepted, and an exception that matches nothing as a warning. It reads only copper, jlc_side and fab items here: the format check is the Slice's.",
+          "items": {
+            "type": "object",
+            "required": ["item", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "item": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What differs, as the check names it: copper for the board's outer copper weight; jlc_side:<ref> for one JLC-placed part on B.Cu; fab.mask, fab.silk, fab.finish or fab.thickness for the fabrication baseline. It also covers the items under it (fab covers fab.mask)."
+              },
+              "reason": { "type": "string", "minLength": 1 },
+              "retire_by": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The change that would remove the exception."
+              },
+              "issue": {
+                "type": ["integer", "string"],
+                "description": "The issue that tracks it: a number in this repository, or a URL."
+              }
+            }
+          }
         }
       }
     },

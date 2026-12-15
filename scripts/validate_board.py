@@ -65,10 +65,10 @@ from inside KiCad and silently passes CI:
  10. Copper weight: the stackup's outer copper is 0.035 mm (1 oz). JLC takes the weight
      from the order form, not the board files, so nothing else sees a stackup that differs
      from the fleet's 1 oz; and JLC's Economic assembly is 1 oz only. A warning, never a
-     failure; slice.yaml hardware.exceptions item `copper` declares a board's reason.
+     failure; the manifest's hardware.exceptions item `copper` declares a board's reason.
 
  11. JLC side: no JLC-placed part (LCSC a C-number) on B.Cu. One such part makes the
-     order a two-sided Standard assembly. A warning, never a failure; slice.yaml
+     order a two-sided Standard assembly. A warning, never a failure; the manifest's
      hardware.exceptions item `jlc_side:<ref>` declares each part's reason.
      docs/jlc-ordering.md, "Copper weight and assembly side".
  12. Pre-fab: the board carries the source stamp, a text on a silkscreen layer holding
@@ -80,8 +80,9 @@ from inside KiCad and silently passes CI:
  13. Fabrication baseline: the board file says 1.6 mm, lead-free HASL, green mask and white
      silkscreen (spec/slice/design-constraints.md, "Fabrication Baseline"), and slice.yaml
      states the same thickness. The order form is filled from these values, and nothing else
-     reads them. A warning, never a failure; slice.yaml hardware.exceptions items
+     reads them. A warning, never a failure; the manifest's hardware.exceptions items
      `fab.thickness`, `fab.finish`, `fab.mask` and `fab.silk` declare a board's reason.
+     The manifest is slice.yaml, grain.yaml or loaf.yaml, whichever the repo has.
 
 Requires: KiCad-Master-Lib, via --master-lib or $KICAD_MASTER_LIB.
 """
@@ -1141,10 +1142,14 @@ def outer_copper(text: str) -> dict[str, float] | None:
     return out or None
 
 
+MANIFESTS = ("slice.yaml", "grain.yaml", "loaf.yaml")
+
+
 def manifest_exceptions(repo: Path) -> tuple[list[dict], list[str]]:
-    """slice.yaml's hardware.exceptions, and a note when they could not be read."""
-    manifest = repo / "slice.yaml"
-    if not manifest.is_file():
+    """The hardware.exceptions of the repo's manifest (slice.yaml, grain.yaml or loaf.yaml), and a note when they
+    could not be read."""
+    manifest = next((repo / name for name in MANIFESTS if (repo / name).is_file()), None)
+    if manifest is None:
         return [], []
     if yaml is None:
         return [], ["exceptions not read: PyYAML unavailable"]

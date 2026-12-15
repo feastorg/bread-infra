@@ -10,6 +10,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `validate_board.py` and `jlc_order.py` read `hardware.exceptions` from
+  `grain.yaml` or `loaf.yaml` when the repo has no `slice.yaml`, so a Grain
+  or a Loaf can except a copper weight, JLC side or fabrication warning
+  (#171). The format check stays the Slice's.
+
 ### Removed
 - `kibot-ci.yml`'s Fab job keeps no 3D model cache. Its outputs are all 2D
   (PDFs, Gerbers, drills, positions, BOMs, the panel and the pcbdraw

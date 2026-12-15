@@ -54,7 +54,7 @@ files the build made. Its first line is `Ready to order` or `DO NOT ORDER`, with
 - the source stamp is not a commit;
 - a value is not set in the board file, is not the same on both sides, or is a copper weight
   it does not know. The sheet shows what it found, never the baseline in its place;
-- a "Fabrication baseline" or copper weight warning that `slice.yaml` does not except. An
+- a "Fabrication baseline" or copper weight warning that the manifest does not except. An
   excepted one is listed with its reason, and the board stays orderable;
 - a part the pre-fab check finds not ready, or a via in a pad with paste.
 
@@ -185,8 +185,10 @@ Top rather than bottom: the case leaves 3.23 mm under a slice (`spec/slice/forma
 `height.bottom`), and parts on F.Cu have 21.57 mm. With no reflowed parts on B.Cu, the
 solder side is clear for the iron.
 
-A board that needs to break a rule says why in its `slice.yaml`, under
-`hardware.exceptions` ([manifest spec](../spec/slice/slice-manifest-spec.md)):
+A board that needs to break a rule says why in its manifest, under
+`hardware.exceptions`: `slice.yaml` ([manifest spec](../spec/slice/slice-manifest-spec.md)),
+`grain.yaml` ([spec](../spec/grain/grain-manifest-spec.md)) or `loaf.yaml`
+([spec](../spec/loaf/loaf-manifest-spec.md)):
 
 ```yaml
 hardware:
