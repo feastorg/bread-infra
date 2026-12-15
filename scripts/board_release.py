@@ -38,7 +38,10 @@ REVISION = {False: ("G[0-9]+ r[0-9]+", "G3 r1"), True: ("r[0-9]+", "r1")}
 
 
 def is_grain(checkout: Path) -> bool:
-    return (checkout / "grain.yaml").is_file()
+    grain = (checkout / "grain.yaml").is_file()
+    if grain and (checkout / "slice.yaml").is_file():
+        raise ValueError("the repo has both slice.yaml and grain.yaml, so its revision form is unknown: keep one")
+    return grain
 
 
 def read_stamp(stamp: str, grain: bool) -> tuple[str, str, str, str]:

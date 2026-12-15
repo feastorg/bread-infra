@@ -113,7 +113,7 @@ class Find(unittest.TestCase):
         self.assertEqual(outputs, {"stamp": stamp, "title": "Slice_RLAY G3 r1", "run_id": "7"})
 
     def test_a_tag_that_is_not_the_revision(self):
-        for tag in ("g3-r2", "g2-r1", "G3-r1", "g3-r1-rc1", "v1.0.0", "g3-r1\nrun_id=1", "$(id)"):
+        for tag in ("g3-r2", "g2-r1", "G3-r1", "g3-r1-rc1", "r1", "v1.0.0", "g3-r1\nrun_id=1", "$(id)"):
             with self.subTest(tag=tag):
                 self.refused("is not the board's revision, G3 r1: expected g3-r1", tag)
 
@@ -142,6 +142,11 @@ class Find(unittest.TestCase):
         for tag in ("r2", "g3-r1", "R1", "r1-rc1"):
             with self.subTest(tag=tag):
                 self.refused("is not the board's revision, r1: expected r1", tag)
+
+    def test_a_repo_with_a_slice_and_a_grain_manifest(self):
+        (self.repo / "slice.yaml").write_text('schema_version: "2.1"\n')
+        self.grain("r1")
+        self.refused("both slice.yaml and grain.yaml", "r1")
 
     def test_a_grain_revision_has_no_generation(self):
         for rev in ("G3 r1", "R1", "r1 2026", "1"):

@@ -14,7 +14,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 - `board_release.py` takes a Grain's revision, `r1`, in a repo with a
   `grain.yaml`, and its tag is `r1`; a Slice or a Loaf keeps `G3 r1` and
   `g3-r1`. `templates/release.yml` also runs on `r[0-9]+` tags, and a tag
-  that is not the board's revision is still refused. The Grain title-block
+  that is not the board's revision is still refused, and so is a repo with
+  both `slice.yaml` and `grain.yaml`. The Grain title-block
   convention is in `spec/grain/grain-manifest-spec.md` (#172).
 
 ### Removed
