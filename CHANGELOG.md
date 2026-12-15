@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.2 — 2026-12-15
+
+The JLC panel's mouse-bite tabs at 5.5 mm, over JLC's 5 mm minimum. A board
+takes them by copying its KiBot config template with the pin bump.
+
 ### Fixed
 - The JLC panel's mouse-bite tabs are 5.5 mm wide, over JLC's stated 5 mm
   minimum for a breakaway with mouse bites; they were 3 mm. The holes are set
