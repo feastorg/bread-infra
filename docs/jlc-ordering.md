@@ -256,8 +256,16 @@ and the commit, for example `github.com/feastorg/Slice_RLAY G3 r1 3049e3c`
 - Leave room for the longest stamp. KiKit drops any text that crosses the board outline
   when it makes the JLC panel, without a word, so a stamp that fits as a commit can vanish
   as `PR-<n> preview` or with `+dirty`. `make pcb_fab` fails when the board has the text
-  and the panel does not. At 1.2 mm text a character is about 1 mm, so a 50-character
-  stamp needs about 50 mm.
+  and the panel does not. In KiCad's font a character is 0.86 times the text height:
+  1.03 mm at 1.2 mm text, 0.68 mm at 0.8 mm. A 50-character stamp needs about 51 mm at
+  1.2 mm and 34 mm at 0.8 mm.
+- A narrow board needs room planned for it. On a Nano-format Grain (43.2 × 18 mm) the
+  stamp is 40 characters with a commit and 48 with `r12 PR-123 preview`, 27.4 and 32.8 mm
+  at 0.8 mm; nano-328p's longest 1 mm strip clear of courtyards was 26.9 mm on top. Keep
+  the stamp's format and move parts to make the strip. A shorter form that still finds
+  the design is open in OpenHPID
+  ([openhpid#40](https://github.com/openhpid/openhpid/issues/40)), and this repo follows
+  it (#173).
 
 ## Order form settings
 
