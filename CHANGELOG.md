@@ -11,11 +11,17 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## [Unreleased]
 
 ### Added
-- `data/jlc-placement.csv`: rows for 23 of nano-4809's C-numbers, all
-  green: four ICs at 270 degrees, the passives, L1, D6 and D7 at 0. J1
-  (C165948) waits for its footprint in KiCad-Master-Lib.
+- `data/jlc-placement.csv`: rows for nano-4809's 24 C-numbers, all green:
+  four ICs at 270 degrees, the passives, L1, D6 and D7 at 0, and J1
+  (C165948, a USB-C on `KMLib_Connectors:HRO_TYPE-C-31-M-12`) at 0 with
+  its origin 1.571 mm off.
 
 ### Changed
+- `jlc_align.py` confirms the orientation of a part with no pad named `1`,
+  such as a USB-C's `A1`...`B12`, by its pad names: on a fit, two pads or
+  more paired by the same name give pin1 `ok, no pad 1: <n> pads pair by
+  name`. Such a part failed as `pin 1 or polarity not confirmed` however
+  well it fit. A part with a pad 1 is checked as before.
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.3`, so a new board starts on the release.
 

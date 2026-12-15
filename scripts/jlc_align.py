@@ -222,10 +222,12 @@ def write_table(path: Path, rows: dict[tuple[str, str, str], Row]) -> None:
             w.writerow([getattr(r, c) for c in COLUMNS])
 
 
-def pin1_verdict(v: Verdict) -> str:
+def pin1_verdict(v: Verdict, kicad_numbers: frozenset[str] | None = None) -> str:
     """Whether pin 1, or a polarized part's reference terminal, lands on the pad of the same meaning.
 
-    `ok`: it does. `ok, ...`: it does, with the caveat named. Anything else fails the check."""
+    `ok`: it does. `ok, ...`: it does, with the caveat named. Anything else fails the check. A part with no pad 1
+    among `kicad_numbers` (a USB-C's A1...B12) has no pin 1 to find: on a fit, two pads or more paired by the same
+    name fix its orientation, since the fit puts every JLC pad on ours of that name."""
     if v.status not in ("green", "yellow"):
         return "unknown"
     if v.method == "polarity":
@@ -241,6 +243,9 @@ def pin1_verdict(v: Verdict) -> str:
         return "ok"
     if "1" in paired:
         return f"ok, JLC pad 1 pairs with our pad {paired['1']} by pin function"
+    by_name = sum(1 for jlc, ours in paired.items() if jlc == ours)
+    if kicad_numbers is not None and "1" not in kicad_numbers and by_name >= 2:
+        return f"ok, no pad 1: {by_name} pads pair by name"
     return "unknown"
 
 
@@ -255,7 +260,7 @@ def resolve_row(part: Part, record: ComponentRecord, checked: str) -> Row:
         status=v.status,
         fit=v.fit,
         method=v.method,
-        pin1=pin1_verdict(v),
+        pin1=pin1_verdict(v, frozenset(p.number for p in part.pads)),
         notes=v.note_text if record.status != "none" else "EasyEDA has no footprint for this part",
         checked=checked,
     )

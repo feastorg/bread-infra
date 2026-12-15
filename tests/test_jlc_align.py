@@ -24,6 +24,20 @@ UNIT = 0.254  # EasyEDA's canvas unit, mm
 DPAK = [("1", -5.04, -2.28, 2.2, 1.2), ("2", 1.26, 0.0, 6.4, 5.8), ("3", -5.04, 2.28, 2.2, 1.2)]
 SOT23 = [("1", -0.9375, -0.95, 1.475, 0.6), ("2", -0.9375, 0.95, 1.475, 0.6), ("3", 0.9375, 0.0, 1.475, 0.6)]
 SMA = [("1", -2.0, 0.0, 2.5, 1.8), ("2", 2.0, 0.0, 2.5, 1.8)]
+# A USB-C's signal row, as on HRO's TYPE-C-31-M-12: pads named A1...B12, none named 1.
+USBC = [
+    (n, x, -4.045, 0.3, 1.0)
+    for n, x in (
+        ("A5", -1.25),
+        ("B8", -1.75),
+        ("A6", -0.25),
+        ("B7", -0.75),
+        ("A7", 0.25),
+        ("B6", 0.75),
+        ("A8", 1.25),
+        ("B5", 1.75),
+    )
+]
 
 
 def screen_rot(x: float, y: float, deg: float) -> tuple[float, float]:
@@ -167,6 +181,15 @@ class Resolve(unittest.TestCase):
         self.assertEqual(row.status, "unknown")
         self.assertIn("EasyEDA has no footprint", ja.row_problem(row) or "")
 
+    def test_a_part_with_no_pad_one_is_confirmed_by_its_pad_names(self):
+        usbc = part(USBC, ref="J1", footprint="KMLib_Connectors:HRO_TYPE-C-31-M-12")
+        row = self.row(usbc, record("C165948", "USB-C", jlc_drawing(USBC, 0, (0, 0)), []))
+        self.assertEqual((row.status, row.angle, row.pin1), ("green", "0", "ok, no pad 1: 8 pads pair by name"))
+        self.assertIsNone(ja.row_problem(row))
+        # JLC's names on other pads (A5 and B5 swapped): the numbering differs, so no pin 1 either.
+        row = self.row(usbc, record("C165948", "USB-C", jlc_drawing(USBC, 180, (0, 0), {"A5": "B5", "B5": "A5"}), []))
+        self.assertNotEqual(row.pin1[:2], "ok")
+
     def test_pin_one_not_paired_fails(self):
         # A fitted part whose JLC pad 1 paired with nothing: the turn may be right, pin 1 is not confirmed.
         v = ja.Verdict(status="green", method="geometry", rotation=0)
@@ -174,6 +197,15 @@ class Resolve(unittest.TestCase):
         self.assertEqual(ja.pin1_verdict(v), "unknown")
         v.paired_numbers = {"1": "3", "3": "1"}
         self.assertEqual(ja.pin1_verdict(v), "ok, JLC pad 1 pairs with our pad 3 by pin function")
+        # Pad 1 on our footprint, so its names prove nothing about it.
+        self.assertEqual(
+            ja.pin1_verdict(v, frozenset({"1", "2", "3"})), "ok, JLC pad 1 pairs with our pad 3 by pin function"
+        )
+        v.paired_numbers = {"2": "2", "3": "3"}
+        self.assertEqual(ja.pin1_verdict(v, frozenset({"1", "2", "3"})), "unknown")
+        # No pad 1, but pads paired by pin function, not by name: that confirms no orientation.
+        v.paired_numbers = {"A": "K", "K": "A"}
+        self.assertEqual(ja.pin1_verdict(v, frozenset({"A", "K"})), "unknown")
         row = self.row(part(DPAK), record("C1", "TO-252-2", jlc_drawing(DPAK, 0, (0, 0)), []))
         row.pin1 = "unknown"
         self.assertIn("pin 1 or polarity not confirmed", ja.row_problem(row) or "")
