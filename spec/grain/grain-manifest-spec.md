@@ -56,6 +56,20 @@ because Grains do not participate in the BREADS Slice interface:
 - `hw_gen_current` / `hw_gen_supported` — Grains are not given a generation
 - `compatibility.slice_spec` / `crumbs_protocol` / `anolis_provider_api`
 
+## Title block and releases
+
+With no generation, a Grain's revision is `r<n>` alone. The board's and the
+schematic's title block give:
+
+- title: the repo id, e.g. `nano-328p`;
+- rev: `r1`, `r2`, ...;
+- date: the date of the revision.
+
+The source stamp carries that rev (`github.com/feastorg/nano-328p r1 3049e3c`),
+and a release is tagged with it: `r1`, `r2`, ... (`scripts/board_release.py`,
+[Releasing a board](../../docs/jlc-ordering.md#releasing-a-board)). A Slice's or
+a Loaf's revision is `G3 r1`, tagged `g3-r1`.
+
 ---
 
 ## Example
