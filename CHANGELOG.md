@@ -17,6 +17,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   is not the board's revision is still refused, and so is a repo with a
   `grain.yaml` beside a `slice.yaml` or `loaf.yaml`. The Grain title-block
   convention is in `spec/grain/grain-manifest-spec.md` (#172).
+- `validate_board.py` and `jlc_order.py` read `hardware.exceptions` from
+  `grain.yaml` or `loaf.yaml` when the repo has no `slice.yaml`, so a Grain
+  or a Loaf can except a copper weight, JLC side or fabrication warning
+  (#171). The format check stays the Slice's. A repo with more than one
+  manifest reads the first of `slice.yaml`, `grain.yaml` and `loaf.yaml`; if
+  another declares exceptions, validate_board says they are ignored and the
+  order sheet lists that as a reason not to order.
 
 ### Removed
 - `kibot-ci.yml`'s Fab job keeps no 3D model cache. Its outputs are all 2D

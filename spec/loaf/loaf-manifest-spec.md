@@ -33,7 +33,11 @@ metadata:
 `role`, `interconnect.slice_slots`, `interconnect.bus.type`,
 `hardware.pcb.layers` and `metadata.tags` mean what they do in 1.0 and are
 read by the site's loaf index; `status`, `hardware.hw_gen_current` and
-`hardware.interface` are as in the Slice 2.0 manifest. 2.0 has no
+`hardware.interface` are as in the Slice 2.0 manifest. Schema 2.1 adds
+`hardware.exceptions`, optional, as in the
+[Slice manifest](../slice/slice-manifest-spec.md): `validate_board.py` reads its
+`copper`, `jlc_side:<ref>` and `fab.*` items; a Loaf has no format check, so it
+reads no other item. A manifest that uses it says `schema_version: "2.1"`. 2.0 has no
 `hw_gen_supported`: what a Loaf works with is its `hardware.interface`, and
 `hardware.hw_gen_current` says which release it belongs to, so a Loaf has no
 list of supported generations.

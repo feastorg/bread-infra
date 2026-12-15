@@ -56,13 +56,19 @@ class Warnings(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def board(self, copper: dict[str, float] | None = ONE_OZ, parts: list[str] | None = None, exceptions=None):
+    def board(
+        self,
+        copper: dict[str, float] | None = ONE_OZ,
+        parts: list[str] | None = None,
+        exceptions=None,
+        manifest: str = "slice.yaml",
+    ):
         setup = stackup(copper) if copper is not None else ""
         body = setup + "".join(parts or [])
         (self.hw / "BREAD_Slice.kicad_pcb").write_text(f"(kicad_pcb (version 20260206)\n{body})\n")
         if exceptions is not None:
             hw = {"mounting": {"pattern": None}, "exceptions": exceptions}
-            (self.repo / "slice.yaml").write_text(yaml.safe_dump({"schema_version": "2.1", "hardware": hw}))
+            (self.repo / manifest).write_text(yaml.safe_dump({"schema_version": "2.1", "hardware": hw}))
 
     def copper(self) -> tuple[list[tuple[str, str]], list[str]]:
         exceptions, _ = vb.manifest_exceptions(self.repo)
@@ -148,6 +154,29 @@ class Warnings(unittest.TestCase):
     def test_stale_side_exception_warns(self):
         self.board(parts=[footprint("R1", "C17414", "F.Cu")], exceptions=[{"item": "jlc_side:R1", "reason": "x"}])
         self.assertEqual(self.side(), [("exceptions", "warning")])
+
+    def test_grain_and_loaf_manifests_hold_exceptions(self):
+        bottom = [footprint("C11", "C2918502", "B.Cu")]
+        for manifest in ("grain.yaml", "loaf.yaml"):
+            with self.subTest(manifest):
+                for name in ("slice.yaml", "grain.yaml", "loaf.yaml"):
+                    (self.repo / name).unlink(missing_ok=True)
+                self.board(parts=bottom, exceptions=[], manifest=manifest)
+                self.assertEqual(self.side(), [("jlc_side:C11", "warning")])
+                why = [{"item": "jlc_side:C11", "reason": "bottom side, as on the Nano"}]
+                self.board(parts=bottom, exceptions=why, manifest=manifest)
+                self.assertEqual(self.side(), [("jlc_side:C11", "excepted")])
+
+    def test_a_second_manifest_with_exceptions_is_noted(self):
+        self.board(exceptions=[], manifest="slice.yaml")
+        (self.repo / "grain.yaml").write_text("hardware:\n  exceptions: [{item: copper, reason: x}]\n")
+        self.assertEqual(
+            vb.manifest_exceptions(self.repo), ([], ["exceptions read from slice.yaml; those in grain.yaml ignored"])
+        )
+        for text in ("id: x\n", "hardware:\n  exceptions: []\n", ""):
+            with self.subTest(text):
+                (self.repo / "grain.yaml").write_text(text)
+                self.assertEqual(vb.manifest_exceptions(self.repo), ([], []))
 
 
 def baseline(
