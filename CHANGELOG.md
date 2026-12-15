@@ -20,10 +20,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   exports the board as STEP, keeps its cache.
 
 ### Changed
-- `docs/jlc-ordering.md`, "Source stamp", gives the stamp's measured width
-  per character at 0.8 and 1.2 mm text, and what a narrow board needs: on a
-  Nano-format Grain the stamp is 27.4 to 32.8 mm at 0.8 mm, and the board
-  makes room for it. A shorter form waits on openhpid#40 (#173).
+- `docs/jlc-ordering.md`, "Source stamp", says to measure the longest stamp,
+  names `<branch> preview` as the longest, and gives the font's measured
+  width per character. On nano-328p the stamp (about 27.5 mm with a
+  commit at 0.8 mm) fits neither side as laid out (about 20 mm free on the
+  bottom, 7 mm on the top); how a narrow board fits it waits on openhpid#40
+  (#173).
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.20.0`, so a new board starts on the release.
 
