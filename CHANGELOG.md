@@ -10,6 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.4 — 2026-12-15
+
+Placement rows for nano-4809's 24 JLC parts, and a part with no pad named `1`,
+such as a USB-C, confirmed by its pad names when its mirror image does not fit.
+A board takes it with the pin bump; no template changes.
+
 ### Added
 - `data/jlc-placement.csv`: rows for 24 of nano-4809's C-numbers, all green:
   four ICs at 270 degrees, the passives, L1, D6 and D7 at 0, and J1
