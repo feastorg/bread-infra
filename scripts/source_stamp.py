@@ -19,8 +19,8 @@ same thing. Example:
     KiBot writes the stamp and its two runs into the tracked .kicad_pro (text_variables), so a .kicad_pro counts
     as changed only if it differs once those are removed and the JSON is compared, not the text: KiBot rewrites
     the file in its own format. Untracked files never count, and neither does hardware/Generated/.
-  * In GitHub Actions, only a push to the default branch or a tag stamps a commit. A pull request builds a merge
-    commit that never lands on a branch, so it stamps `PR-<n>`; any other ref stamps `<ref> preview`.
+  * In GitHub Actions a pull request builds a merge commit that never lands on a branch, so it stamps `PR-<n>`.
+    Any other build, a run by hand on another branch included, is of a commit in the repository and stamps it.
     A local build stamps the commit, with `+dirty` as above.
 
 The stamp never contains a double quote, a dollar sign, a backtick or a backslash: hardware/Makefile and the
@@ -119,23 +119,13 @@ def dirty(repo: Path) -> bool:
 
 
 def ci_preview(env: dict[str, str]) -> str | None:
-    """In GitHub Actions, the placeholder for a build that is not a default-branch push or a tag; else None."""
+    """In GitHub Actions, the placeholder for a pull request's build, whose merge commit never lands; else None.
+    Every other build (the default branch, a tag, a run by hand on another branch) is of a commit that exists in the
+    repository, so it stamps that commit (OpenHPID decision 7)."""
     if env.get("GITHUB_ACTIONS") != "true":
         return None
-    ref = env.get("GITHUB_REF", "")
-    m = re.match(r"^refs/pull/(\d+)/", ref)
-    if m:
-        return f"PR-{m.group(1)}"
-    if ref.startswith("refs/tags/"):
-        return None
-    default = None
-    event = env.get("GITHUB_EVENT_PATH")
-    if event and Path(event).is_file():
-        default = (json.loads(Path(event).read_text()).get("repository") or {}).get("default_branch")
-    if default and ref == f"refs/heads/{default}":
-        return None
-    name = env.get("GITHUB_REF_NAME") or ref.rsplit("/", 1)[-1] or "unknown"
-    return re.sub(r"[^A-Za-z0-9._/-]", "-", name) + " preview"
+    m = re.match(r"^refs/pull/(\d+)/", env.get("GITHUB_REF", ""))
+    return f"PR-{m.group(1)}" if m else None
 
 
 def stamp(repo: Path, env: dict[str, str], board: str | None = None) -> str:

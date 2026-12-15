@@ -44,6 +44,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   exports the board as STEP, keeps its cache.
 
 ### Changed
+- A build run by hand on a branch other than the default stamps its commit,
+  not `<branch> preview`: the commit exists in the repository (OpenHPID
+  decision 7). Only a pull request's build, whose merge commit never lands,
+  stamps a placeholder (#181).
 - A pull request's build stamps `PR-<n>`, not `PR-<n> preview`: short enough
   for a narrow board's second run, and still no commit to order from (#173).
 - `docs/jlc-ordering.md`, "Source stamp", says to measure the longest stamp,

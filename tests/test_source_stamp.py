@@ -153,17 +153,13 @@ class Ci(Fixture):
             "github.com/feastorg/Slice_X G3 r1 PR-12",
         )
 
-    def test_other_branch_stamps_a_placeholder(self):
-        """A manual run on a feature branch: not a commit that boards are ordered from."""
-        self.assertEqual(
-            source_stamp.stamp(self.repo, self.env("refs/heads/feat/x")),
-            "github.com/feastorg/Slice_X G3 r1 x preview",
-        )
-
-    def test_a_branch_name_is_cut_to_safe_characters(self):
-        """A ref name may hold $ or a backtick; the placeholder keeps only what the quoting survives."""
-        env = self.env("refs/heads/x", GITHUB_REF_NAME="fix/$(id)`x`")
-        self.assertEqual(source_stamp.stamp(self.repo, env), "github.com/feastorg/Slice_X G3 r1 fix/--id--x- preview")
+    def test_other_branch_stamps_its_commit(self):
+        """A manual run on another branch builds a commit that exists in the repository, so it stamps that commit
+        (OpenHPID decision 7). Only a pull request's merge commit, which never lands, gets a placeholder."""
+        for ref, name in (("refs/heads/feat/x", "feat/x"), ("refs/heads/x", "fix/$(id)`x`"), ("refs/heads/y", "")):
+            with self.subTest(ref=ref, name=name):
+                env = self.env(ref, GITHUB_REF_NAME=name)
+                self.assertEqual(source_stamp.stamp(self.repo, env), f"github.com/feastorg/Slice_X G3 r1 {self.sha}")
 
     def test_repo_comes_from_the_ci_not_the_remote(self):
         """A fork's build names the fork; another server names its own host."""
