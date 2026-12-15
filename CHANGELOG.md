@@ -10,6 +10,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Changed
+- `templates/docs-pipeline.yml` and `templates/release.yml` call the
+  reusable workflows at `@v1.21.0`, and the Docs Pipeline validates manifests
+  at `schema-v2.5`, so a new board starts on the release.
+
 ---
 
 ## v1.21.0 — 2026-12-15
