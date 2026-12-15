@@ -12,10 +12,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
-## v1.21.0-rc.1 — 2026-12-15
+## v1.21.0 — 2026-12-15
 
-A release candidate: Loaf_x004 pins it to run the stamp checks on a real
-KiKit panel before v1.21.0. The templates stay at `@v1.20.0`.
+As released in v1.21.0-rc.1 and piloted on Slice_RLAY with the candidate's
+templates: `pcb_fab` checked the baked stamp on a panel KiKit made, and the
+order sheet showed it. No board has printed the stamp in two runs yet.
 
 ### Added
 - A board too narrow for the source stamp on one line can print it as two
