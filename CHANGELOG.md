@@ -10,6 +10,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `data/jlc-placement.csv`: rows for 30 of Slice_STPC r2's C-numbers, all
+  green: the SOIC-16, TSSOP-24, HTSSOP-20 and SM8 ICs at 270 degrees,
+  the BSS138 (SOT-23) at 180, the passives, fuses, D2, D3 and the
+  electrolytics at 0. Its other 12 C-numbers already had rows.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.4`, so a new board starts on the release.
