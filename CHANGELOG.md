@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.5 — 2026-12-22
+
+Placement rows for 30 of Slice_STPC r2's JLC parts, and the templates at
+v1.21.4. A board takes it with the pin bump; no workflow changes.
+
 ### Added
 - `data/jlc-placement.csv`: rows for 30 of Slice_STPC r2's C-numbers, all
   green: the SOIC-16, TSSOP-24, HTSSOP-20 and SM8 ICs at 270 degrees,
