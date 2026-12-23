@@ -71,29 +71,49 @@ pin 6. To meet the rule:
   the line HIGH: a pin driven HIGH would hold an open chain at run. The line is
   at 5 V, so a 3.3 V pin, such as a Raspberry Pi's, never connects to it directly.
 
-**Not yet met.** What each board has on the line, from the schematics and boards
-in each repo's `hardware/` (Loafs and Ctrl_ESPT 2026-10-25, Slices on main
-2026-12-06):
+**Not yet met.** What each board has on the line, from the board files in each
+repo's `hardware/` (Ctrl_ESPT 2026-10-25, Loaf_x004 and the Slices on main
+2026-12-23):
 
 | Board | E-stop line |
 | --- | --- |
 | Loaf_x004 | `E_STOP_5V` passes bus pin 6 between the chain connectors (J2, J7) and the four Slice sockets, with no pull resistor |
 | Ctrl_ESPT | `E_STOP_5V` has a 10 kOhm pull-up to +5V (R4), and a BSS138 level shifter (Q1) lets the ThingPlus pull it LOW |
-| Slice_TEMP_NANO_S2L, Slice_RTDM, Slice_THMX, Slice_VCAC | 1 kOhm in series and 100 kOhm to ground: meets the rule |
-| Slice_DCMT, Slice_HEAT, Slice_RLAY, Slice_RLHT | 1 kOhm in series and 100 kOhm to ground, then a 74LVC1G17 and 1 kOhm to D2: meets the rule with JP1 open (the default); JP1 closed adds a 10 kOhm pull-up to +5V that holds an open chain at run, so it is for the bench only |
-| Slice_TEMP_PICO_S2L, Slice_TEMP_PICO_L4L, Slice_TEMP_NUCL_S4L, Slice_TEMP_NUCL_L4L | 33 kOhm in series and 68 kOhm to ground: meets the 3.3 V rule |
-| Slice_IOCT, Slice_SOLR | 1 kOhm to D2, and a second 1 kOhm to a gate node with 100 kOhm to ground: the pull-down is there, off the MCU side |
-| Slice_STPC | 10 kOhm and 47 kOhm to ground, and a 3.3 V Pico pin on the line through 1 kOhm |
-| Slice_ACAR_S2L, Slice_ACAR_L2L, Slice_FPSG | 1 kOhm in series, no pull-down |
-| Every other Slice | no pull-down |
 
-So in a stack with a G2 Slice_DCMT or Slice_RLHT, the line idles HIGH and stops only
-when driven LOW, and an open chain reads as released
-([#20](https://github.com/feastorg/bread-infra/issues/20)).
+Every Slice pulls the line down. With pin 6 open and the MCU's internal pull-up
+off, the MCU pin reads LOW, which is stop, on all 40. No Slice inverts the line: HIGH is run and LOW is stop at
+the MCU pin.
+
+| Slices | From pin 6 to the MCU | Internal pull-up on the MCU pin |
+| --- | --- | --- |
+| Slice_ACAR_L2L, Slice_ACAR_S2L, Slice_AOEM, Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH, Slice_IAQM, Slice_IOAC, Slice_LEPD, Slice_LOAD, Slice_LVAI, Slice_PRTO_CONN_S2L, Slice_PRTO_SMT_S2L, Slice_PRTO_THTA_S2L, Slice_PRTO_THT_S2L, Slice_RTDM, Slice_TEMP_NANO_S2L, Slice_THMX, Slice_THRM_31855, Slice_THRM_31856, Slice_USBP, Slice_VCAC, Slice_VCDC | 1 kOhm to D2, with 100 kOhm to ground at D2 | defeats the open-line stop |
+| Slice_SOLR | 1 kOhm to D2; a second 1 kOhm to the gate of Q103 (the charger's enable), with the 100 kOhm to ground there | defeats the open-line stop, and raises Q103's gate too |
+| Slice_FPSG, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L (PA12), Slice_TEMP_PICO_L4L, Slice_TEMP_PICO_S2L (GP0) | 33 kOhm to the MCU pin, with 68 kOhm to ground there | lifts an open line above a valid LOW |
+| Slice_BUCK, Slice_DCMT, Slice_GDHB, Slice_HEAT, Slice_IOCT, Slice_RLAY, Slice_RLHT, Slice_SERV, Slice_STEP | 1 kOhm to a 74LVC1G17 buffer, with 100 kOhm to ground at its input; the buffer drives D2 through 1 kOhm | does not reach the line; D2 still reads LOW |
+| Slice_STPC | the same, with the buffer on +3V3 driving GP0 through 1 kOhm | does not reach the line; GP0 still reads LOW |
+
+On a Nano with no buffer, the internal 20 to 50 kOhm against 100 kOhm puts an
+open line at 3.3 to 4.2 V, above the ATmega328P's input-high threshold of
+0.6 × 5 V = 3.0 V: the Slice would read run. Behind a buffer the same pull-up
+works against 1 kOhm to a driven LOW, and leaves D2 at 0.3 V or less.
+
+Each of the ten buffered Slices has a BENCH solder jumper, open by default.
+Closed, it adds a 10 kOhm pull-up to +5V at the buffer's input, which holds an
+open line at run, so it is for the bench only.
+
+So in a stack of these Slices on Loaf_x004 an open line reads stop, unless
+something pulls the line up
+([#20](https://github.com/feastorg/bread-infra/issues/20)): Ctrl_ESPT's
+10 kOhm, a closed BENCH jumper, a Slice without a buffer whose firmware enables
+the internal pull-up, or a G2 Slice_DCMT or Slice_RLHT (below).
+
 `bread-slice-core` 0.2.0 reads the line without the pull-up
 (`EStop::Input::NoPullUp`,
-[feastorg/bread-slice-core#3](https://github.com/feastorg/bread-slice-core/issues/3));
-Slice_DCMT and Slice_RLHT still use the default, which enables it.
+[feastorg/bread-slice-core#3](https://github.com/feastorg/bread-slice-core/issues/3)).
+Slice_LEPD, Slice_LVAI and Slice_THRM_31856 use it, and Slice_HEAT's own code
+reads D2 with no pull-up; all four stop on LOW. Slice_DCMT and Slice_RLHT still
+use the default, which stops on LOW and enables the pull-up. No other Slice's
+firmware reads the line yet.
 
 **By generation.** The rule is for G3: every G3 Slice carries the pull-down, and
 its firmware reads the line without a pull-up (`EStop::Input::NoPullUp`). No G3

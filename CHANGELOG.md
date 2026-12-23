@@ -16,6 +16,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 - `spec/slice/slice-interface-1.md` and `spec/slice/front-panel.md` describe the boards on
   main at 2026-12-23: which Slices translate levels, what loads the bus and e-stop lines,
   and the one board, Slice_THMX, still off its format.
+- `spec/slice/firmware.md` lists every Slice's e-stop circuit on main at 2026-12-23, what
+  its MCU reads on an open line, and where the internal pull-up would defeat the stop.
+- `spec/slice/design-constraints.md` gives the mounting holes and the bus socket's place as
+  `formats.yaml` has them. `spec/terminology.md`, `spec/slice/naming.md` and the comments in
+  `spec/slice/formats.yaml` drop statements the boards no longer match.
 
 ---
 

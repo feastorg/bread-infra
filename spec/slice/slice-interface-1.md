@@ -167,11 +167,15 @@ and boot rules in [E-stop Input](firmware.md#e-stop-input).
 - Loaf_x004 has no pull on pin 6.
 - Ctrl_ESPT pulls it up to +5V through 10 kΩ (R4).
 - The Slice_DCMT and Slice_RLHT firmware enables the Nano's internal
-  pull-up.
+  pull-up. It reaches the line on their G2 boards; on today's designs a buffer
+  stands between.
 - Every Slice loads the line to ground through a series resistor and a
   pull-down: 33 kΩ and 68 kΩ on Slice_FPSG, Slice_TEMP_NUCL_L4L,
   Slice_TEMP_NUCL_S4L, Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L, and 1 kΩ
-  and 100 kΩ on the other 35.
+  and 100 kΩ on the other 35. With pin 6 open and the microcontroller's
+  internal pull-up off, each one reads LOW, which is stop. [Slice Firmware
+  Conventions](firmware.md#e-stop-polarity) lists each board's circuit, and
+  where that pull-up matters.
 
 ## Addressing
 
@@ -244,10 +248,6 @@ Two outline sizes are in use with the G2 placement:
 | Board, `main` | Measured | Differs in |
 | --- | --- | --- |
 | [Slice_THMX](https://github.com/feastorg/Slice_THMX) `d1e912d` | 100.12 × 144.89; holes up to 0.13 off in x or y | outline and holes |
-
-Other records disagree with the boards:
-[Design Constraints](design-constraints.md) says the header is "centered on
-the left side" (true for S only) and gives "M3 bolts".
 
 ## Manifests
 

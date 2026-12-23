@@ -5,7 +5,7 @@
 | **Parameter**                      | **Constraint**                      |
 | ---------------------------------- | ----------------------------------- |
 | PCB Dimensions                     | 100 mm x 70 mm                      |
-| Mounting Hole Size                 | M3 bolts, 5 mm inset at each corner |
+| Mounting Hole Size                 | Ø5 mm, 5 mm inset at each corner    |
 | Minimum Trace Size                 | 0.5 mm                              |
 | Minimum Feature Spacing            | 0.2 mm                              |
 | Pad Copper Width                   | Greater than 0.5 mm                 |
@@ -40,7 +40,7 @@
 | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | Jumper Configuration     | Clearly labeled, with a recommended configuration table                                                     |
 | Labeling Requirements    | All device designators should be in the same orientation, clear labeling for all connectors and test points |
-| Loaf Interface Connector | Standard 10-pin female header centered on the left side of the PCB                                          |
+| Loaf Interface Connector | Standard 10-pin female header on the left side of the PCB, placed as in [Slice board formats](formats.md)   |
 | External Connector Pitch | 2.54 mm (0.1")                                                                                              |
 
 ## Manufacturing and Compatibility Constraints

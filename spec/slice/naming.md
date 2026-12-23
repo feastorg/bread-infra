@@ -29,11 +29,10 @@ The goal is to balance **descriptive clarity** with **compact naming**, supporti
 
 Used when multiple revisions of the function-specific slice exist with different hardware implementations:
 
-| Example            | Meaning                           |
-| ------------------ | --------------------------------- |
-| `Slice_THRM_6675`  | Thermocouple reader using MAX6675 |
-| `Slice_THRM_31855` | Uses MAX31855                     |
-| `Slice_THRM_31856` | Uses MAX31856                     |
+| Example            | Meaning                            |
+| ------------------ | ---------------------------------- |
+| `Slice_THRM_31855` | Thermocouple reader using MAX31855 |
+| `Slice_THRM_31856` | Uses MAX31856                      |
 
 ---
 

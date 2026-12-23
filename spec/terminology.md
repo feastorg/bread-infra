@@ -150,7 +150,7 @@ for another.
 | --- | --- | --- | --- |
 | Generation | which release of BREADS-compatible hardware the board is built for | G1, G2, G3… | the manifest's `hw_gen_current`; on a released board, its release tag and silkscreen |
 | Revision | which respin of the board within its generation; a Grain, which has no generation, counts respins alone | r1, r2…, from r1 | on a released board, its release tag and silkscreen |
-| Interface | the slot a Slice plugs into and a Loaf provides | Slice Interface 1, 2… | today only by the manifest's bus connector type (`slice-bus-10pin` is Slice Interface 1) |
+| Interface | the slot a Slice plugs into and a Loaf provides | Slice Interface 1, 2… | the manifest's `hardware.interface` (`SI1` is Slice Interface 1) |
 
 The generations so far:
 

@@ -83,7 +83,7 @@ formats:
           buck_co2: {ref: C4, footprint: C_1206, at: [11.250, 23.400, 0], side: B}
           buck_pad: {ref: HS1, footprint: Thermal_Pad, at: [9.200, 18.350, 0], side: F}
           net_tie: {ref: NT1, footprint: NetTie-2, at: [6.100, 24.600, 90], side: B}
-      nucleo32: # Slice_TEMP_NUCL_S4L; buck block as nano. U1 is TSOT-23-6 there: drift from the fleet standard
+      nucleo32: # Slice_TEMP_NUCL_S4L; buck block as nano
         tolerance: {pos: 0.05, rot: 0.1}
         parts:
           mcu: {ref: U2, footprint: MODULE_NUCLEO-L432KC, at: [27.674, 26.199, 0], side: F}
@@ -156,7 +156,7 @@ formats:
           buck_co2: {ref: C4, footprint: C_1206, at: [11.250, 23.400, 0], side: B}
           buck_pad: {ref: HS1, footprint: Thermal_Pad, at: [9.200, 18.350, 0], side: F}
           net_tie: {ref: NT1, footprint: NetTie-2, at: [6.100, 24.600, 90], side: B}
-      nucleo32: # Slice_TEMP_NUCL_L4L, from its own bottom edge (its outline is 100.12 x 144.89). U1 is TSOT-23-6 there
+      nucleo32: # Slice_TEMP_NUCL_L4L
         tolerance: {pos: 0.05, rot: 0.1}
         parts:
           mcu: {ref: U2, footprint: MODULE_NUCLEO-L432KC, at: [27.516, 25.699, 0], side: F}
