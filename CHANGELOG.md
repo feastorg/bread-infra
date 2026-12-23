@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.7 — 2026-12-23
+
+Placement rows for 25 JLC parts on five Slices, and the templates at
+v1.21.6. A board takes it with the pin bump; no workflow changes.
+
 ### Added
 - `data/jlc-placement.csv`: rows for 25 more parts, on Slice_LOAD, Slice_GDHB,
   Slice_AQOR, Slice_IOAC and Slice_RTDM: 24 green, and C78741 (SM4007PL) yellow,
