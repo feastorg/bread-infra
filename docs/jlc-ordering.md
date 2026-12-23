@@ -61,7 +61,10 @@ files the build made. Its first line is `Ready to order` or `DO NOT ORDER`, with
   excepted one is listed with its reason, and the board stays orderable;
 - exceptions in a second manifest, which are not read: the repo has more than one of
   `slice.yaml`, `grain.yaml` and `loaf.yaml`, and only the first counts;
-- a part the pre-fab check finds not ready, or a via in a pad with paste.
+- a part the pre-fab check finds not ready, or a via in a pad with paste;
+- the CPL and the BOM do not name the same parts. KiBot cannot filter a footprint whose
+  reference is blank or has no number, such as `REF**`, so it goes into the CPL unless it
+  is excluded from position files.
 
 A reason never fails the build. A missing file does, and so does a second Gerber job file.
 
@@ -327,7 +330,10 @@ board's order sheet; this table gives the reasons.
 
 The pre-fab check fails on a via in or touching an SMD pad that takes paste: the hole
 draws the solder away from the joint. A via in a pad with no paste is listed as
-information only.
+information only. A via whose ring is under 0.15 mm from a pad with paste is listed as a
+warning. Our Gerbers tent the ring, but on most boards a pad's mask opening is larger than the pad, so a
+close ring can end up in the opening, or under a mask edge too thin to hold the solder back.
+0.15 mm is our own margin, not a JLC figure.
 
 ## Pre-fab checklist
 

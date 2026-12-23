@@ -187,6 +187,13 @@ class KiBotTemplates(unittest.TestCase):
     def test_jlc_bom_has_one_line_per_lcsc_number(self):
         self.assertEqual(outputs(CONFIGS[0])["jlc_bom"]["options"]["group_fields"], ["LCSC", "value"])
 
+    def test_the_site_bom_tells_parts_of_one_value_apart(self):
+        for config in CONFIGS:
+            for name in ("bom_html", "bom_csv"):
+                options = outputs(config)[name]["options"]
+                self.assertIn("MPN", options["group_fields"])
+                self.assertIn("MPN", options["columns"])
+
     def test_cpl_holds_the_bom_parts_with_jlc_rotations(self):
         out = outputs(CONFIGS[0])
         cpl, bom = out["jlc_cpl"]["options"], out["jlc_bom"]["options"]

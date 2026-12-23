@@ -10,6 +10,26 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `validate_board.py --prefab` lists each via whose ring is under 0.15 mm from a pad
+  with paste, nearest first, as a warning that never fails a board. Before, only a via
+  touching the pad was reported. (#209)
+
+- `jlc_order.py` says `DO NOT ORDER` when the CPL and the BOM do not name the same parts.
+  KiBot cannot filter a footprint whose reference is blank or has no number:
+  Slice_PRTO_SMT_S2L's CPL held its 39 prototyping grids, which nothing would have flagged
+  once the board had C-numbers.
+- `data/jlc-placement.csv`: rows for C1804, C107143 and C282779 (0805 capacitors), C17633,
+  C17801, C351544 and C2988934 (0805 resistors), C7377 (MCP6002T-I/SN), C12604
+  (MF-MSMF030-2), C143318 (DS3234SN#T&R), C151375 (AP2127K-1.8TRG1), C2652946
+  (TXB0104DR) and C89953 (BAS416) on `D_SOD-323`, all green.
+
+### Fixed
+- The site's parts lists (`bom_html`, `bom_csv`) group by MPN as well as value and
+  footprint, and show the MPN and LCSC number. KiBot reads `100n 50V X7R` and
+  `100n 100V X7R` as one value, so the CSV listed Slice_IOCT's 100 V capacitors as
+  50 V. The HTML list normalizes values and shows no voltage; the MPN tells them apart.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.9`, so a new board starts on the release.

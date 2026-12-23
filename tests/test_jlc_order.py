@@ -63,7 +63,6 @@ class OrderSheet(unittest.TestCase):
         self.job = copy.deepcopy(JOB)
         self.board(baseline() + footprint("R1", "C17414") + STAMP_TEXT)
         self.cpl("top", "bottom")
-        self.write("JLC_BOM", '"Comment","Designator","Footprint","LCSC Part #"\n"10k","R1,R2","R_0805","C17414"\n')
         self.write("JLC_alignment", "ref,lcsc,result,notes\nR1,C17414,ok,\n")
         self.write("hand_assembly", "Reference,Value,Footprint,MPN,Description\nJ3 J4,x,x,x,\nA1,x,x,x,\n")
 
@@ -82,6 +81,11 @@ class OrderSheet(unittest.TestCase):
     def cpl(self, *sides: str) -> None:
         rows = [f'"R{n}",119.7000,-106.7000,{side},0.0000\n' for n, side in enumerate(sides, 1)]
         self.write("JLC_CPL", "Designator,Mid X,Mid Y,Layer,Rotation\n" + "".join(rows))
+        self.bom(*(f"R{n}" for n in range(1, len(sides) + 1)))
+
+    def bom(self, *refs: str) -> None:
+        line = f'"10k","{",".join(refs)}","R_0805","C17414"\n' if refs else ""
+        self.write("JLC_BOM", '"Comment","Designator","Footprint","LCSC Part #"\n' + line)
 
     def board(self, body: str, exceptions: list[dict] | None = None) -> None:
         pcb = self.repo / "hardware" / "BREAD_Slice.kicad_pcb"
@@ -265,6 +269,17 @@ class OrderSheet(unittest.TestCase):
     def test_a_board_with_jlc_parts_and_no_cpl_is_a_reason(self):
         self.cpl()
         self.assertIn("the board has JLC parts, but the CPL places none", self.reasons(self.lines()))
+
+    def test_the_cpl_and_the_bom_must_name_the_same_parts(self):
+        self.bom("R1", "R2", "C7")
+        self.assertIn("1 part(s) the BOM has, but the CPL does not place: C7", "\n".join(self.lines()))
+        self.bom("R1", "R2")
+        cpl = self.jlc / "Slice_RLAY_JLC_CPL.csv"
+        stray = ",119.7000,-106.7000,top,0.0000\n"
+        cpl.write_text(cpl.read_text() + f'""{stray}""{stray}"J2"{stray}')
+        lines = self.lines()
+        self.assertIn("DO NOT ORDER", lines[0])
+        self.assertIn("3 part(s) the CPL places, but the BOM does not have: (no reference), J2", "\n".join(lines))
 
     def test_the_gerber_zip_must_match_the_board(self):
         """A board whose hardware/Makefile predates bare boards still zips the panel: its sheet must not say the

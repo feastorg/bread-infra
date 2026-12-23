@@ -74,6 +74,26 @@ class Prefab(unittest.TestCase):
         self.part("J2", "TerminalBlock:PT_1x08", "through_hole", {"MPN": "1984840"})
         self.assertEqual(self.findings(), {})
 
+    def test_a_near_via_warns_and_fails_nothing(self):
+        def lines(x: float, paste: bool = True) -> tuple[list[str], str]:
+            pad = smd("1", 0, 0, 0, 2, 2, paste=paste)
+            self.footprints = [fp_at("TP1", 0, 0, 0, [pad]), via(1.44, 5, size=0.6), via(x, 0, size=0.6)]
+            self.write()
+            problems: list[str] = []
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                vb.check_prefab(self.hw, problems, enforce=True)
+            return [p for p in problems if "via" in p], buf.getvalue()
+
+        problems, out = lines(1.4)
+        self.assertEqual(problems, [])
+        self.assertIn("prefab warning: TP1 pad 1 has a via at (1.4, 0) 0.100 mm from it", out)
+        self.assertNotIn("prefab warning", lines(1.45)[1])  # 0.15 mm, the limit
+        self.assertNotIn("prefab warning", lines(1.4, paste=False)[1])
+        problems, out = lines(1.2)  # it touches the pad: a problem, not a warning
+        self.assertEqual(len(problems), 1)
+        self.assertNotIn("prefab warning", out)
+
     def test_every_fitted_part_needs_an_mpn(self):
         self.part("R1", "Resistor_SMD:R_0805", "smd", {"LCSC": "C17414"})
         self.part("J2", "TerminalBlock:PT_1x08", "through_hole", {"MPN": ""})
@@ -336,6 +356,14 @@ class ViaInPad(unittest.TestCase):
         pad = fp_at("C1", 0, 0, 0, [smd("1", 0, 0, 0, 2, 2)])
         self.assertEqual(len(self.hits(pad, via(1.3, 0, size=0.6))), 1)  # ring edge on the pad edge
         self.assertEqual(self.hits(pad, via(1.31, 0, size=0.6)), [])
+
+    def test_a_gap_lists_the_near_vias_with_their_distance(self):
+        text = "(kicad_pcb (version 20260206)\n" + fp_at("C1", 0, 0, 0, [smd("1", 0, 0, 0, 2, 2)]) + "{})\n"
+        near = vb.vias_in_pads(text.format(via(1.4, 0, size=0.6)), 0.15)
+        self.assertEqual([(v["ref"], round(v["gap"], 3)) for v in near], [("C1", 0.1)])
+        self.assertEqual(vb.vias_in_pads(text.format(via(1.4, 0, size=0.6))), [])  # not asked for
+        self.assertEqual(vb.vias_in_pads(text.format(via(1.45, 0, size=0.6)), 0.15), [])  # at the limit
+        self.assertEqual(vb.vias_in_pads(text.format(via(1.2, 0, size=0.6)), 0.15)[0]["gap"], 0.0)
 
     def test_pad_centre_turns_with_the_footprint(self):
         part = fp_at("U1", 10, 10, 90, [smd("1", 1, 0, 90, 0.4, 0.4)])
