@@ -590,11 +590,12 @@ def merged_placement(part: Part, record: ComponentRecord) -> tuple[Placement, Me
 
 def judged(part: Part, record: ComponentRecord, at: Placement) -> bool:
     """Does the resolver's own placement stand? It pairs a merged pin by whichever of its pads share a number, and
-    does not check a custom pad, so where a pin is merged every pad must fit there too."""
+    does not check a custom pad, so where a pin is merged every pad must fit there too, and a custom pad whose pins do
+    not pair by name is refused."""
     try:
         merge = pair_merged(part, record)
     except NotComparable:
-        return True
+        return not any(p.shape == "custom" for p in part.pads)
     try:
         merge.judge(at)
     except Refused:

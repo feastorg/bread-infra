@@ -622,6 +622,11 @@ class Check(unittest.TestCase):
         row = ja.resolve_row(p, rec, "2026-12-23")
         self.assertEqual((row.status, row.angle, row.residual_mm, row.pin1), ("red", "", "", "unknown"))
         self.assertIn("JLC pad", ja.row_problem(row) or "")
+        # Where the names do not pair, nothing can judge the custom pad, so the resolver's fit does not stand.
+        for name in ("EP", "DRAIN"):
+            labels = [*FET_LABELS[:-1], ("9", name)]
+            rec = record("C1", "DFN-8", jlc_drawing([*off, *drain], 270, (0, 0)), labels)
+            self.assertEqual(ja.resolve_row(p, rec, "2026-12-23").status, "red", name)
 
     def test_a_merged_pin_the_resolver_fits_keeps_its_row(self):
         # KiCad's SOT-223 numbers the tab 2 like the middle lead; JLC numbers it 4. Both are the drain.
