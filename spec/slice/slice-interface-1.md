@@ -74,8 +74,8 @@ A Slice's microcontroller joins pins 3, 4, 7 and 8 in one of four ways:
   the microcontroller's side), Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L,
   Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L (jumpers on the bus side).
 
-- **Not defined:** which of pins 6–8 a Slice must connect, and the timing of
-  INT and SYNC.
+**Not defined:** which of pins 6–8 a Slice must connect, and the timing of
+INT and SYNC.
 
 ## Power
 
@@ -103,7 +103,8 @@ A Slice's microcontroller joins pins 3, 4, 7 and 8 in one of four ways:
     to read HIGH from 3.5 V (0.7 × VCC, ATmega328P datasheet, 2-wire serial
     interface), so this stack has no margin.
   - **A level shifter between the Pi and the Loaf: 5 V.** Nanos are in spec. Do
-    not fit a Slice with 3.3 V parts on the bus (listed below).
+    not fit a Slice that puts 3.3 V parts on the bus with no level translation
+    (the three listed below).
   - Slice Interface 2 settles it: 3.3 V, with a translating buffer on every Slice
     ([RFC 0001](../../rfcs/0001-slice-interface-2/03-bus.md)).
 - What pulls SDA and SCL up today:

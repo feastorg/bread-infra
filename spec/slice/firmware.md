@@ -81,8 +81,8 @@ repo's `hardware/` (Ctrl_ESPT 2026-10-25, Loaf_x004 and the Slices on main
 | Ctrl_ESPT | `E_STOP_5V` has a 10 kOhm pull-up to +5V (R4), and a BSS138 level shifter (Q1) lets the ThingPlus pull it LOW |
 
 Every Slice pulls the line down. With pin 6 open and the MCU's internal pull-up
-off, the MCU pin reads LOW, which is stop, on all 40. No Slice inverts the line: HIGH is run and LOW is stop at
-the MCU pin.
+off, the MCU pin reads LOW, which is stop, on all 40. No Slice inverts the line:
+HIGH is run and LOW is stop at the MCU pin.
 
 | Slices | From pin 6 to the MCU | Internal pull-up on the MCU pin |
 | --- | --- | --- |
@@ -92,10 +92,14 @@ the MCU pin.
 | Slice_BUCK, Slice_DCMT, Slice_GDHB, Slice_HEAT, Slice_IOCT, Slice_RLAY, Slice_RLHT, Slice_SERV, Slice_STEP | 1 kOhm to a 74LVC1G17 buffer, with 100 kOhm to ground at its input; the buffer drives D2 through 1 kOhm | does not reach the line; D2 still reads LOW |
 | Slice_STPC | the same, with the buffer on +3V3 driving GP0 through 1 kOhm | does not reach the line; GP0 still reads LOW |
 
-On a Nano with no buffer, the internal 20 to 50 kOhm against 100 kOhm puts an
-open line at 3.3 to 4.2 V, above the ATmega328P's input-high threshold of
-0.6 × 5 V = 3.0 V: the Slice would read run. Behind a buffer the same pull-up
-works against 1 kOhm to a driven LOW, and leaves D2 at 0.3 V or less.
+On a Nano with no buffer, the internal 20 to 50 kOhm against its own 100 kOhm
+puts an open pin at 3.3 to 4.2 V when no other Slice shares the line, as when
+the Slice is unseated. That is above the ATmega328P's input-high threshold of
+0.6 × 5 V = 3.0 V: the Slice would read run. Other Slices on the same open line
+add their pull-downs in parallel. With four Slices and one such pull-up the line
+sits at 1.7 to 2.8 V, between the thresholds of 1.5 V and 3.0 V, so the stop is
+not assured. Behind a buffer the same pull-up works against 1 kOhm to a driven
+LOW, and leaves D2 at 0.3 V or less.
 
 Each of the ten buffered Slices has a BENCH solder jumper, open by default.
 Closed, it adds a 10 kOhm pull-up to +5V at the buffer's input, which holds an

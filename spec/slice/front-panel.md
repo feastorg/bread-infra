@@ -63,7 +63,7 @@ These ten Slices do not meet the rule today:
 | Slice | What passes the panel |
 | --- | --- |
 | Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH | a BNC jack, 21 past the edge |
-| Slice_FPSG | eight M8 connectors, 9 past the edge |
+| Slice_FPSG | eight M8 connectors, 10 past the edge |
 | Slice_AOEM | eight SMA jacks, 9 past the edge |
 | Slice_IAQM | four gas sensors, 3 past the edge |
 | Slice_USBP | the plugs of two USB-A sockets |
