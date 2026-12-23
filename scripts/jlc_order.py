@@ -22,6 +22,7 @@ import os
 import re
 import sys
 import zipfile
+from collections import Counter
 from decimal import ROUND_HALF_DOWN, Decimal
 from pathlib import Path
 
@@ -103,6 +104,16 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
     if bare and cpl:
         # The build made a plain-board zip, but KiBot's CPL has parts for JLC to place: order neither.
         reasons.append(f"the CPL places {len(cpl)} part(s), but the board is bare: no fitted part has a C-number")
+    if not bare and cpl:
+        bought = Counter(ref.strip() for row in bom for ref in row["Designator"].split(","))
+        placed = Counter(row["Designator"].strip() for row in cpl)
+        for what, extra in (
+            ("the CPL places, but the BOM does not have", placed - bought),
+            ("the BOM has, but the CPL does not place", bought - placed),
+        ):
+            if extra:
+                names = ", ".join(sorted(ref or "(no reference)" for ref in extra))
+                reasons.append(f"{extra.total()} part(s) {what}: {names}")
     fields: list[tuple[str, str]] = []
 
     def field(label: str, values: dict[str, str | None]) -> str:

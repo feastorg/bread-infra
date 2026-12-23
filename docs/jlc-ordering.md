@@ -61,7 +61,10 @@ files the build made. Its first line is `Ready to order` or `DO NOT ORDER`, with
   excepted one is listed with its reason, and the board stays orderable;
 - exceptions in a second manifest, which are not read: the repo has more than one of
   `slice.yaml`, `grain.yaml` and `loaf.yaml`, and only the first counts;
-- a part the pre-fab check finds not ready, or a via in a pad with paste.
+- a part the pre-fab check finds not ready, or a via in a pad with paste;
+- the CPL and the BOM do not name the same parts. KiBot's part filters act only on parts in
+  the schematic, so a footprint with no symbol goes into the CPL unless it is excluded from
+  position files.
 
 A reason never fails the build. A missing file does, and so does a second Gerber job file.
 
