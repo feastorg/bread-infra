@@ -10,6 +10,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `jlc_align.py` checks a part whose KiCad footprint draws a pin as another number of pads
+  than JLC does, such as a FET's merged drain. It pairs the pads by pin name and refuses a
+  part that is turned, mirrored, a pitch off or has its gate and source swapped, and a
+  merged pad that touches another pin. C478469 (CSD19537Q3), C2863663 (CSD18512Q5B) and
+  C126988 (SI7288DP) now fit their footprints. A custom pad's outline is part of the
+  footprint hash. (#208)
+
 ---
 
 ## v1.21.10 — 2026-12-23

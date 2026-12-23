@@ -20,6 +20,9 @@ than RESIDUAL_TOLERANCE_MM after the correction, or when pin 1 or the polarity d
 pad. It writes the per-board report and the KiBot config whose `jlc_rotations` filter carries one
 rotations_and_offsets rule per C-number, and the hand-assembly list: every part to buy that JLC does not
 place, by the pre-fab check's rule for what is a part, with the schematic's parts that have no footprint.
+
+A footprint that merges pads JLC draws apart, such as a FET's drain leads and tab, or the other way round, is
+judged with the pads of each pin taken together (merged_row).
 """
 
 from __future__ import annotations
@@ -37,7 +40,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,10 +54,23 @@ from jlcfootprint.easyeda_parse import (  # noqa: E402
     ComponentRecord,
     assemble_record,
     parse_devices_response,
+    parse_pro_pads,
     parse_puuid_response,
     parse_symbol_response,
 )
-from jlcfootprint.geometry import Pad, mirror_box, mirror_y  # noqa: E402
+from jlcfootprint.fit import MIN_OVERLAP, Placement, align, group_fit, package_origin, signal_name, transformed  # noqa: E402
+from jlcfootprint.geometry import (  # noqa: E402
+    EASYEDA_UNIT_MM,
+    Pad,
+    ccw_correction,
+    easyeda_pads_to_mm,
+    mirror_box,
+    mirror_y,
+    normal_number,
+    pad_geom,
+    rotate,
+)
+from jlcfootprint.polarity import is_no_function  # noqa: E402
 from jlcfootprint.resolver import Verdict  # noqa: E402
 from jlcfootprint.resolving import resolve_record  # noqa: E402
 from jlcfootprint.verdicts import verdict_key  # noqa: E402
@@ -69,8 +85,15 @@ USER_AGENT = os.environ.get("JLC_USER_AGENT", "bread-infra-jlc-align/1.0")
 # One request every two seconds: the pace kicad-jlcpcb-tools keeps for its batch lookups, and slower than the one
 # per 1 to 1.2 s it keeps for documents.
 REQUEST_GAP_S = 2.0
+# The grid the merged-pad check samples copper on.
+SAMPLE_MM = 0.04
+MILS_PER_UNIT = 10.0  # EasyEDA Pro's mils to its classic canvas unit
 LCSC_PART = re.compile(r"^C\d+$")
 FETCH_HINT = "just jlc-fetch <path to {repo}> {lcsc}"
+
+
+Point = tuple[float, float]
+Outline = list[Point]
 
 
 @dataclass
@@ -85,6 +108,9 @@ class Part:
     pads: list[Pad]
     courtyard: tuple[float, float, float, float] | None
     key: str
+    # A custom pad's copper by (number, x, y), None when it is not made of straight-edged polygons.
+    outlines: dict[tuple[str, float, float], list[Outline] | None] = field(default_factory=dict)
+    nets: dict[str, set[str]] = field(default_factory=dict)  # the nets each pad number is on
 
 
 @dataclass
@@ -160,6 +186,72 @@ def symbol_pin_names(hw: Path) -> dict[str, dict[str, str]]:
     return out
 
 
+def custom_outlines(pad: list, turn: float) -> list[Outline] | None:
+    """A custom pad's copper in its footprint's frame: its anchor and its filled polygons. None when it has any other
+    primitive, an anchor that is not a rectangle, or an angle that is not a quarter turn."""
+    vb = validate_board
+    at, size = vb._kid(pad, "at"), vb._kid(pad, "size")
+    options = vb._kid(pad, "options") or []
+    if not at or not size or (vb._kid(options, "anchor") or ["", "circle"])[1] != "rect" or turn % 90:
+        return None
+    w, h = float(size[1]) / 2, float(size[2]) / 2
+    local: list[Outline] = [[(-w, -h), (w, -h), (w, h), (-w, h)]]
+    for shape in vb._kid(pad, "primitives") or []:
+        if not isinstance(shape, list):
+            continue
+        pts = vb._kid(shape, "pts") or []
+        width, fill = vb._kid(shape, "width"), vb._kid(shape, "fill")
+        if shape[0] != "gr_poly" or any(p[0] != "xy" for p in pts[1:]):
+            return None
+        if (width and float(width[1])) or (fill and fill[1] not in ("yes", "solid")):
+            return None
+        local.append([(float(p[1]), float(p[2])) for p in pts[1:]])
+    x, y = float(at[1]), float(at[2])
+    turned = [[validate_board._rot(px, py, turn) for px, py in outline] for outline in local]
+    return [[(x + px, y + py) for px, py in outline] for outline in turned]
+
+
+def pad_copper(fp: list) -> tuple[dict, dict[str, set[str]]]:
+    """What the resolver's pads leave out: Part.outlines and Part.nets, from a board's footprint node."""
+    vb = validate_board
+    fp_at = vb._kid(fp, "at") or []
+    placed = float(fp_at[3]) if len(fp_at) > 3 else 0.0
+    outlines, nets = {}, {}
+    for pad in vb._kids(fp, "pad"):
+        at, net = vb._kid(pad, "at"), vb._kid(pad, "net")
+        if not at or not any(layer.endswith(".Cu") for layer in (vb._kid(pad, "layers") or [])[1:]):
+            continue
+        number = normal_number(pad[1])
+        if net:
+            nets.setdefault(number, set()).add(net[-1])
+        if pad[3] == "custom":
+            turn = (float(at[3]) if len(at) > 3 else 0.0) - placed
+            outlines[(number, float(at[1]), float(at[2]))] = custom_outlines(pad, turn)
+    return outlines, nets
+
+
+def sides(outline: Outline) -> list[tuple[Point, Point]]:
+    return list(zip(outline, outline[1:] + outline[:1], strict=True))
+
+
+def rounded(point: Point) -> list[float]:
+    return [round(v, 3) + 0.0 for v in point]
+
+
+def part_key(pads: list[Pad], outlines: dict) -> str:
+    """The row's footprint hash: the resolver's, which covers pads and pin functions, with the custom pads' outlines,
+    which it leaves out."""
+    key = verdict_key(pads)
+    if not outlines:
+        return key
+    # Edges with their ends in order, so that a flipped footprint, whose outlines run the other way, keys the same.
+    edges = [
+        [n, *rounded((x, y)), shapes and sorted(sorted([rounded(a), rounded(b)]) for s in shapes for a, b in sides(s))]
+        for (n, x, y), shapes in sorted(outlines.items())
+    ]
+    return hashlib.blake2b(json.dumps([key, edges]).encode(), digest_size=8).hexdigest()
+
+
 def board_parts(repo: Path) -> tuple[list[Part], list[str]]:
     """The board's fitted parts with a C-number in LCSC, as KiBot's jlc_parts filter picks them, and problems.
 
@@ -170,6 +262,11 @@ def board_parts(repo: Path) -> tuple[list[Part], list[str]]:
     names = symbol_pin_names(hw)
     parts, problems = [], []
     for pcb in sorted(hw.glob("*.kicad_pcb")):
+        copper = {}
+        for node in validate_board._kids(validate_board.parse_sexpr(pcb.read_text(errors="ignore")), "footprint"):
+            for prop in validate_board._kids(node, "property"):
+                if prop[1] == "Reference" and prop[2] in wanted:
+                    copper[prop[2]] = pad_copper(node)
         for fp in parse_kicad_pcb(str(pcb)):
             lcsc = wanted.pop(fp.reference, None)
             if lcsc is None:
@@ -177,8 +274,13 @@ def board_parts(repo: Path) -> tuple[list[Part], list[str]]:
             pin_names = names.get(fp.reference, {})
             pads, courtyard = footprint_pads(fp), fp.courtyard
             pads = [p if p.pin_function else p._replace(pin_function=pin_names.get(p.number, "")) for p in pads]
+            outlines, nets = copper.get(fp.reference, ({}, {}))
             if fp.is_bottom:
                 pads = mirror_y(pads)
+                outlines = {
+                    (n, x, -y): shapes and [[(px, -py) for px, py in s] for s in shapes]
+                    for (n, x, y), shapes in outlines.items()
+                }
                 courtyard = None if courtyard is None else mirror_box(courtyard)
             parts.append(
                 Part(
@@ -189,7 +291,9 @@ def board_parts(repo: Path) -> tuple[list[Part], list[str]]:
                     fp.placed_rotation,
                     pads,
                     courtyard,
-                    verdict_key(pads),
+                    part_key(pads, outlines),
+                    outlines,
+                    nets,
                 )
             )
     problems += [f"{ref}: no footprint on the board to align" for ref in sorted(wanted, key=natural)]
@@ -248,13 +352,290 @@ def pin1_verdict(v: Verdict, kicad_numbers: frozenset[str] | None = None) -> str
     return "unknown"
 
 
+def mirrored(record: ComponentRecord) -> ComponentRecord:
+    pads = [{**p, "x": -p["x"], "rotation": -p.get("rotation", 0.0)} for p in record.pads]
+    for p in pads:
+        if "outline" in p:
+            p["outline"] = [(-x, y) for x, y in p["outline"]]
+    return replace(record, pads=pads, footprint_shapes=[], symbol_shapes=[])
+
+
 def mirror_fits(part: Part, record: ComponentRecord) -> bool:
     """Does JLC's drawing, mirrored, fit our footprint too? Names on one line fit a mirror image as well as the
     part, so only the pads off that line tell them apart."""
-    pads = [{**p, "x": -p["x"], "rotation": -p.get("rotation", 0.0)} for p in record.pads]
-    mirrored = replace(record, pads=pads, footprint_shapes=[], symbol_shapes=[])
-    v = resolve_record(part.pads, part.footprint.split(":")[-1], mirrored, kicad_courtyard=part.courtyard)
+    v = resolve_record(part.pads, part.footprint.split(":")[-1], mirrored(record), kicad_courtyard=part.courtyard)
     return v.status in ("green", "yellow")
+
+
+# ---------------------------------------------------------------------------
+# Merged pads
+# ---------------------------------------------------------------------------
+
+
+class Refused(Exception):
+    """Why a part does not fit with its merged pads paired by pin name."""
+
+
+class NotComparable(Refused):
+    """Why its pads cannot be paired by pin name at all: this says nothing about a part the resolver fitted."""
+
+
+@dataclass
+class Copper:
+    """One pad, ours or JLC's, for the merged check: its number, pin name, outlines and their box."""
+
+    number: str
+    name: str
+    outlines: list[Outline]
+
+    @property
+    def box(self) -> Pad:
+        return outline_box([self], self.number)
+
+
+def outline_box(pads: list[Copper], number: str = "") -> Pad:
+    points = [p for pad in pads for outline in pad.outlines for p in outline]
+    x0, x1 = min(x for x, _ in points), max(x for x, _ in points)
+    y0, y1 = min(y for _, y in points), max(y for _, y in points)
+    return Pad(number, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0)
+
+
+def pad_box(pad: Pad) -> list[Outline]:
+    if pad.rotation % 90:
+        raise NotComparable(f"pad {pad.number} is turned {pad.rotation:g} degrees")
+    x, y, w, h = pad_geom(pad)
+    w, h = w / 2, h / 2
+    return [[(x - w, y - h), (x + w, y - h), (x + w, y + h), (x - w, y + h)]]
+
+
+def on_copper(point: Point, pads: list[Copper]) -> bool:
+    x, y = point
+    for outline in (o for pad in pads for o in pad.outlines):
+        inside = False
+        for (x0, y0), (x1, y1) in sides(outline):
+            if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                inside = not inside
+        if inside:
+            return True
+    return False
+
+
+def samples(pad: Copper) -> list[Point]:
+    """Points over the pad's copper, SAMPLE_MM apart."""
+    box = pad.box
+    nx, ny = max(1, round(box.width / SAMPLE_MM)), max(1, round(box.height / SAMPLE_MM))
+    x0, y0 = box.x - box.width / 2, box.y - box.height / 2
+    grid = [(x0 + box.width * (i + 0.5) / nx, y0 + box.height * (j + 0.5) / ny) for i in range(nx) for j in range(ny)]
+    return [p for p in grid if on_copper(p, [pad])]
+
+
+def share_on(pad: Copper, others: list[Copper]) -> float:
+    """The share of the pad's copper that lies on the others'."""
+    points = samples(pad)
+    return sum(on_copper(p, others) for p in points) / len(points) if points else 0.0
+
+
+def touch(a: Copper, b: Copper) -> bool:
+    p, q = a.box, b.box
+    if abs(p.x - q.x) >= (p.width + q.width) / 2 or abs(p.y - q.y) >= (p.height + q.height) / 2:
+        return False
+    return share_on(a, [b]) > 0 or share_on(b, [a]) > 0
+
+
+def pin_name(label: str, number: str) -> str:
+    return "" if is_no_function(label) else signal_name(label, number)
+
+
+def our_copper(part: Part) -> tuple[list[Copper], list[Copper]]:
+    """Our pads, and the unnumbered copper that touches none of them. An unnumbered pad on a numbered pad's copper
+    belongs to its pin; the resolver's pads already leave out paste-only ones."""
+    numbered, blank = [], []
+    for p in part.pads:
+        outlines = part.outlines.get((p.number, p.x, p.y)) if p.shape == "custom" else pad_box(p)
+        if outlines is None:
+            raise NotComparable(f"our custom pad {p.number or 'with no number'} has an outline that cannot be read")
+        name = pin_name(p.pin_function, p.number)
+        if p.number and not name:
+            raise NotComparable(f"our pad {p.number} has no pin name")
+        (numbered if p.number else blank).append(Copper(p.number, name, outlines))
+    loose = []
+    for pad in blank:
+        names = {p.name for p in numbered if touch(pad, p)}
+        if len(names) > 1:
+            raise Refused(f"unnumbered copper joins {' and '.join(sorted(names))}")
+        if names:
+            numbered.append(Copper("", names.pop(), pad.outlines))
+        else:
+            loose.append(pad)
+    return numbered, loose
+
+
+def jlc_copper(record: ComponentRecord) -> list[Copper]:
+    labels: dict[str, set[str]] = {}
+    for pin in record.symbol_pins:
+        labels.setdefault(pin.number, set()).add(pin_name(pin.label, pin.number))
+    out = []
+    for raw, pad in zip(record.pads, easyeda_pads_to_mm(record.pads), strict=True):
+        if not pad.number:
+            raise NotComparable("JLC's footprint has a pad with no number")
+        names = labels.get(pad.number, set())
+        if len(names) != 1 or "" in names:
+            raise NotComparable(f"JLC's symbol does not name pad {pad.number}")
+        outline = raw.get("outline")
+        if not outline and "POLY" in pad.shape.upper():
+            raise NotComparable(f"JLC pad {pad.number} is a polygon with no outline")
+        outlines = [[(x * EASYEDA_UNIT_MM, y * EASYEDA_UNIT_MM) for x, y in outline]] if outline else pad_box(pad)
+        out.append(Copper(pad.number, next(iter(names)), outlines))
+    return out
+
+
+def net_problem(part: Part) -> str | None:
+    """Pads merged by pin name must share a net on this board. The footprint hash does not cover nets, so `check`
+    asks again."""
+    nets: dict[str, set[str]] = {}
+    for p in part.pads:
+        if p.number:
+            nets.setdefault(pin_name(p.pin_function, p.number), set()).update(part.nets.get(p.number, ()))
+    split = sorted(name for name, on in nets.items() if len(on) > 1)
+    return f"our {', '.join(split)} pads are on different nets" if split else None
+
+
+@dataclass
+class Merge:
+    """Our pads and JLC's, paired: `single` by number, one pad on each side; `merged` by pin name."""
+
+    single: dict[str, tuple[Copper, Copper]]
+    merged: dict[str, tuple[list[Copper], list[Copper]]]
+    ours: list[Copper]
+    loose: list[Copper]
+
+    def placement(self) -> Placement:
+        """JLC's drawing on our pads: each single pad is a point, and each merged pin the centre of its box, counted
+        once per pad it merges, so that a FET's drain weighs against its leads as it does when drawn as pads."""
+        ours = {n: k.box for n, (k, _) in self.single.items()}
+        jlc = {n: j.box for n, (_, j) in self.single.items()}
+        for name, (k, j) in self.merged.items():
+            for i in range(max(len(k), len(j))):
+                ours[f"pin {name} {i}"], jlc[f"pin {name} {i}"] = outline_box(k), outline_box(j)
+        return align(ours, jlc)
+
+    def judge(self, at: Placement) -> None:
+        """Raise Refused unless every pad fits at the placement: a single pad as the resolver grades it, its centre
+        inside our pad of its number; a merged pin's JLC pads each by centre and half their copper on ours; each of
+        our pads of a merged pin half under JLC's; and no JLC pad on another pin's copper."""
+
+        def moved(pad: Copper) -> Copper:
+            def move(p: Point) -> Point:
+                x, y = rotate(*p, at.rotation_deg)
+                return x + at.offset_x, y + at.offset_y
+
+            return Copper(pad.number, pad.name, [[move(p) for p in o] for o in pad.outlines])
+
+        ours = [moved(p) for p in self.ours]
+        loose = [moved(p) for p in self.loose]
+        for number, (k, j) in self.single.items():
+            if group_fit([transformed(k.box, at)], j.box)[0] != 2 or not on_copper((j.box.x, j.box.y), [moved(k)]):
+                raise Refused(f"JLC pad {number} misses our pad {number}")
+        for name, (_, theirs) in self.merged.items():
+            own = [p for p in ours if p.name == name]
+            for j in theirs:
+                if not on_copper((j.box.x, j.box.y), own) or share_on(j, own) < MIN_OVERLAP:
+                    raise Refused(f"JLC pad {j.number} misses our {name} copper")
+            for k in own:
+                if share_on(k, theirs) < MIN_OVERLAP:
+                    raise Refused(f"our pad {k.number or 'with no number'} ({name}) has no JLC pad on it")
+        for j in [j for _, j in self.single.values()] + [j for _, theirs in self.merged.values() for j in theirs]:
+            for k in [p for p in ours if p.name != j.name] + loose:
+                if touch(j, k):
+                    raise Refused(f"JLC pad {j.number} ({j.name}) touches our {k.name or 'unnumbered'} copper")
+
+
+def pair_merged(part: Part, record: ComponentRecord) -> Merge:
+    """Pair the pads by pin name. A name with the same numbers on both sides, each one pad, pairs by number. One
+    whose pads are drawn as another count is merged. Pad 1 must pair by number, so pin 1 is always one pad on one."""
+    ours, loose = our_copper(part)
+    theirs = jlc_copper(record)
+    names, jlc_names = {p.name for p in ours}, {p.name for p in theirs}
+    if names != jlc_names:
+        raise NotComparable(f"pin names differ: ours {', '.join(sorted(names))}, JLC's {', '.join(sorted(jlc_names))}")
+    single, merged, clash = {}, {}, net_problem(part)
+    for name in sorted(names):
+        k = [p for p in ours if p.name == name]
+        j = [p for p in theirs if p.name == name]
+        kn, jn = [p.number for p in k], [p.number for p in j]
+        if "" not in kn and len(k) == len(set(kn)) == len(j) == len(set(jn)):
+            if set(kn) != set(jn):
+                clash = clash or f"{name} is pad {', '.join(sorted(kn))} on ours and {', '.join(sorted(jn))} on JLC's"
+                continue
+            single.update({p.number: (p, next(q for q in j if q.number == p.number)) for p in k})
+        else:
+            merged[name] = (k, j)
+    if not merged:
+        raise NotComparable("no pin has its pads merged")
+    if clash:
+        raise Refused(clash)
+    if "1" not in single or len(single) < 2:
+        raise NotComparable("pad 1 and another pad must each be one pad of the same pin on both sides")
+    return Merge(single, merged, ours, loose)
+
+
+def merged_placement(part: Part, record: ComponentRecord) -> tuple[Placement, Merge]:
+    merge = pair_merged(part, record)
+    at = merge.placement()
+    if at.is_underdetermined or at.is_mirrored:
+        raise Refused("the pads fit only as a mirror image" if at.is_mirrored else "the pads give no angle")
+    merge.judge(at)
+    return at, merge
+
+
+def judged(part: Part, record: ComponentRecord, at: Placement) -> bool:
+    """Does the resolver's own placement stand? It pairs a merged pin by whichever of its pads share a number, and
+    does not check a custom pad, so where a pin is merged every pad must fit there too."""
+    try:
+        merge = pair_merged(part, record)
+    except NotComparable:
+        return True
+    try:
+        merge.judge(at)
+    except Refused:
+        return False
+    return True
+
+
+def merged_row(part: Part, record: ComponentRecord, row: Row, name_angle: int | None) -> Row:
+    """The row for a part whose pads the resolver counts differently from JLC's, judged with the pads of one pin
+    taken together: a FET whose drain leads and tab are one pad on one side and five on the other. Yellow when JLC's
+    package name puts pin 1 at another corner than its drawing does. Raises Refused."""
+    at, merge = merged_placement(part, record)
+    try:
+        merged_placement(part, mirrored(record))
+    except Refused:
+        pass
+    else:
+        raise Refused("the mirror image fits too")
+    origin = package_origin(at)
+
+    def numbers(pads: list[Copper]) -> str:
+        return ", ".join(sorted({p.number for p in pads if p.number}, key=natural))
+
+    angle = ccw_correction(at.rotation_deg)
+    pins = "; ".join(f"{n} is our {numbers(k)} and JLC's {numbers(j)}" for n, (k, j) in merge.merged.items())
+    notes = f"merged pads paired by pin name: {pins}"
+    odd_name = name_angle is not None and name_angle != angle
+    if odd_name:
+        notes += f"; JLC's package name says {name_angle}°, its drawing {angle}°"
+    return replace(
+        row,
+        status="yellow" if odd_name else "green",
+        fit="fits",
+        method="merged",
+        angle=str(angle),
+        offset_x_mm=mm(origin[0]),
+        offset_y_mm=mm(origin[1]),
+        residual_mm=mm(at.residual),
+        pin1="ok",
+        notes=notes,
+    )
 
 
 def resolve_row(part: Part, record: ComponentRecord, checked: str) -> Row:
@@ -285,6 +666,15 @@ def resolve_row(part: Part, record: ComponentRecord, checked: str) -> Row:
         row.angle = str(v.rotation % 360)
         row.offset_x_mm, row.offset_y_mm = mm(origin[0]), mm(origin[1])
         row.residual_mm = mm(v.residual_mm)
+    if (v.status, v.fit) == ("red", "count") or (v.method == "geometry" and v.placement):
+        try:
+            if v.method == "geometry" and v.placement and judged(part, record, v.placement):
+                return row
+            return merged_row(part, record, row, v.name_rotation)
+        except Refused as why:
+            blank = {c: "" for c in ("angle", "offset_x_mm", "offset_y_mm", "residual_mm")}
+            notes = "; ".join(n for n in (row.notes, f"with merged pads: {why}") if n)
+            return replace(row, status="red", method="none", pin1="unknown", notes=notes, **blank)
     return row
 
 
@@ -399,7 +789,7 @@ def check(repo: Path, table: dict[tuple[str, str, str], Row]) -> tuple[list[dict
             lines.append({**line, "result": f"FAIL: {why}"})
             continue
         line.update({c: getattr(row, c) for c in REPORT_COLUMNS if hasattr(row, c) and c not in line})
-        why = row_problem(row)
+        why = row_problem(row) or (net_problem(p) if row.method == "merged" else None)
         rule = rules.get(p.lcsc)
         if (
             why is None
@@ -629,7 +1019,22 @@ class RawStore:
             if not sym_path.exists():
                 return None
             symbol = parse_symbol_response(json.loads(sym_path.read_bytes()), hit.symbol_uuid)
-        return assemble_record(lcsc, hit, footprint, symbol)
+        record = assemble_record(lcsc, hit, footprint, symbol)
+        add_outlines(record)
+        return record
+
+
+def add_outlines(record: ComponentRecord) -> None:
+    """Give each polygon pad its outline, in canvas units with y down. The parser keeps the outline's size but
+    centres it on the pad's own x, y, which need not be its middle: C126988's drain pads are 0.56 mm off."""
+    pads = iter(record.pads)
+    for line in record.footprint_shapes:
+        if not parse_pro_pads([line])[0]:
+            continue
+        pad, shape = next(pads), json.loads(line)[10]
+        if shape[0] == "POLY":
+            v = [float(n) / MILS_PER_UNIT for n in shape[1] if not isinstance(n, str)]
+            pad["outline"] = [(x, -y) for x, y in zip(v[::2], v[1::2], strict=True)]
 
 
 def fetch_part(client: EasyEdaClient, http: Http, store: RawStore, lcsc: str, used_by: str) -> None:

@@ -276,6 +276,182 @@ class Resolve(unittest.TestCase):
         self.assertIn("pads miss by", ja.row_problem(row) or "")
 
 
+# A FET whose drain is one pad on ours (KiCad's TDSON-8-1) and four leads and a tab on JLC's, both numbered 1-4 S S S G.
+LEADS = [(str(i + 1), -2.9, -1.905 + 1.27 * i, 0.85, 0.5) for i in range(4)]
+FET = [*LEADS, ("5", 1.05, 0.0, 4.55, 4.41)]
+FET_JLC = [*LEADS, *((str(8 - i), 3.0, -1.905 + 1.27 * i, 1.0, 0.7) for i in range(4)), ("9", 0.8, 0.0, 4.0, 4.4)]
+FET_PINS = {"1": "S", "2": "S", "3": "S", "4": "G", "5": "D"}
+FET_LABELS = [("1", "S"), ("2", "S"), ("3", "S"), ("4", "G"), *((n, "D") for n in "56789")]
+# A dual FET whose drains are three pads each on ours, numbered 5-8, and one pad each on JLC's, numbered 5 and 6.
+DUAL_LEADS = [(str(i + 1), -2.67, -1.905 + 1.27 * i, 1.27, 0.61) for i in range(4)]
+DUAL = [
+    *DUAL_LEADS,
+    ("5", 2.795, 1.905, 1.02, 0.61),
+    ("6", 0.69, 1.1425, 3.81, 1.625),
+    ("6", 2.795, 0.635, 1.02, 0.61),
+    ("7", 0.69, -1.1425, 3.81, 1.625),
+    ("7", 2.795, -0.635, 1.02, 0.61),
+    ("8", 2.795, -1.905, 1.02, 0.61),
+]
+DUAL_JLC = [*DUAL_LEADS, ("5", 1.045, 1.27, 4.52, 1.9), ("6", 1.045, -1.27, 4.52, 1.9)]
+DUAL_PINS = {"1": "S1", "2": "G1", "3": "S2", "4": "G2", "5": "D2", "6": "D2", "7": "D1", "8": "D1"}
+DUAL_LABELS = [("1", "S1"), ("2", "G1"), ("3", "S2"), ("4", "G2"), ("5", "D2"), ("6", "D1")]
+
+
+class MergedPads(unittest.TestCase):
+    """Parts whose pads JLC and we draw as another count for one pin."""
+
+    def fet(self, pads=FET, functions=None, nets=None):
+        p = part(pads, functions or FET_PINS, footprint="Package_TO_SOT_SMD:TDSON-8-1")
+        p.nets = nets or {}
+        return p
+
+    def rec(self, pads=FET_JLC, labels=FET_LABELS, angle=0, origin=(0.0, 0.0), package="VSON-8"):
+        return record("C1", package, jlc_drawing(pads, angle, origin), labels)
+
+    def row(self, p, rec):
+        return ja.resolve_row(p, rec, "2026-12-23")
+
+    def refused(self, p, rec, why):
+        row = self.row(p, rec)
+        self.assertEqual((row.status, row.angle), ("red", ""), row)
+        self.assertIn(why, row.notes)
+        self.assertIsNotNone(ja.row_problem(row))
+
+    def test_a_merged_drain_is_found_at_every_quarter_turn(self):
+        for angle in (0, 90, 180, 270):
+            with self.subTest(angle=angle):
+                row = self.row(self.fet(), self.rec(angle=angle, origin=(0.4, -0.3)))
+                self.assertEqual((row.status, row.method, row.angle, row.pin1), ("green", "merged", str(angle), "ok"))
+                self.assertAlmostEqual(float(row.offset_x_mm), 0.4, delta=0.1)
+                self.assertEqual(row.offset_y_mm, "-0.300")
+                self.assertIn("D is our 5 and JLC's 5, 6, 7, 8, 9", row.notes)
+                self.assertIsNone(ja.row_problem(row))
+
+    def test_a_drain_jlc_merges_is_found_whatever_its_number(self):
+        # Pad 6 is D2 on ours and D1 on JLC's: the pin name pairs them, not the number.
+        p = part(DUAL, DUAL_PINS)
+        for angle in (0, 90, 180, 270):
+            with self.subTest(angle=angle):
+                row = self.row(p, self.rec(DUAL_JLC, DUAL_LABELS, angle, (-1.1, 0.0)))
+                self.assertEqual((row.status, row.angle, row.offset_x_mm), ("green", str(angle), "-1.100"))
+                self.assertIn("D1 is our 7, 8 and JLC's 6; D2 is our 5, 6 and JLC's 5", row.notes)
+        swapped = [(n, {"D1": "D2", "D2": "D1"}.get(name, name)) for n, name in DUAL_LABELS]
+        self.refused(p, self.rec(DUAL_JLC, swapped), "JLC pad 5 misses our D1 copper")
+
+    def test_a_wrong_placement_is_refused(self):
+        # The placement is solved, so a part turned, or moved by a pitch, is judged here at the wrong place.
+        p, rec = self.fet(), self.rec()
+        at, merge = ja.merged_placement(p, rec)
+        self.assertEqual(at.rotation_deg, 0)
+        merge.judge(at)
+        wrong = {f"turned {a}": ja.replace(at, rotation_deg=a) for a in (90, 180, 270)}
+        for dx, dy in ((1.27, 0), (-1.27, 0), (0, 1.27), (0, -1.27)):
+            wrong[f"moved {dx}, {dy}"] = ja.replace(at, offset_x=at.offset_x + dx, offset_y=at.offset_y + dy)
+        for name, placement in wrong.items():
+            with self.subTest(name), self.assertRaises(ja.Refused):
+                merge.judge(placement)
+
+    def test_a_mirrored_drawing_is_refused(self):
+        for flip in ((-1, 1), (1, -1)):
+            pads = [(n, x * flip[0], y * flip[1], w, h) for n, x, y, w, h in FET_JLC]
+            with self.subTest(flip=flip):
+                self.refused(self.fet(), self.rec(pads), "with merged pads: the pads fit only as a mirror image")
+
+    def test_leads_a_pitch_off_the_drain_are_refused(self):
+        for step in (1.27, -1.27):
+            pads = [(n, x, y + (step if n in "1234" else 0), w, h) for n, x, y, w, h in FET_JLC]
+            with self.subTest(step=step):
+                self.refused(self.fet(), self.rec(pads), "with merged pads: JLC pad 4 misses our pad 4")
+
+    def test_leads_at_the_drains_end_are_refused(self):
+        # JLC's pads 1 to 4 where the drain's leads are: the part would sit half a turn round.
+        pads = [(n, -x if n in "1234" else x, -y if n in "1234" else y, w, h) for n, x, y, w, h in FET_JLC]
+        self.refused(self.fet(), self.rec(pads), "with merged pads: JLC pad 4 misses our pad 4")
+
+    def test_gate_and_source_swapped_are_refused(self):
+        swapped = {"1": "G", "2": "S", "3": "S", "4": "S", "5": "D"}
+        self.refused(self.fet(functions=swapped), self.rec(), "G is pad 1 on ours and 4 on JLC's")
+        labels = [("1", "G"), ("2", "S"), ("3", "S"), ("4", "S"), *FET_LABELS[4:]]
+        self.refused(self.fet(), self.rec(labels=labels), "G is pad 4 on ours and 1 on JLC's")
+        # The right numbers and names, with JLC's gate pad drawn in pad 1's place.
+        pads = [({"1": "4", "4": "1"}.get(n, n), x, y, w, h) for n, x, y, w, h in FET_JLC]
+        self.refused(self.fet(), self.rec(pads), "with merged pads: JLC pad 4 misses our pad 4")
+
+    def test_two_leads_of_one_pin_swapped_are_refused(self):
+        # Pads 1 and 2 are both the source, so only their numbers tell that JLC's pad 1 is not on ours.
+        pads = [({"1": "2", "2": "1"}.get(n, n), x, y, w, h) for n, x, y, w, h in FET_JLC]
+        self.refused(self.fet(), self.rec(pads), "JLC pad 1 misses our pad 1")
+
+    def test_a_jlc_pad_off_the_merged_copper_is_refused(self):
+        far = [(n, x, y + (4 if n == "5" else -4 if n == "8" else 0), w, h) for n, x, y, w, h in FET_JLC]
+        self.refused(self.fet(), self.rec(far), "misses our D copper")
+
+    def test_a_pad_of_ours_with_no_jlc_pad_is_refused(self):
+        pads = [*FET, ("5", 1.05, 4.0, 0.5, 0.5), ("5", 1.05, -4.0, 0.5, 0.5)]
+        self.refused(self.fet(pads), self.rec(), "our pad 5 (D) has no JLC pad on it")
+
+    def test_a_merged_pad_does_not_swallow_another_pin(self):
+        # JLC's tab over our source leads, then our drain pad over the gate's: both still land on their own copper.
+        wide = [*FET_JLC[:8], ("9", 1.05, 0.0, 7.3, 4.4)]
+        self.refused(self.fet(), self.rec(wide), "JLC pad 9 (D) touches our S copper")
+        ours = [*LEADS, ("5", 1.05, 0.0, 4.55, 4.41), ("5", 1.05, 1.905, 8.2, 0.3)]
+        self.refused(self.fet(ours), self.rec(), "JLC pad 4 (G) touches our D copper")
+
+    def test_unnumbered_copper_is_part_of_the_pin_it_touches_and_no_other(self):
+        on_drain = [*FET, ("", 3.3, 0.635, 0.6, 0.5)]
+        self.assertEqual(self.row(self.fet(on_drain), self.rec()).status, "green")
+        self.refused(self.fet([*FET, ("", -2.0, 0.0, 2.0, 4.0)]), self.rec(), "unnumbered copper joins D and G and S")
+        beside = [*FET, ("", 1.05, 2.6, 0.5, 0.3)]
+        self.assertEqual(self.row(self.fet(beside), self.rec()).status, "green")
+        tall = [*FET_JLC[:8], ("9", 0.8, 0.0, 4.0, 5.4)]
+        self.refused(self.fet(beside), self.rec(tall), "touches our unnumbered copper")
+
+    def test_pads_of_one_name_on_two_nets_are_refused(self):
+        nets = {"1": {"GND"}, "2": {"GND"}, "3": {"GND"}, "4": {"GATE"}, "5": {"VM"}}
+        self.assertEqual(self.row(self.fet(nets=nets), self.rec()).status, "green")
+        self.refused(self.fet(nets={**nets, "2": {"VM"}}), self.rec(), "our S pads are on different nets")
+
+    def test_pin_names_decide_or_the_part_is_refused(self):
+        self.refused(self.fet(functions={"1": "S", "4": "G", "5": "D"}), self.rec(), "our pad 2 has no pin name")
+        self.refused(self.fet(), self.rec(labels=FET_LABELS[:-1]), "JLC's symbol does not name pad 9")
+        labels = [*FET_LABELS[:-1], ("9", "EP")]
+        self.refused(self.fet(), self.rec(labels=labels), "pin names differ")
+        # Pad 1 in a merged pin is not one pad on one pad, so nothing shows where pin 1 lands.
+        one = [("1", -2.9, -0.635, 0.85, 3.04), *FET[3:]]
+        self.refused(self.fet(one), self.rec(), "pad 1 and another pad must each be one pad")
+
+    def test_a_merged_part_that_fits_its_mirror_image_is_refused(self):
+        # Pads 1 and 2 on the symmetry line, and a pin of two pads astride it that JLC numbers 3 and 4.
+        ours = [("1", 0.0, -2.0, 0.8, 0.8), ("2", 0.0, 2.0, 0.8, 0.8), ("3", -2.0, 0.0, 0.8, 0.8)]
+        ours.append(("3", 2.0, 0.0, 0.8, 0.8))
+        jlc = [*ours[:3], ("4", 2.0, 0.0, 0.8, 0.8)]
+        labels = [("1", "A"), ("2", "B"), ("3", "C"), ("4", "C")]
+        p = part(ours, {"1": "A", "2": "B", "3": "C"})
+        rec = self.rec(jlc, labels)
+        ja.merged_placement(p, rec)
+        with self.assertRaisesRegex(ja.Refused, "the mirror image fits too"):
+            ja.merged_row(p, rec, ja.Row("C1", "x", "x"), None)
+
+    def test_a_package_name_that_puts_pin_1_elsewhere_is_yellow(self):
+        fits = self.row(self.fet(), self.rec(angle=270, package="VSON-8_L6.0-W5.0-P1.27-BL"))
+        self.assertEqual((fits.status, fits.angle), ("green", "270"))
+        row = self.row(self.fet(), self.rec(angle=270, package="VSON-8_L6.0-W5.0-P1.27-BR"))
+        self.assertEqual((row.status, row.angle), ("yellow", "270"))
+        self.assertIn("JLC's package name says 180°, its drawing 270°", row.notes)
+
+    def test_a_jlc_polygon_pad_is_read_by_its_outline(self):
+        # As on C126988: the pad's own x, y (0, 10 mil up) is not the middle of its outline (0 to 40 by 0 to 80).
+        line = '["PAD","e1",0,"",1,"5",0,10,0,null,["POLY",[0,0,"L",40,0,40,80,0,80,0,0]],[],0,0,0,1,0]'
+        rec = record("C1", "X", ja.parse_pro_pads([line])[0], [("5", "D")])
+        rec.footprint_shapes = ['["CANVAS",0,0]', line]
+        ja.add_outlines(rec)
+        box = ja.jlc_copper(rec)[0].box
+        self.assertEqual([round(v, 3) for v in box[1:5]], [0.508, -1.016, 1.016, 2.032])
+        flipped = ja.jlc_copper(ja.mirrored(rec))[0].box
+        self.assertEqual([round(v, 3) for v in flipped[1:5]], [-0.508, -1.016, 1.016, 2.032])
+
+
 SCH_LIB = """\t(lib_symbols
 \t\t(symbol "Device:D" (symbol "D_1_1"
 \t\t\t(pin passive line (at 0 0 0) (length 1) (name "K") (number "1"))
@@ -284,6 +460,12 @@ SCH_LIB = """\t(lib_symbols
 \t\t\t(pin input line (at 0 0 0) (length 1) (name "G") (number "1"))
 \t\t\t(pin passive line (at 0 0 0) (length 1) (name "D") (number "2"))
 \t\t\t(pin passive line (at 0 0 0) (length 1) (name "S") (number "3"))))
+\t\t(symbol "Device:FET8" (symbol "FET8_1_1"
+\t\t\t(pin passive line (at 0 0 0) (length 1) (name "S") (number "1"))
+\t\t\t(pin passive line (at 0 0 0) (length 1) (name "S") (number "2"))
+\t\t\t(pin passive line (at 0 0 0) (length 1) (name "S") (number "3"))
+\t\t\t(pin passive line (at 0 0 0) (length 1) (name "G") (number "4"))
+\t\t\t(pin passive line (at 0 0 0) (length 1) (name "D") (number "5"))))
 \t)
 """
 
@@ -367,6 +549,99 @@ class Check(unittest.TestCase):
             + ")\n"
         )
         self.assertEqual(ja.symbol_pin_names(self.hw), {"Q1": {"1": "G", "2": "D", "3": "S"}})
+
+    def custom_fet(self, angle: float = 0, bottom: bool = False, outline=None, nets=None) -> ja.Part:
+        """A board with FET, its drain a custom pad: an anchor and a polygon that make FET's pad 5 together, and paste
+        and mask pads with no number, as KiCad's NexFET and LFPAK56 footprints have. A pad's angle on a board is the
+        footprint's plus its own; the drain's own is a quarter turn."""
+        side, flip = ("B", -1) if bottom else ("F", 1)
+        nets = nets or {"1": "GND", "2": "GND", "3": "GND", "4": "GATE", "5": "VM"}
+        # Pad 5 is 4.55 by 4.41 at (1.05, 0), one corner cut. Its own +x is our -y and its +y our +x, as KiCad turns
+        # counter-clockwise. A flipped footprint stores its pads' y, their own angle and their polygons' y negated.
+        outline = outline or [(-2.205, 0.0), (2.205, 0.0), (2.205, 2.975), (-2.205, 3.275)]
+        points = " ".join(f"(xy {px} {py * flip})" for px, py in outline)
+        pads = "".join(
+            f'(pad "{n}" smd rect (at {x} {y * flip} {angle}) (size {w} {h}) (layers "{side}.Cu") (net "{nets[n]}"))\n'
+            for n, x, y, w, h in LEADS
+        )
+        pads += (
+            f'(pad "" smd rect (at -2.9 0 {angle}) (size 0.5 4) (layers "{side}.Paste"))\n'
+            f'(pad "5" smd custom (at 0.05 0 {angle + 90 * flip}) (size 4.41 2.55) (layers "{side}.Cu" "{side}.Mask")\n'
+            f'(net "{nets["5"]}") (options (clearance outline) (anchor rect))\n'
+            f"(primitives (gr_poly (pts {points}) (width 0) (fill yes))))\n"
+        )
+        (self.hw / "b.kicad_sch").write_text(
+            f"(kicad_sch (version 20260306)\n{SCH_LIB}{sch_symbol('Q1', 'Device:FET8', 'C1')})\n"
+        )
+        (self.hw / "b.kicad_pcb").write_text(
+            f'(kicad_pcb (version 20260206)\n(footprint "X:FET" (layer "{side}.Cu") (at 10 10 {angle})\n'
+            f'(property "Reference" "Q1" (at 0 0 0))\n(attr smd)\n{pads}))\n'
+        )
+        parts, problems = ja.board_parts(self.repo)
+        self.assertEqual(problems, [])
+        return parts[0]
+
+    def test_a_custom_pad_is_judged_by_its_outline(self):
+        rec = record("C1", "VSON-8", jlc_drawing(FET_JLC, 270, (0.0, 0.0)), FET_LABELS)
+        keys = set()
+        for bottom in (False, True):
+            for angle in (0, 90, -90, 180):
+                with self.subTest(bottom=bottom, angle=angle):
+                    p = self.custom_fet(angle, bottom)
+                    box = ja.outline_box([c for c in ja.our_copper(p)[0] if c.number == "5"])
+                    self.assertEqual([round(v, 3) for v in box[1:5]], [1.05, 0.0, 4.55, 4.41])
+                    row = ja.resolve_row(p, rec, "2026-12-23")
+                    self.assertEqual((row.status, row.method, row.angle), ("green", "merged", "270"), row)
+                    keys.add(p.key)
+        self.assertEqual(len(keys), 1)
+        # The same anchor with its polygon on the far side covers the leads: another hash, and refused.
+        over = self.custom_fet(outline=[(-2.205, 0.0), (2.205, 0.0), (2.205, -3.275), (-2.205, -3.275)])
+        self.assertNotIn(over.key, keys)
+        self.assertEqual(ja.resolve_row(over, rec, "2026-12-23").status, "red")
+        # A shape that cannot be read is refused, not taken for its anchor.
+        text = (self.hw / "b.kicad_pcb").read_text()
+        (self.hw / "b.kicad_pcb").write_text(text.replace("(gr_poly (pts", "(gr_curve (pts"))
+        row = ja.resolve_row(ja.board_parts(self.repo)[0][0], rec, "2026-12-23")
+        self.assertIn("our custom pad 5 has an outline that cannot be read", row.notes)
+
+    def test_the_resolvers_fit_on_an_unchecked_custom_pad_is_judged(self):
+        # KiCad's NexFET footprint with JLC's leads a pitch off its drain: the resolver pairs pad 5 with a drain
+        # lead, does not check the custom pad, and finds a placement 0.45 mm RMS off. (CSD19537Q3, C478469.)
+        rows = [-0.975, -0.325, 0.325, 0.975]
+        leads = [(str(i + 1), -1.44, y, 0.63, 0.5) for i, y in enumerate(rows)]
+        p = part([*leads, ("5", 0.385, 0.0, 1.9, 2.45)], FET_PINS)
+        p.pads[-1] = p.pads[-1]._replace(shape="custom")
+        p.outlines = {("5", 0.385, 0.0): [[(-0.565, -1.225), (1.755, -1.225), (1.755, 1.225), (-0.565, 1.225)]]}
+        drain = [*((str(8 - i), 1.46, y, 0.6, 0.4) for i, y in enumerate(rows)), ("9", 0.31, 0.0, 2.0, 2.45)]
+        rec = record("C1", "DFN-8", jlc_drawing([*leads, *drain], 270, (0, 0)), FET_LABELS)
+        self.assertEqual(ja.resolve_row(p, rec, "2026-12-23").method, "merged")
+        off = [(n, x, y + 0.65, w, h) for n, x, y, w, h in leads]
+        rec = record("C1", "DFN-8", jlc_drawing([*off, *drain], 270, (0, 0)), FET_LABELS)
+        v = ja.resolve_record(p.pads, "X", rec)
+        self.assertEqual((v.status, v.residual_mm < ja.RESIDUAL_TOLERANCE_MM), ("green", True))
+        row = ja.resolve_row(p, rec, "2026-12-23")
+        self.assertEqual((row.status, row.angle, row.residual_mm, row.pin1), ("red", "", "", "unknown"))
+        self.assertIn("JLC pad", ja.row_problem(row) or "")
+
+    def test_a_merged_pin_the_resolver_fits_keeps_its_row(self):
+        # KiCad's SOT-223 numbers the tab 2 like the middle lead; JLC numbers it 4. Both are the drain.
+        ours = [("1", -3.15, -2.3, 2.0, 1.5), ("2", -3.15, 0.0, 2.0, 1.5), ("3", -3.15, 2.3, 2.0, 1.5)]
+        tab = (3.15, 0.0, 2.0, 3.8)
+        p = part([*ours, ("2", *tab)], {"1": "G", "2": "D", "3": "S"})
+        labels = [("1", "G"), ("2", "D"), ("3", "S"), ("4", "D")]
+        rec = record("C1", "SOT-223-4", jlc_drawing([*ours, ("4", *tab)], 180, (0, 0)), labels)
+        row = ja.resolve_row(p, rec, "2026-12-23")
+        self.assertEqual((row.status, row.method, row.angle, row.residual_mm), ("green", "geometry", "180", "0.000"))
+
+    def test_check_refuses_a_merged_row_on_a_board_that_splits_the_pins_net(self):
+        rec = record("C1", "VSON-8", jlc_drawing(FET_JLC, 0, (0.0, 0.0)), FET_LABELS)
+        row = ja.resolve_row(self.custom_fet(), rec, "2026-12-23")
+        self.assertEqual(ja.check(self.repo, {row.key: row})[1], [])
+        self.custom_fet(nets={"1": "GND", "2": "VM", "3": "GND", "4": "GATE", "5": "VM"})
+        _, problems, rules = ja.check(self.repo, {row.key: row})
+        self.assertEqual(len(problems), 1)
+        self.assertIn("our S pads are on different nets", problems[0])
+        self.assertEqual(rules, {})
 
     def test_a_part_with_no_row_fails_and_names_the_command(self):
         lines, problems, rules = ja.check(self.repo, {})
