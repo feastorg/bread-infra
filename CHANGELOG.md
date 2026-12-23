@@ -10,6 +10,17 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.9 — 2026-12-23
+
+A placement row for nano-328p's new USB-UART part number, and the templates at
+v1.21.8. A board takes it with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: a row for C132160 (FT231XS-R, SSOP-20), green: 270
+  degrees, residual 0.046 mm, the same as C89607 (FT231XS-U).
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.8`, so a new board starts on the release.
