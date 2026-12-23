@@ -214,6 +214,19 @@ class Resolve(unittest.TestCase):
         row = self.row(part(dfn, ref="U1"), record("C1", "DFN-6", jlc_drawing(jlc, 0, (0, 0)), []))
         self.assertFalse(row.pin1.startswith("ok"), row.pin1)
 
+    def test_names_on_one_line_do_not_confirm_a_part_with_pad_one(self):
+        # A DFN-6 numbered 1 and 2 on its symmetry line, which JLC draws mirrored with other names for the rest.
+        pads = [("1", -1.0, 0.0), ("2", 1.0, 0.0), ("X1", -1.0, -0.65), ("X2", -1.0, 0.65), ("X3", 1.0, -0.65)]
+        dfn = [(n, x, y, 0.8, 0.35) for n, x, y in [*pads, ("X4", 1.0, 0.65)]]
+        jlc = [(n.replace("X", "P"), -x, y, w, h) for n, x, y, w, h in dfn]
+        row = self.row(part(dfn, ref="U1"), record("C1", "DFN-6", jlc_drawing(jlc, 0, (0, 0)), []))
+        self.assertEqual(row.pin1, "unknown, some pads do not pair by name and the mirror image fits too")
+        self.assertIn("pin 1 or polarity not confirmed", ja.row_problem(row) or "")
+        # A resonator's three pads lie on one line and all pair by name: its mirror image is the same part.
+        line = [("1", -1.2, 0.0, 0.4, 1.9), ("2", 0.0, 0.0, 0.4, 1.9), ("3", 1.2, 0.0, 0.4, 1.9)]
+        row = self.row(part(line, ref="Y1"), record("C1", "RES-3", jlc_drawing(line, 0, (0, 0)), []))
+        self.assertEqual(row.pin1, "ok")
+
     def test_pads_paired_by_pin_function_do_not_confirm_a_part_with_no_pad_one(self):
         # JLC names A and K the other way round and its symbol's labels pair them back: the pairs are by function,
         # even where a pair's names agree, so they say nothing about the part's orientation.
