@@ -202,6 +202,7 @@ C728651,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe7
 C779509,Package_SO:SSOP-20_5.3x7.2mm_P0.65mm,f01a4df3b8d2f0b5,SSOP-20_L7.2-W5.3-P0.65-LS7.8-BL,green,fits,geometry,270,0.000,0.000,0.009,ok,,2026-12-22
 C783598,KMLib_IC_SMD:DWV0008A,99adc3076316bc74,SOIC-8_L7.5-W5.9-P1.27-LS11.5-BL,green,fits,geometry,270,0.000,0.000,0.000,ok,,2026-12-23
 C844901,Resistor_SMD:R_2512_6332Metric,3d9f95ab258b74b3,R2512,green,fits,axis,0,0.000,0.000,0.104,"n/a, not polarized",,2026-12-10
+C1019766,Package_QFP:TQFP-48_7x7mm_P0.5mm,803c89bf8b4ddd6c,TQFP-48_L7.0-W7.0-P0.50-LS9.0-BL,green,fits,geometry,270,0.000,0.000,0.112,ok,,2026-12-23
 C1340041,Package_QFP:TQFP-48_7x7mm_P0.5mm,e055a88dae707422,TQFP-48_L7.0-W7.0-P0.50-LS9.0-BL,green,fits,geometry,270,0.000,0.000,0.112,ok,,2026-12-15
 C2045343,Inductor_SMD:L_1210_3225Metric,e4ce490a1fb1aab3,IND-SMD_L3.2-W2.5_CMI3225XX,green,fits,axis,0,0.000,0.000,0.200,"n/a, not polarized",,2026-12-10
 C2060768,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,08b499deb709ed77,SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.125,ok,,2026-12-10

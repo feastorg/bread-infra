@@ -23,6 +23,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   C17801, C351544 and C2988934 (0805 resistors), C7377 (MCP6002T-I/SN), C12604
   (MF-MSMF030-2), C143318 (DS3234SN#T&R), C151375 (AP2127K-1.8TRG1), C2652946
   (TXB0104DR) and C89953 (BAS416) on `D_SOD-323`, all green.
+- `data/jlc-placement.csv`: a row for C1019766 (AVR128DB48-I/PT, TQFP-48), green: 270
+  degrees, residual 0.112 mm.
 
 ### Fixed
 - The site's parts lists (`bom_html`, `bom_csv`) group by MPN as well as value and
