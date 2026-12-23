@@ -10,15 +10,23 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.11 — 2026-12-23
+
+The placement check fits parts whose footprints merge pads, and five boards get their rows.
+A board takes it with the pin bump; no workflow changes.
+
 ### Added
 - `jlc_align.py` checks a part whose KiCad footprint draws a pin as another number of pads
   than JLC does, such as a FET's merged drain. It pairs the pads by pin name and refuses a
-  part that is mirrored, a pitch off or has its gate and source swapped, and a merged pad
-  that touches another pin. C478469 (CSD19537Q3), C2863663 (CSD18512Q5B) and C126988
-  (SI7288DP) now fit their footprints. A custom pad's outline is part of the footprint
-  hash. (#208)
-- `data/jlc-placement.csv`: rows for the parts of Slice_RLHT and Slice_SERV rev B, and for
-  Slice_SOLR's four power FETs. Q101 there (C126988) is yellow: check it in JLC's preview,
+  part that is mirrored, a pitch off or has its gate and source swapped, a merged pad that
+  touches another pin, and a custom pad whose pins do not pair by name. C478469
+  (CSD19537Q3), C2863663 (CSD18512Q5B) and C126988 (SI7288DP) now fit their footprints.
+  A custom pad's outline is part of the footprint hash. (#208)
+- `data/jlc-placement.csv`: rows for the parts of Slice_RLHT, Slice_SERV rev B, Slice_USBP
+  rev B and Slice_FPSG's 0.1 % divider, and for Slice_SOLR's four power FETs and its 10 µF
+  supply capacitor. SOLR's Q101 (C126988) is yellow: check it in JLC's preview,
   because JLC's package name and drawing disagree on pin 1.
 
 ### Changed
