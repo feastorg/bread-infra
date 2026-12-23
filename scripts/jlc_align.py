@@ -250,7 +250,7 @@ def pin1_verdict(v: Verdict, kicad_numbers: frozenset[str] | None = None) -> str
 
 def mirror_fits(part: Part, record: ComponentRecord) -> bool:
     """Does JLC's drawing, mirrored, fit our footprint too? Names on one line fit a mirror image as well as the
-    part, so for a part with no pad 1 only the pads off that line tell them apart."""
+    part, so only the pads off that line tell them apart."""
     pads = [{**p, "x": -p["x"], "rotation": -p.get("rotation", 0.0)} for p in record.pads]
     mirrored = replace(record, pads=pads, footprint_shapes=[], symbol_shapes=[])
     v = resolve_record(part.pads, part.footprint.split(":")[-1], mirrored, kicad_courtyard=part.courtyard)
@@ -272,8 +272,14 @@ def resolve_row(part: Part, record: ComponentRecord, checked: str) -> Row:
         notes=v.note_text if record.status != "none" else "EasyEDA has no footprint for this part",
         checked=checked,
     )
-    if row.pin1.startswith("ok, no pad 1") and mirror_fits(part, record):
-        row.pin1 = "unknown, no pad 1 and the mirror image fits too"
+    if row.pin1.startswith("ok, no pad 1"):
+        if mirror_fits(part, record):
+            row.pin1 = "unknown, no pad 1 and the mirror image fits too"
+    elif row.pin1.startswith("ok") and v.method != "polarity":
+        # With every pad paired by name, a part that fits its mirror image is symmetric, and either way round is right.
+        by_name = {p["number"] for p in record.pads} == {p.number for p in part.pads if p.number}
+        if not (by_name and v.paired_by_name) and mirror_fits(part, record):
+            row.pin1 = "unknown, some pads do not pair by name and the mirror image fits too"
     origin = v.origin
     if v.rotation is not None and origin is not None:
         row.angle = str(v.rotation % 360)

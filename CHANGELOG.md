@@ -10,11 +10,18 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.10 — 2026-12-23
+
+The order sheet and the pre-fab check catch more, the site's parts lists show part numbers,
+and 12 boards get their placement rows. A board takes the parts lists with the KiBot config
+and the rest with the pin bump.
+
 ### Added
 - `validate_board.py --prefab` lists each via whose ring is under 0.15 mm from a pad
   with paste, nearest first, as a warning that never fails a board. Before, only a via
   touching the pad was reported. (#209)
-
 - `jlc_order.py` says `DO NOT ORDER` when the CPL and the BOM do not name the same parts.
   KiBot cannot filter a footprint whose reference is blank or has no number:
   Slice_PRTO_SMT_S2L's CPL held its 39 prototyping grids, which nothing would have flagged
@@ -25,8 +32,16 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   (TXB0104DR) and C89953 (BAS416) on `D_SOD-323`, all green.
 - `data/jlc-placement.csv`: a row for C1019766 (AVR128DB48-I/PT, TQFP-48), green: 270
   degrees, residual 0.112 mm.
+- `data/jlc-placement.csv`: rows for the parts of Slice_LEPD, Slice_FPSG, Slice_AOEM and
+  Slice_SOLR, among them C2862610 (ADS131M08IPBSR), C666577 (LT3045EMSE), C41283
+  (TL431BIDBZR), C53712 (BQ24650RVAR), C2876947 (BQ7791501PWR), C2941042
+  (LM74700QDBVRQ1), C82079 (BSS84LT1G) and C208558 (ADM3260ARSZ). Slice_SOLR's four power
+  FETs have no row yet: their pads are merged differently here and at JLC (#208).
 
 ### Fixed
+- `jlc_align.py` refuses a part with a pad 1 when some of its pads do not pair by name and
+  JLC's drawing fits mirrored too. Before, only a part with no pad 1 got this check. None
+  of the 214 parts on the boards' main is affected. (#206)
 - The site's parts lists (`bom_html`, `bom_csv`) group by MPN as well as value and
   footprint, and show the MPN and LCSC number. KiBot reads `100n 50V X7R` and
   `100n 100V X7R` as one value, so the CSV listed Slice_IOCT's 100 V capacitors as
