@@ -10,6 +10,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `data/jlc-placement.csv`: rows for 25 more parts, on Slice_LOAD, Slice_GDHB,
+  Slice_AQOR, Slice_IOAC and Slice_RTDM: 24 green, and C78741 (SM4007PL) yellow,
+  to check in JLC's preview.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.6`, so a new board starts on the release.
