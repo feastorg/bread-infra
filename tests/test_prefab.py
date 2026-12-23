@@ -337,6 +337,14 @@ class ViaInPad(unittest.TestCase):
         self.assertEqual(len(self.hits(pad, via(1.3, 0, size=0.6))), 1)  # ring edge on the pad edge
         self.assertEqual(self.hits(pad, via(1.31, 0, size=0.6)), [])
 
+    def test_a_gap_lists_the_near_vias_with_their_distance(self):
+        text = "(kicad_pcb (version 20260206)\n" + fp_at("C1", 0, 0, 0, [smd("1", 0, 0, 0, 2, 2)]) + "{})\n"
+        near = vb.vias_in_pads(text.format(via(1.4, 0, size=0.6)), 0.15)
+        self.assertEqual([(v["ref"], round(v["gap"], 3)) for v in near], [("C1", 0.1)])
+        self.assertEqual(vb.vias_in_pads(text.format(via(1.4, 0, size=0.6))), [])  # not asked for
+        self.assertEqual(vb.vias_in_pads(text.format(via(1.45, 0, size=0.6)), 0.15), [])  # at the limit
+        self.assertEqual(vb.vias_in_pads(text.format(via(1.2, 0, size=0.6)), 0.15)[0]["gap"], 0.0)
+
     def test_pad_centre_turns_with_the_footprint(self):
         part = fp_at("U1", 10, 10, 90, [smd("1", 1, 0, 90, 0.4, 0.4)])
         self.assertEqual(len(self.hits(part, via(10, 9, size=0.2))), 1)

@@ -10,6 +10,16 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `validate_board.py --prefab` lists each via whose ring is under 0.15 mm from a pad
+  with paste, nearest first, as a warning that never fails a board. Before, only a via
+  touching the pad was reported. (#209)
+
+### Fixed
+- The site's parts lists (`bom_html`, `bom_csv`) group by MPN as well as value and
+  footprint, and show the MPN and LCSC number. KiBot reads `100n 50V X7R` and
+  `100n 100V X7R` as one value, so Slice_IOCT's 100 V capacitors were listed as 50 V.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.9`, so a new board starts on the release.

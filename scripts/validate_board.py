@@ -1031,8 +1031,12 @@ def _pad_distance(pad: list, px: float, py: float) -> float:
     return math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r
 
 
-def vias_in_pads(text: str) -> list[dict]:
-    """Each via, or plated hole of another net, inside or touching an SMD pad: {ref, pad, paste, what}.
+VIA_PAD_GAP_MM = 0.15  # least ring-to-pad gap to a pad with paste (docs/jlc-ordering.md, "Assembly settings"; #209)
+
+
+def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
+    """Each via, or plated hole of another net, inside or touching an SMD pad: {ref, pad, paste, what, gap}. With
+    `gap`, each via whose ring is nearer than that to the pad as well; the entry's gap is 0 or less when it touches.
 
     A pad's centre is its footprint's position plus its offset turned by the footprint's rotation; its outline is
     turned by the pad's own angle, which the .kicad_pcb stores including the footprint's rotation. Both use
@@ -1089,8 +1093,9 @@ def vias_in_pads(text: str) -> list[dict]:
             if hlayers is not None and copper not in hlayers:
                 continue
             lx, ly = _rot(hx - cx, hy - cy, -angle)
-            if _pad_distance(pad, lx, ly) <= hr + 1e-6:
-                out.append({"ref": ref, "pad": str(pad[1]), "paste": paste, "what": what})
+            d = _pad_distance(pad, lx, ly) - hr
+            if d <= 1e-6 or (what.startswith("via") and d < gap - 1e-6):
+                out.append({"ref": ref, "pad": str(pad[1]), "paste": paste, "what": what, "gap": max(d, 0.0)})
     return out
 
 
@@ -1159,7 +1164,13 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     findings = prefab_findings(parts + schematic_only_parts(hw))
     no_mpn = sum(1 for _, m in findings if "no MPN" in m)
     no_lcsc = len(findings) - sum(1 for _, m in findings if m == "no MPN")
-    vias = [v for pcb in sorted(hw.glob("*.kicad_pcb")) for v in vias_in_pads(pcb.read_text(errors="ignore"))]
+    near = [
+        v
+        for pcb in sorted(hw.glob("*.kicad_pcb"))
+        for v in vias_in_pads(pcb.read_text(errors="ignore"), VIA_PAD_GAP_MM)
+    ]
+    vias = [v for v in near if v["gap"] <= 1e-6]
+    near = [v for v in near if v["gap"] > 1e-6 and v["paste"]]
     in_paste = [v for v in vias if v["paste"]]
     aligned = jlc_alignment(hw)
     if not enforce:
@@ -1184,6 +1195,8 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     for msg in aligned:
         print(f"    {msg}")
         problems.append(f"prefab {msg}")
+    for v in sorted(near, key=lambda v: v["gap"]):
+        print(f"  prefab warning: {v['ref']} pad {v['pad']} has a {v['what']} {v['gap']:.3f} mm from its paste")
     for v in vias:
         if not v["paste"]:
             print(f"  prefab info: {v['ref']} pad {v['pad']} (no paste) has a {v['what']} in or touching it")
