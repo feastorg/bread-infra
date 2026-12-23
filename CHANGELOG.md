@@ -15,6 +15,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   with paste, nearest first, as a warning that never fails a board. Before, only a via
   touching the pad was reported. (#209)
 
+- `jlc_order.py` says `DO NOT ORDER` when the CPL and the BOM do not name the same parts.
+  Slice_PRTO_SMT_S2L's CPL held 44 footprints with no schematic symbol, and the sheet
+  still said `Ready to order`.
+- `data/jlc-placement.csv`: rows for C1804, C107143 and C282779 (0805 capacitors), C17633,
+  C17801 and C2988934 (0805 resistors), C7377 (MCP6002T-I/SN), C12604 (MF-MSMF030-2) and
+  C89953 (BAS416) on `D_SOD-323`, all green.
+
 ### Fixed
 - The site's parts lists (`bom_html`, `bom_csv`) group by MPN as well as value and
   footprint, and show the MPN and LCSC number. KiBot reads `100n 50V X7R` and
