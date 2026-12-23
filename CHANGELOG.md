@@ -19,8 +19,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   Slice_PRTO_SMT_S2L's CPL held 44 footprints with no schematic symbol, and the sheet
   still said `Ready to order`.
 - `data/jlc-placement.csv`: rows for C1804, C107143 and C282779 (0805 capacitors), C17633,
-  C17801 and C2988934 (0805 resistors), C7377 (MCP6002T-I/SN), C12604 (MF-MSMF030-2) and
-  C89953 (BAS416) on `D_SOD-323`, all green.
+  C17801, C351544 and C2988934 (0805 resistors), C7377 (MCP6002T-I/SN), C12604
+  (MF-MSMF030-2), C143318 (DS3234SN#T&R), C151375 (AP2127K-1.8TRG1), C2652946
+  (TXB0104DR) and C89953 (BAS416) on `D_SOD-323`, all green.
 
 ### Fixed
 - The site's parts lists (`bom_html`, `bom_csv`) group by MPN as well as value and

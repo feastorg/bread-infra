@@ -157,10 +157,12 @@ C131933,Package_TO_SOT_SMD:SOT-223-3_TabPin2,ed9b304d5a2aa689,SOT-223-3_L6.5-W3.
 C132160,Package_SO:SSOP-20_3.9x8.7mm_P0.635mm,d98c18fb52fb1a8a,SSOP-20_L8.6-W3.9-P0.64-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.046,ok,,2026-12-23
 C132562,Connector_USB:USB_Micro-B_Amphenol_10118193-0001LF_Horizontal,4b54f0884b551baf,MICRO-USB-SMD_10118193-0001LF,green,fits,geometry,0,0.000,-1.337,0.000,ok,pad counts differ (6 vs 8) but the 7 shared names align,2026-12-15
 C139356,Package_SO:SSOP-8_2.95x2.8mm_P0.65mm,3e81065f7bff9398,MSOP-8_L2.9-W2.8-P0.65-LS4.0-BR,green,fits_larger_pads,geometry,180,0.000,0.000,0.300,ok,,2026-12-10
+C143318,KMLib_IC_SMD:SOIC127P1032X265-20N,e5d67dbf18d397b0,SOIC-20_L13.0-W7.6-P1.27-LS10.3-BL,green,fits,geometry,270,0.000,0.000,0.018,ok,,2026-12-23
 C145431,Diode_SMD:D_1206_3216Metric_Pad1.42x1.75mm_HandSolder,e23cd566e440f818,SOD-80_L3.5-W1.5-RD,green,fits,polarity,0,0.000,0.000,0.278,ok,,2026-12-10
 C148220,Diode_SMD:D_SMA,0d98d7a760c8619c,SMA_L4.3-W2.6-LS5.2-RD,green,fits,polarity,0,0.000,0.000,0.200,ok,,2026-12-15
 C149504,Resistor_SMD:R_0805_2012Metric,291cd86a603c3a1f,R0805,green,fits,axis,0,0.000,0.000,0.087,"n/a, not polarized",,2026-12-10
 C149504,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-10
+C151375,Package_TO_SOT_SMD:SOT-23-5,a9ab9f3350887e14,SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR,green,fits,geometry,180,0.033,0.000,0.159,ok,,2026-12-23
 C151394,Package_TO_SOT_SMD:SOT-23-5,636fc6a5151dd1ce,SOT-25-5_L3.0-W1.8-P0.95-LS3.0-BL,green,fits,geometry,270,0.052,0.000,0.254,ok,,2026-12-10
 C151826,Package_TO_SOT_SMD:SOT-23,aab2a295bf3b0a8d,SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR,green,fits,geometry,180,0.099,0.000,0.281,ok,,2026-12-22
 C154901,Package_TO_SOT_SMD:SOT-223-3_TabPin2,33673dbb686c080c,SOT-223-4_L6.5-W3.5-P2.30-LS7.0-BR,green,fits,geometry,180,-0.315,0.000,0.000,ok,pad counts differ (3 vs 4) but the 3 shared names align,2026-12-22
@@ -179,6 +181,7 @@ C269102,Fuse:Fuse_0805_2012Metric,f86949a24a1fe946,R0805,green,fits,axis,0,0.000
 C282779,Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,e0284ecb351bb1b7,C0805,green,fits,axis,0,0.000,0.000,0.038,"n/a, not polarized",,2026-12-23
 C318148,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-22
 C341521,Crystal:Resonator_SMD_Murata_CSTxExxV-3Pin_3.0x1.1mm,b97cf47878bf3706,OSC-SMD_3P-L3.2-W1.3-P1.20-L,green,fits,geometry,0,0.000,0.000,0.001,ok,,2026-12-15
+C351544,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
 C352973,Package_SO:SSOP-8_2.95x2.8mm_P0.65mm,3e81065f7bff9398,SSOP-8_L3.0-W2.8-P0.65-LS4.0-BL,green,fits,geometry,270,0.000,0.000,0.200,ok,,2026-12-10
 C376861,Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,e0284ecb351bb1b7,C0805,green,fits,axis,0,0.000,0.000,0.038,"n/a, not polarized",,2026-12-23
 C376934,Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,e0284ecb351bb1b7,C0805,green,fits,axis,0,0.000,0.000,0.038,"n/a, not polarized",,2026-12-23
@@ -207,6 +210,7 @@ C2071056,KMLib_IC_SMD:SOIC_05WU-7_DIO-M,92d4b034be230e74,TSOT-23-6_L2.9-W1.6-P0.
 C2074262,Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,abfb232bb12285dc,R1206,green,fits,axis,0,0.000,0.000,0.071,"n/a, not polarized",,2026-12-10
 C2443257,Capacitor_SMD:C_1206_3216Metric,4970a1e196597c56,C1206,green,fits,axis,0,0.000,0.000,0.118,"n/a, not polarized",,2026-12-10
 C2651951,Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm,ac759fd8405b7ad4,HVQFN-32_L5.0-W5.0-P0.50-TL-EP3.1,green,fits,geometry,0,0.000,0.000,0.030,ok,,2026-12-15
+C2652946,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,cc0263806e73cb31,SOIC-14_L8.7-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.144,ok,,2026-12-23
 C2653162,Package_SO:TSSOP-14_4.4x5mm_P0.65mm,72eb5d3135ae5ee3,TSSOP-14_L5.0-W4.4-P0.65-LS6.4-BL,green,fits,geometry,270,0.000,0.000,0.062,ok,,2026-12-22
 C2677369,Package_SO:SO-8_3.9x4.9mm_P1.27mm,9dc95e5bb89c1b77,SO-8_L4.9-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.125,ok,,2026-12-10
 C2832195,Package_SO:HTSSOP-20-1EP_4.4x6.5mm_P0.65mm_EP3.4x6.5mm_Mask2.96x2.96mm_ThermalVias,39e788065a5b1e39,HTSSOP-20_L6.5-W4.4-P0.65-LS6.4-BL-EP,green,fits,geometry,270,0.000,0.000,0.010,ok,,2026-12-18
