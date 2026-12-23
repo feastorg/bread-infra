@@ -35,12 +35,13 @@ and the rest with the pin bump.
 - `data/jlc-placement.csv`: rows for the parts of Slice_LEPD, Slice_FPSG, Slice_AOEM and
   Slice_SOLR, among them C2862610 (ADS131M08IPBSR), C666577 (LT3045EMSE), C41283
   (TL431BIDBZR), C53712 (BQ24650RVAR), C2876947 (BQ7791501PWR), C2941042
-  (LM74700QDBVRQ1), C82079 (BSS84LT1G) and C208558 (ADM3260ARSZ).
+  (LM74700QDBVRQ1), C82079 (BSS84LT1G) and C208558 (ADM3260ARSZ). Slice_SOLR's four power
+  FETs have no row yet: their pads are merged differently here and at JLC (#208).
 
 ### Fixed
 - `jlc_align.py` refuses a part with a pad 1 when some of its pads do not pair by name and
   JLC's drawing fits mirrored too. Before, only a part with no pad 1 got this check. None
-  of the 226 parts placed today is affected. (#206)
+  of the 214 parts on the boards' main is affected. (#206)
 - The site's parts lists (`bom_html`, `bom_csv`) group by MPN as well as value and
   footprint, and show the MPN and LCSC number. KiBot reads `100n 50V X7R` and
   `100n 100V X7R` as one value, so the CSV listed Slice_IOCT's 100 V capacitors as
