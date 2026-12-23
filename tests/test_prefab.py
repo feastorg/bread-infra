@@ -74,6 +74,26 @@ class Prefab(unittest.TestCase):
         self.part("J2", "TerminalBlock:PT_1x08", "through_hole", {"MPN": "1984840"})
         self.assertEqual(self.findings(), {})
 
+    def test_a_near_via_warns_and_fails_nothing(self):
+        def lines(x: float, paste: bool = True) -> tuple[list[str], str]:
+            pad = smd("1", 0, 0, 0, 2, 2, paste=paste)
+            self.footprints = [fp_at("TP1", 0, 0, 0, [pad]), via(1.44, 5, size=0.6), via(x, 0, size=0.6)]
+            self.write()
+            problems: list[str] = []
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                vb.check_prefab(self.hw, problems, enforce=True)
+            return [p for p in problems if "via" in p], buf.getvalue()
+
+        problems, out = lines(1.4)
+        self.assertEqual(problems, [])
+        self.assertIn("prefab warning: TP1 pad 1 has a via at (1.4, 0) 0.100 mm from it", out)
+        self.assertNotIn("prefab warning", lines(1.45)[1])  # 0.15 mm, the limit
+        self.assertNotIn("prefab warning", lines(1.4, paste=False)[1])
+        problems, out = lines(1.2)  # it touches the pad: a problem, not a warning
+        self.assertEqual(len(problems), 1)
+        self.assertNotIn("prefab warning", out)
+
     def test_every_fitted_part_needs_an_mpn(self):
         self.part("R1", "Resistor_SMD:R_0805", "smd", {"LCSC": "C17414"})
         self.part("J2", "TerminalBlock:PT_1x08", "through_hole", {"MPN": ""})

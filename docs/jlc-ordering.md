@@ -328,7 +328,9 @@ board's order sheet; this table gives the reasons.
 The pre-fab check fails on a via in or touching an SMD pad that takes paste: the hole
 draws the solder away from the joint. A via in a pad with no paste is listed as
 information only. A via whose ring is under 0.15 mm from a pad with paste is listed as a
-warning: the strip of mask between them is as narrow as the gap, and solder can cross it.
+warning. Our Gerbers tent the ring, but a pad's mask opening is larger than the pad, so a
+close ring can end up in the opening, or under a mask edge too thin to hold the solder back.
+0.15 mm is our own margin, not a JLC figure.
 
 ## Pre-fab checklist
 

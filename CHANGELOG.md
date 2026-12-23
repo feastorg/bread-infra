@@ -18,7 +18,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ### Fixed
 - The site's parts lists (`bom_html`, `bom_csv`) group by MPN as well as value and
   footprint, and show the MPN and LCSC number. KiBot reads `100n 50V X7R` and
-  `100n 100V X7R` as one value, so Slice_IOCT's 100 V capacitors were listed as 50 V.
+  `100n 100V X7R` as one value, so the CSV listed Slice_IOCT's 100 V capacitors as
+  50 V. The HTML list normalizes values and shows no voltage; the MPN tells them apart.
 
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the

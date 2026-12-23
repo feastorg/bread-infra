@@ -1031,12 +1031,12 @@ def _pad_distance(pad: list, px: float, py: float) -> float:
     return math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r
 
 
-VIA_PAD_GAP_MM = 0.15  # least ring-to-pad gap to a pad with paste (docs/jlc-ordering.md, "Assembly settings"; #209)
+VIA_PAD_GAP_MM = 0.15  # least ring-to-pad gap to a pad with paste (docs/jlc-ordering.md, "Order form settings"; #209)
 
 
 def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
     """Each via, or plated hole of another net, inside or touching an SMD pad: {ref, pad, paste, what, gap}. With
-    `gap`, each via whose ring is nearer than that to the pad as well; the entry's gap is 0 or less when it touches.
+    `gap`, each via whose ring is nearer than that to the pad as well; the entry's gap is 0 when it touches.
 
     A pad's centre is its footprint's position plus its offset turned by the footprint's rotation; its outline is
     turned by the pad's own angle, which the .kicad_pcb stores including the footprint's rotation. Both use
@@ -1196,7 +1196,7 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
         print(f"    {msg}")
         problems.append(f"prefab {msg}")
     for v in sorted(near, key=lambda v: v["gap"]):
-        print(f"  prefab warning: {v['ref']} pad {v['pad']} has a {v['what']} {v['gap']:.3f} mm from its paste")
+        print(f"  prefab warning: {v['ref']} pad {v['pad']} has a {v['what']} {v['gap']:.3f} mm from it")
     for v in vias:
         if not v["paste"]:
             print(f"  prefab info: {v['ref']} pad {v['pad']} (no paste) has a {v['what']} in or touching it")
