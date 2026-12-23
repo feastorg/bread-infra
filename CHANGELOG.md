@@ -16,9 +16,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   touching the pad was reported. (#209)
 
 - `jlc_order.py` says `DO NOT ORDER` when the CPL and the BOM do not name the same parts.
-  A footprint with no schematic symbol passes KiBot's part filters: Slice_PRTO_SMT_S2L's
-  CPL held its 39 prototyping grids, which nothing would have flagged once the board had
-  C-numbers.
+  KiBot cannot filter a footprint whose reference is blank or has no number:
+  Slice_PRTO_SMT_S2L's CPL held its 39 prototyping grids, which nothing would have flagged
+  once the board had C-numbers.
 - `data/jlc-placement.csv`: rows for C1804, C107143 and C282779 (0805 capacitors), C17633,
   C17801, C351544 and C2988934 (0805 resistors), C7377 (MCP6002T-I/SN), C12604
   (MF-MSMF030-2), C143318 (DS3234SN#T&R), C151375 (AP2127K-1.8TRG1), C2652946
