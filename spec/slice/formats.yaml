@@ -13,8 +13,8 @@
 #   slot-if     bread-mechanical src/bread_case/slot-interface-v1.1.json
 #   case.scad   bread-mechanical slice-case/design/synth/case.scad (spec.py mirrors it)
 #   templates   hardware/BREAD_Slice.kicad_pcb at the last commit that touched it on origin/main:
-#                 Slice_TEMP_NANO_S2L 83e0926, Slice_TEMP_NUCL_S4L d613b24, Slice_TEMP_PICO_S2L 2e9a303,
-#                 Slice_TEMP_NUCL_L4L 006e3f7, Slice_TEMP_PICO_L4L d735160
+#                 Slice_TEMP_NANO_S2L a77e20e, Slice_TEMP_NUCL_S4L 4f69eda, Slice_TEMP_PICO_S2L 7cde63c,
+#                 Slice_TEMP_NUCL_L4L 1533403, Slice_TEMP_PICO_L4L d7cc291
 
 version: 0 # v0 is the SI1 boards as built today. A changed outline or zone is a new pattern (slice-S-v1).
 
@@ -83,7 +83,7 @@ formats:
           buck_co2: {ref: C4, footprint: C_1206, at: [11.250, 23.400, 0], side: B}
           buck_pad: {ref: HS1, footprint: Thermal_Pad, at: [9.200, 18.350, 0], side: F}
           net_tie: {ref: NT1, footprint: NetTie-2, at: [6.100, 24.600, 90], side: B}
-      nucleo32: # Slice_TEMP_NUCL_S4L; buck block as nano. U1 is TSOT-23-6 there: drift from the fleet standard
+      nucleo32: # Slice_TEMP_NUCL_S4L; buck block as nano
         tolerance: {pos: 0.05, rot: 0.1}
         parts:
           mcu: {ref: U2, footprint: MODULE_NUCLEO-L432KC, at: [27.674, 26.199, 0], side: F}
@@ -156,7 +156,7 @@ formats:
           buck_co2: {ref: C4, footprint: C_1206, at: [11.250, 23.400, 0], side: B}
           buck_pad: {ref: HS1, footprint: Thermal_Pad, at: [9.200, 18.350, 0], side: F}
           net_tie: {ref: NT1, footprint: NetTie-2, at: [6.100, 24.600, 90], side: B}
-      nucleo32: # Slice_TEMP_NUCL_L4L, from its own bottom edge (its outline is 100.12 x 144.89). U1 is TSOT-23-6 there
+      nucleo32: # Slice_TEMP_NUCL_L4L
         tolerance: {pos: 0.05, rot: 0.1}
         parts:
           mcu: {ref: U2, footprint: MODULE_NUCLEO-L432KC, at: [27.516, 25.699, 0], side: F}

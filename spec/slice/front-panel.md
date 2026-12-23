@@ -63,7 +63,7 @@ These ten Slices do not meet the rule today:
 | Slice | What passes the panel |
 | --- | --- |
 | Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH | a BNC jack, 21 past the edge |
-| Slice_FPSG | three connectors, 12 past the edge |
+| Slice_FPSG | eight M8 connectors, 10 past the edge |
 | Slice_AOEM | eight SMA jacks, 9 past the edge |
 | Slice_IAQM | four gas sensors, 3 past the edge |
 | Slice_USBP | the plugs of two USB-A sockets |
@@ -87,12 +87,11 @@ from each part's courtyard on the S board (W = 70):
 | Slice_PRTO_THTA_S2L | J1–J11, 1×2 to 1×8 pin headers | 8.5 | none, 16.8 short |
 | Slice_PRTO_CONN_S2L | J3–J9, 2-way screw terminals along the top edge | not measured | none, 12.1 short |
 | Slice_PRTO_CONN_S2L | J18–J20, 2×10 pin headers | 8.5 | none, 39.3 short |
-| Slice_PRTO_SMT_S2L | five 2×2 to 2×10 pin headers, with no reference | 8.5 | none, 21.2 short |
+| Slice_PRTO_SMT_S2L | J2–J6, 2×2 to 2×10 pin headers | 8.5 | none, 21.2 short |
+| Slice_PRTO_THT_S2L | J2–J8, 1×2 to 1×6 pin headers | 8.5 | none, 24.8 short |
 
 This one rule covers them, and the boards declare nothing in `slice.yaml`. The
-format check lists the THTA and CONN connectors as `zones.front_io`
-advisories. It does not see the SMT board's headers, since the zone holds only
-`J` references.
+format check lists all of these connectors as `zones.front_io` advisories.
 
 ## Status
 

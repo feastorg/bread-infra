@@ -11,7 +11,7 @@ separately, under [Slice board formats](#slice-board-formats). It changed in
 Loaf header.
 
 This page records SI1 as built. Each statement is what the board files show
-at each repo's `main` on 2026-11-27, unless it is marked **Not yet met**
+at each repo's `main` on 2026-12-23, unless it is marked **Not yet met**
 (it names the boards that differ) or **Not defined** (no board settles it).
 Who drives pins 6–8 also draws on the papers' pin table. RFC 0001
 ([#23](https://github.com/feastorg/bread-infra/pull/23)) proposes the
@@ -26,7 +26,7 @@ silkscreen.
 
 - A Slice carries a 1x10 female socket at 2.54 mm pitch, right-angle (KiCad
   `PinSocket_1x10_P2.54mm_Horizontal`), on its bus edge. Its reference is
-  not fixed: J1 on 27 Slices, J2 on 11, J4 on Slice_IOCT, J12 on
+  not fixed: J1 on 28 Slices, J2 on 10, J4 on Slice_IOCT, J12 on
   Slice_PRTO_THTA_S2L.
 - A Loaf carries a vertical 1x10 male header at each slot. Loaf_x004 uses
   KiCad-Master-Lib's `KMLib_Connectors:BREAD_Slice_Bus_10Pin`: the 1x10 row
@@ -51,39 +51,44 @@ silkscreen.
 The papers' pin table (Oberloier 2021, Table 3.2; HardwareX 2023, Table 2)
 says E_STOP and SYNC are "driven by loaf" and INT "driven by slice". In 2021
 the controller sat on the Loaf, as LOAF_X08's own Arduino Nano. Today
-Loaf_x004 is passive: its only parts are the supply jack and the 1x10
+Loaf_x004 is passive: it carries only the supply input and the 1x10
 connectors, and the controller is a Raspberry Pi. In G2, Ctrl_ESPT, an ESP32
 controller now archived, drove pins 6 and 8 and pulled pin 7 up
 ([Logic levels](#logic-levels-and-pull-ups)).
 
 The pin numbers are the interface; net names are not. The fleet calls the
-grounds `GND` or `GNDPWR`, the I²C lines `I2C_CLK`/`I2C_DAT` (Slice_RLHT:
-`I2C_TC_CLK` for pin 3) or `SCL`/`SDA`, and the stop `E_STOP`, `ESTOP` or
-`ESTOP_BUS`. Loaf_x004 adds `_5V` to pins 3–8; Ctrl_ESPT uses `_3.3V` on
+grounds `GND` or `GNDPWR`, the I²C lines `I2C_CLK`/`I2C_DAT` or
+`SCL`/`SDA`, and the stop `E_STOP`, `ESTOP` or `ESTOP_BUS`. Loaf_x004 adds `_5V` to pins 3–8; Ctrl_ESPT uses `_3.3V` on
 pins 3–4 and `_5V` on 6–8. Where a Slice calls the bus ground `GNDPWR`, its
 logic ground is a separate net joined to it at one net tie, NT1.
 
-A Slice's microcontroller joins pins 3, 4, 7 and 8 directly, through solder
-"bus link" jumpers bridged by default (Slice_TEMP_NANO_S2L,
-Slice_TEMP_PICO_S2L, Slice_TEMP_PICO_L4L, Slice_TEMP_NUCL_S4L,
-Slice_TEMP_NUCL_L4L, Slice_IOCT, Slice_STPC), or through a 4-way DIP
-switch (Slice_IOAC, Slice_PRTO_THTA_S2L).
+A Slice's microcontroller joins pins 3, 4, 7 and 8 in one of four ways:
 
-- Slice_THMX leaves pin 7 unconnected: its Nano's `INT` net does not reach
-  the socket.
-- **Not defined:** which of pins 6–8 a Slice must connect, and the timing of
-  INT and SYNC.
+- directly: every Slice not named below;
+- through solder "bus link" jumpers bridged by default: Slice_ACAR_L2L,
+  Slice_ACAR_S2L, Slice_IOCT, Slice_PRTO_THTA_S2L, Slice_SOLR and
+  Slice_TEMP_NANO_S2L;
+- through a 4-way DIP switch: Slice_IOAC;
+- through two PCA9306 level translators, one for SCL and SDA and one for INT
+  and SYNC, with bus link jumpers bridged by default: Slice_STPC (jumpers on
+  the microcontroller's side), Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L,
+  Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L (jumpers on the bus side).
+
+**Not defined:** which of pins 6–8 a Slice must connect, and the timing of
+INT and SYNC.
 
 ## Power
 
 - +12V on pins 2 and 9, ground on pins 1, 5 and 10. There is no logic supply
   on the bus: each Slice makes its own from +12V.
-- Loaf_x004 takes +12V from a barrel jack (J1) straight onto pins 2 and 9 of
-  every slot and chain connector, with no fuse or reverse-polarity
-  protection.
-- **Not defined:** the current a slot may draw (no bus connector in the
-  fleet records a part number, so no pin rating is on record), the supply's
-  tolerance, and whether a Slice may be inserted with the Loaf powered.
+- Loaf_x004 takes +12V from a barrel jack (J1) to pins 2 and 9 of every
+  slot and chain connector, through an 8 A fuse (F1) and a P-channel FET
+  against reverse polarity (Q1). +12V that arrives through a chain connector
+  passes neither.
+- **Not defined:** the current a slot may draw (34 of the 40 Slices record
+  their bus socket's part number, PPTC101LGBN-RC, and Loaf_x004 its headers',
+  but no pin rating is on record here), the supply's tolerance, and whether a
+  Slice may be inserted with the Loaf powered.
 
 ## Logic levels and pull-ups
 
@@ -98,38 +103,50 @@ switch (Slice_IOAC, Slice_PRTO_THTA_S2L).
     to read HIGH from 3.5 V (0.7 × VCC, ATmega328P datasheet, 2-wire serial
     interface), so this stack has no margin.
   - **A level shifter between the Pi and the Loaf: 5 V.** Nanos are in spec. Do
-    not fit a Slice with 3.3 V parts on the bus (listed below).
+    not fit a Slice that puts 3.3 V parts on the bus with no level translation
+    (the three listed below).
   - Slice Interface 2 settles it: 3.3 V, with a translating buffer on every Slice
     ([RFC 0001](../../rfcs/0001-slice-interface-2/03-bus.md)).
 - What pulls SDA and SCL up today:
   - Ctrl_ESPT pulls them to +3.3V through 2.2 kΩ (R8, R9, behind solder
     jumpers JP3 and JP4, bridged by default) and adds an LTC4311 rise-time
     accelerator (U2). Its ESP32 drives pins 3–4 with no level translation.
-  - Slice_IAQM ties the bus by default (JP1, JP2) to its BME280 and ENS160
-    lines, which carry 4.7 kΩ to +3V3.
   - Slice_AOEM has four 4.7 kΩ pull-ups to +5V on each line, reaching the
     bus only when its open jumpers JP1 and JP2 are bridged to the bus side.
-  - Slice_THRM_31856 fits 4.7 kΩ to +5V on both lines (R33, R34).
+  - Slice_THRM_31855 (R8, R9) and Slice_THRM_31856 (R33, R34) have places for
+    4.7 kΩ to +5V, not fitted.
   - The Atlas carriers on Slice_ACAR_S2L and Slice_ACAR_L2L bring 4.7 kΩ to
-    +3.3V, when SW1 is at `3V3 I2C`.
-  - No other board carries I²C pull-ups: not Loaf_x004, not the Slice
-    templates, not Slice_DCMT or Slice_RLHT.
-- Nine Slices put 3.3 V parts on the bus lines with no level translation:
-  - an RP2040 through bus link jumpers on Slice_TEMP_PICO_S2L,
-    Slice_TEMP_PICO_L4L and Slice_STPC;
-  - an STM32L432 Nucleo through jumpers on Slice_TEMP_NUCL_S4L and
-    Slice_TEMP_NUCL_L4L, and directly on Slice_FPSG;
-  - Slice_IAQM's sensors, as above;
-  - the Atlas carriers on Slice_ACAR_S2L and Slice_ACAR_L2L, when SW1 is at
+    +3.3V, when SW1 (for the second channel of Slice_ACAR_L2L, SW2) is at
     `3V3 I2C`.
-- Eleven Slices have a 4-pin JST-SH connector carrying I²C:
+  - No other board has pull-ups on the bus lines themselves, Loaf_x004
+    included. Eight Slices have them behind a translator, below.
+- Eight Slices put a PCA9306 between the bus lines and 3.3 V parts. While a
+  line is LOW the PCA9306 joins its two sides, so whatever holds the bus line
+  LOW also sinks the current of the pull-up to +3V3 on the far side:
+
+  | Slices | Behind the PCA9306 | Pull-up to +3V3 | Load on a LOW line |
+  | --- | --- | --- | --- |
+  | Slice_STPC, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L, Slice_TEMP_PICO_L4L, Slice_TEMP_PICO_S2L | the microcontroller, on SCL, SDA, INT and SYNC | 10 kΩ | 0.33 mA |
+  | Slice_IAQM | the BME280 and ENS160, on SCL and SDA, by default (JP1, JP2) | 4.7 kΩ | 0.70 mA |
+  | Slice_THRM_31855, Slice_THRM_31856 | the 4-pin I²C connector, on SCL and SDA | 4.7 kΩ | 0.70 mA |
+
+  The load is 3.3 V over the resistor. An ATmega328P is specified to hold SDA
+  or SCL at 0.4 V while sinking 3 mA (datasheet, 2-wire serial interface). At
+  0.4 V a Raspberry Pi's own 1.8 kΩ pull-ups take 1.6 mA of that, each 10 kΩ
+  Slice 0.29 mA and each 4.7 kΩ Slice 0.62 mA. So on a Loaf wired straight to
+  a Pi, with nothing else pulling up, four 10 kΩ Slices or two 4.7 kΩ Slices
+  stay within the 3 mA. This is nominal arithmetic, not a measurement.
+- Three Slices put 3.3 V parts on the bus lines with no level translation:
+  - an STM32L432 Nucleo, directly, on Slice_FPSG;
+  - the Atlas carriers on Slice_ACAR_S2L and Slice_ACAR_L2L, when SW1 (or
+    SW2) is at `3V3 I2C`.
+- Ten Slices have a 4-pin JST-SH connector carrying I²C:
   - with the bus SDA and SCL, +5V and ground: Slice_HEAT, Slice_IAQM,
-    Slice_LVAI, Slice_RLAY, Slice_SERV, Slice_SOLR, Slice_THRM_31855 and
-    Slice_USBP;
+    Slice_LVAI, Slice_RLAY, Slice_SERV and Slice_USBP;
   - with the bus SDA and SCL, +3V3 and ground: Slice_ACAR_L2L and
     Slice_ACAR_S2L;
-  - with +3V3, ground, and a translated copy of the bus (`QWIIC_SDA` and
-    `QWIIC_SCL`, through U10): Slice_THRM_31856.
+  - with +3V3, ground, and a translated copy of the bus: Slice_THRM_31855
+    (through U9) and Slice_THRM_31856 (through U10).
   A device plugged in there is on the slot bus. **Not defined:** what may be
   connected there.
 - **Not defined:** the I²C clock rate. The bench records in
@@ -145,17 +162,21 @@ polarity rule is in
 [Slice Firmware Conventions](firmware.md#e-stop-polarity), and the sampling
 and boot rules in [E-stop Input](firmware.md#e-stop-input).
 
-**Not yet met:** an open line reads as released
+**Not yet met:** an open line reads as released wherever something pulls it up
 ([#20](https://github.com/feastorg/bread-infra/issues/20)).
 
 - Loaf_x004 has no pull on pin 6.
 - Ctrl_ESPT pulls it up to +5V through 10 kΩ (R4).
 - The Slice_DCMT and Slice_RLHT firmware enables the Nano's internal
-  pull-up.
-- Four Slices also load the line to ground through a series resistor and
-  a pull-down: Slice_HEAT (1 kΩ and 1 MΩ, into a buffer), Slice_IOCT and
-  Slice_SOLR (1 kΩ and 100 kΩ, into a FET gate) and Slice_STPC (10 kΩ and
-  47 kΩ, into the motor supply's shutdown).
+  pull-up. It reaches the line on their G2 boards; on today's designs a buffer
+  stands between.
+- Every Slice loads the line to ground through a series resistor and a
+  pull-down: 33 kΩ and 68 kΩ on Slice_FPSG, Slice_TEMP_NUCL_L4L,
+  Slice_TEMP_NUCL_S4L, Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L, and 1 kΩ
+  and 100 kΩ on the other 35. With pin 6 open and the microcontroller's
+  internal pull-up off, each one reads LOW, which is stop. [Slice Firmware
+  Conventions](firmware.md#e-stop-polarity) lists each board's circuit, and
+  where that pull-up matters.
 
 ## Addressing
 
@@ -177,7 +198,6 @@ bus.
   right-angle female socket. Its slots are 30.4 mm apart.
 - Ctrl_ESPT has no slots. Its only 1x10 is J3, a right-angle female socket
   (the same part as Loaf_x004's J7) on its back side.
-- The manifests record the chain connector as `1x10-2.54mm`.
 
 ## Slice board formats
 
@@ -209,9 +229,10 @@ Two outline sizes are in use with the G2 placement:
 | S | 70 × 100 | (5, 5), (5, 95), (65, 5), (65, 95) |
 | L | 100 × 145 | (5, 5), (5, 140), (95, 5), (95, 140) |
 
-- Every G1 board is S-sized. No L board meets every L value: Slice_STPC and
-  Slice_TEMP_PICO_L4L meet the outline, Slice_AOEM, Slice_THMX and
-  Slice_TEMP_NUCL_L4L the bus row, and none the hole pattern.
+- Every G1 board is S-sized. Seven Slices are L-sized: Slice_ACAR_L2L,
+  Slice_AOEM, Slice_FPSG, Slice_STPC, Slice_TEMP_NUCL_L4L and
+  Slice_TEMP_PICO_L4L meet every L value, and Slice_THMX only the bus row and
+  the corner radius.
 - Slice board corners are R5.
 - The mounting holes locate the case, not the Loaf. The case and the
   printed slot guide (bread-mechanical calls it the backplane part) are
@@ -220,33 +241,20 @@ Two outline sizes are in use with the G2 placement:
   library builds a Slice's case from the formats in this repo's
   `spec/slice/formats.yaml` and the board's own `hardware.exceptions`.
 - **Not defined:** a tolerance (boards that meet a format match its values
-  to 0.02 mm; those listed below differ by 0.1 mm or more), and board
-  thickness (1.6 to 1.85 mm in the board files; Slice_DCMT is 1.85).
+  to 0.02 mm; the one listed below differs by 0.1 mm or more), and
+  board thickness (1.6 mm in every Slice's board file).
 
 **Not yet met:**
 
 | Board, `main` | Measured | Differs in |
 | --- | --- | --- |
-| [Slice_STEP](https://github.com/feastorg/Slice_STEP) `b9fdc8e` | row x 7.00, y 49.57; Ø5.0 NPTH holes | bus row still in the G1 place |
-| [Slice_STPC](https://github.com/feastorg/Slice_STPC) `14c9c50`, [Slice_TEMP_PICO_L4L](https://github.com/feastorg/Slice_TEMP_PICO_L4L) `0776a39` | 100 × 145; row x 3.80, y 50.43; three holes 0.2 in | bus row and holes |
-| [Slice_AOEM](https://github.com/feastorg/Slice_AOEM) `309f9a4`, [Slice_THMX](https://github.com/feastorg/Slice_THMX) `205785a`, [Slice_TEMP_NUCL_L4L](https://github.com/feastorg/Slice_TEMP_NUCL_L4L) `1aa59ff` | 100.12 × 144.89; holes up to 0.13 off in x or y | outline and holes |
-| [Slice_FPSG](https://github.com/feastorg/Slice_FPSG) `8ffa8e3` | 100.12 × 99.95 | neither size |
-
-Other records disagree with the boards:
-[Design Constraints](design-constraints.md) says the header is "centered on
-the left side" (true for S only) and gives "M3 bolts". Every manifest gives
-`hole_size: "M3"` and `pattern: "slice-standard-v0"`. The manifests of
-Slice_AOEM, Slice_THMX and Slice_STPC give `70mm x 100mm` for L-sized
-boards.
+| [Slice_THMX](https://github.com/feastorg/Slice_THMX) `d1e912d` | 100.12 × 144.89; holes up to 0.13 off in x or y | outline and holes |
 
 ## Manifests
 
-A Slice manifest names SI1 as `slice-bus-10pin` in
-`hardware.connectors[].type`, and a Loaf manifest names it in
-`interconnect.bus.connector`
+Every Slice manifest and Loaf_x004's name SI1 in `hardware.interface`
 ([Slice manifest](slice-manifest-spec.md),
-[Loaf manifest](../loaf/loaf-manifest-spec.md)). The schemas accept any
-string there.
+[Loaf manifest](../loaf/loaf-manifest-spec.md)).
 
 ## Origins
 
@@ -275,7 +283,7 @@ What changed around the slot:
 | Loaf to Loaf | the dissertation: two RJ45 jacks, "amplified" (printed pp. 32, 65); LOAF_X08 as published: a 3-pin connector carrying I²C (HardwareX pp. 3, 8) | a right-angle 1x10 at each end, signals in slot order (the male header's footprint numbers its pins in reverse) | 1x10 header and socket, numbered pin for pin with the slot |
 | Addressing | fixed in firmware | fixed in firmware | fixed in firmware |
 | Controller | LOAF_X08's Nano; then a Raspberry Pi or BeagleBone running OpenReactor (Electronics 2023) | the ESP32 Loaf controller running Butter (Technologies 2025) | a Raspberry Pi 4 |
-| Slice board format | G1 placement | G2 placement | G2 placement (Slice_STEP's bus row still G1) |
+| Slice board format | G1 placement | G2 placement | G2 placement |
 | Board rules | one or two layers, millable, 1206 or larger, through-hole preferred ([design-constraints-legacy](design-constraints-legacy.md)) | not recorded | boards made by a PCB fab, up to four layers; [Design Constraints](design-constraints.md) mixes the milling rules with fab colour conventions |
 
 The publications are listed in [CITATION.md](../../CITATION.md).
