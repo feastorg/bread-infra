@@ -163,6 +163,7 @@ C31850,Resistor_SMD:R_0603_1608Metric_Pad0.98x0.95mm_HandSolder,c8ae17bc309eb747
 C32699,KMLib_IC_SMD:CD4060-L,b4607e3884840adf,SOIC-16_L9.9-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.113,ok,KiCad pads are smaller than JLC's land pattern,2026-12-23
 C34923,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,fc1b0bd128dd009e,SOIC-16_L9.9-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.261,ok,,2026-12-18
 C35218,Resistor_SMD:R_2512_6332Metric,3d9f95ab258b74b3,R2512,green,fits,axis,0,0.000,0.000,0.104,"n/a, not polarized",,2026-12-23
+C39755,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,4923a7789f5f58c3,SOP-8_L4.9-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.207,ok,,2026-12-23
 C40912,Package_TO_SOT_SMD:SOT-23,78898048b5aba4f2,SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR,green,fits,geometry,180,0.099,0.000,0.281,ok,,2026-12-18
 C41283,Package_TO_SOT_SMD:SOT-23,4fd80ec45e897e47,SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR,green,fits,geometry,180,0.021,0.000,0.059,ok,,2026-12-23
 C44479,Fuse:Fuse_Littelfuse-NANO2-451_453,ff740f38885904a7,FUSE-SMD_L6.1-W2.7,green,fits,axis,0,0.000,0.000,0.125,"n/a, not polarized",,2026-12-23
@@ -179,6 +180,8 @@ C55266,Package_TO_SOT_SMD:SOT-23-6,6afa12a55c4746f1,SOT-23-6_L2.9-W1.6-P0.95-LS2
 C57112,Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder,60009b242d59fba1,C0603,green,fits,axis,0,0.000,0.000,0.162,"n/a, not polarized",,2026-12-23
 C67224,Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm,176bba70e1425978,TSSOP-28_L9.7-W4.4-P0.65-LS6.4-BL,green,fits,geometry,270,0.000,0.000,0.003,ok,,2026-12-23
 C70077,Fuse:Fuse_1206_3216Metric,cbf81993336b2a2b,F1206,green,fits,axis,0,0.000,0.000,0.045,"n/a, not polarized",,2026-12-18
+C70462,Capacitor_SMD:C_1206_3216Metric,4970a1e196597c56,C1206,green,fits,axis,0,0.000,0.000,0.118,"n/a, not polarized",,2026-12-23
+C70462,Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder,20a437a3ed0e224a,C1206,green,fits,axis,0,0.000,0.000,0.030,"n/a, not polarized",,2026-12-23
 C76683,Capacitor_SMD:C_1210_3225Metric,86c4a01949ba2400,C1210,green,fits,axis,0,0.000,0.000,0.042,"n/a, not polarized",,2026-12-23
 C78541,Package_TO_SOT_SMD:SOT-353_SC-70-5,a358101086a6fa4a,SC-70-5_L2.1-W1.3-P0.65-LS2.1-BR,green,fits,geometry,180,0.053,0.000,0.257,ok,,2026-12-15
 C78740,Diode_SMD:D_SOD-323_HandSoldering,22a85fdc3529368f,SOD-323_L1.8-W1.3-LS2.5-RD,green,fits,polarity,0,0.000,0.000,0.078,ok,,2026-12-23
