@@ -137,9 +137,11 @@ that leaves the load off, or a load that is off when its pin is
 high-impedance.
 
 Slice_RLHT meets this: each relay output drives an optocoupler LED (TCMT1100)
-through 180 Ohm, and an undriven pin lights nothing. Slice_DCMT does not yet:
-the PWM, DIRECTION and BRAKE inputs of both LMD18200 drivers connect only to
-Nano pins, with no resistor, so they float until the firmware drives them
+through 180 Ohm, and an undriven pin lights nothing. Slice_DCMT's current board
+meets it too: 10 kOhm to +5V holds each BRAKE line high, and an inverter turns
+that into a low INH on both half-bridges of the channel, which is off. Each PWM
+line has 100 kOhm to ground. Its G2 boards do not: the PWM, DIRECTION and BRAKE
+inputs of their LMD18200 drivers connect only to Nano pins
 ([feastorg/Slice_DCMT#66](https://github.com/feastorg/Slice_DCMT/issues/66)).
 
 ## Command Watchdog
