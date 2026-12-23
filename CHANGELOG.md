@@ -13,6 +13,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.10`, so a new board starts on the release.
+- `spec/slice/slice-interface-1.md` and `spec/slice/front-panel.md` describe the boards on
+  main at 2026-12-23: which Slices translate levels, what loads the bus and e-stop lines,
+  and the one board, Slice_THMX, still off its format.
 
 ---
 
