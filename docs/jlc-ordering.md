@@ -88,14 +88,34 @@ symbol's pin name. A part with no pad named `1`, such as a USB-C's `A1`...`B12`,
 confirmed by two pads or more paired by name, if JLC's footprint mirrored does not fit
 too: names on one line fit a mirror image as well as the part.
 
+Some footprints draw one pin as another number of pads than JLC does: KiCad's `TDSON-8-1`
+has one pad for a FET's drain where JLC draws four leads and a tab. When the pad counts
+differ and the resolver finds no fit, the script pairs by pin name, ours from the
+schematic and JLC's from its symbol, and takes a pin's pads together (`method` is
+`merged`). It refuses the part unless:
+
+- both sides have the same pin names, and every pad has one;
+- each pin whose pads are not merged has the same pad numbers on both sides, and pad 1
+  is one of them;
+- each unmerged JLC pad lands on our pad of its number, and each pad of a merged pin has
+  its centre and half its copper on ours;
+- each of our pads of a merged pin has JLC pads over half of it;
+- no JLC pad touches the copper of another pin, or unnumbered copper that belongs to none;
+- the pads of a merged pin are on one net on the board;
+- JLC's footprint mirrored does not fit.
+
+Where the resolver does fit a part with a merged pin, its placement must pass the same
+pad rules. Custom and polygon pads count by their outline. A row is yellow when JLC's package name
+puts pin 1 at another corner than its drawing does.
+
 The results live in `data/jlc-placement.csv`, one row per C-number, footprint and
-footprint hash (the pads and their pin functions):
+footprint hash (the pads, their pin functions and a custom pad's outline):
 
 | Column | Meaning |
 | --- | --- |
 | `angle` | degrees KiBot adds to the placed angle (a bottom part's is mirrored first, as for JLC) |
 | `offset_x_mm`, `offset_y_mm` | where JLC's package origin sits in our footprint's own frame (KiCad axes, y down, a bottom part read as if on top) |
-| `residual_mm` | RMS distance between paired pad centres after the correction |
+| `residual_mm` | RMS distance between paired pad centres after the correction; a merged pin counts by the centre of its pads' box, once per pad |
 | `status`, `fit`, `method` | the resolver's verdict; `notes` says why |
 | `pin1` | `ok`; `ok, ...` with a caveat; `n/a` for a part with no polarity; anything else fails |
 | `checked` | the date the row was written |
@@ -112,6 +132,7 @@ and names the command to run, when a JLC part:
   the land patterns differ. Our footprints' lead pads often sit further out than JLC's:
   0.306 mm on HEAT's DPAKs (C400894), 0.300 mm on its MSOP-8 (C139356);
 - has pin 1 or its polarity unconfirmed;
+- was paired by pin name, and this board puts one pin's pads on different nets;
 - shares its C-number with a part on another footprint that needs another correction
   (KiBot's rule is per C-number).
 
