@@ -10,6 +10,17 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.8 — 2026-12-23
+
+Placement rows for 40 JLC parts on four Slices, and the templates at
+v1.21.7. A board takes it with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: rows for 40 more parts, on Slice_AQEC, Slice_AQPH,
+  Slice_VCDC and Slice_IOCT, all green.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.7`, so a new board starts on the release.
