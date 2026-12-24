@@ -365,6 +365,32 @@ class ViaInPad(unittest.TestCase):
         self.assertEqual(vb.vias_in_pads(text.format(via(1.45, 0, size=0.6)), 0.15), [])  # at the limit
         self.assertEqual(vb.vias_in_pads(text.format(via(1.2, 0, size=0.6)), 0.15)[0]["gap"], 0.0)
 
+    def windowed(self, *vias: str, gap: float = 0.0, rot: float = 0) -> list[tuple[str, bool, float]]:
+        """A 3.4 mm heat pad with no paste of its own and four 1.2 mm paste windows, 0.8 mm between them."""
+        windows = [
+            f'"" smd rect (at {x} {y} {rot}) (size 1.2 1.2) (layers "F.Paste")' for x in (-1, 1) for y in (-1, 1)
+        ]
+        part = fp_at("U1", 10, 10, rot, [smd("81", 0, 0, rot, 3.4, 3.4, paste=False), *windows])
+        text = "(kicad_pcb (version 20260206)\n" + part + "".join(vias) + ")\n"
+        return [(v["pad"], v["paste"], round(v["gap"], 3)) for v in vb.vias_in_pads(text, gap)]
+
+    def test_a_via_between_a_heat_pads_paste_windows_takes_no_paste(self):
+        self.assertEqual(self.windowed(via(10, 10, size=0.5), gap=0.15), [("81", False, 0.0)])
+        self.assertEqual(self.windowed(via(10, 11, size=0.5), gap=0.15), [("81", False, 0.0)])
+
+    def test_a_via_in_or_touching_a_paste_window_takes_paste(self):
+        self.assertEqual(self.windowed(via(11, 11, size=0.5)), [("81", True, 0.0)])
+        self.assertEqual(self.windowed(via(10.15, 11, size=0.5)), [("81", True, 0.0)])
+
+    def test_a_via_near_a_paste_window_is_listed_with_its_distance(self):
+        near = via(10.05, 11, size=0.5)
+        self.assertEqual(self.windowed(near, gap=0.15), [("81", True, 0.1)])
+        self.assertEqual(self.windowed(near), [("81", False, 0.0)])  # the order sheet asks for no gap
+
+    def test_paste_windows_turn_with_the_footprint(self):
+        self.assertEqual(self.windowed(via(10, 10, size=0.5), rot=45), [("81", False, 0.0)])
+        self.assertEqual(self.windowed(via(10, 11.4, size=0.5), rot=45), [("81", True, 0.0)])
+
     def test_pad_centre_turns_with_the_footprint(self):
         part = fp_at("U1", 10, 10, 90, [smd("1", 1, 0, 90, 0.4, 0.4)])
         self.assertEqual(len(self.hits(part, via(10, 9, size=0.2))), 1)
