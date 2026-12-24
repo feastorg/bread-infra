@@ -16,6 +16,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 - The Slice pages follow Slice_SERV and Slice_USBP rev B and Slice_THMX r2: every Slice now
   meets its board format, nine Slices pass the front panel, eleven buffer the e-stop line,
   and the firmware page names the eight Slices whose firmware reads it.
+- `spec/slice/firmware.md` says what the Nano's boot loaders do to D13, D0 and D1 before the
+  firmware runs. `spec/slice/slice-interface-1.md` warns that USB in a Slice feeds an
+  unpowered Loaf, and that a stop closes Slice_RLAY's NC contacts.
 
 ---
 

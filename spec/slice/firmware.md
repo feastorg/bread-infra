@@ -135,14 +135,30 @@ stops by pulling the line LOW, or by cutting the Loaf's power.
 - The hardware watchdog (WDT) is enabled after the boot wait.
 
 Through reset and the bootloader, before firmware runs, every pin is a
-high-impedance input. So every output that can actuate a load has a defined
-safe level from reset without firmware: an external resistor to the level
-that leaves the load off, or a load that is off when its pin is
-high-impedance.
+high-impedance input, except a Nano's D13, D0 and D1 (below). So every output
+that can actuate a load has a defined safe level from reset without firmware:
+an external resistor to the level that leaves the load off, or a load that is
+off when its pin is high-impedance.
 
-Slice_RLHT meets this: each relay output drives an optocoupler LED (TCMT1100)
-through 180 Ohm, and an undriven pin lights nothing. Slice_DCMT's current board
-meets it too: 10 kOhm to +5V holds each BRAKE line high, and an inverter turns
+**D13, D0 and D1 on a Nano.** The Arduino boot loaders for the ATmega328P Nano
+drive the pin of the on-board LED, D13, and use D0 and D1 as the serial port, so
+D1 is an output
+([ArduinoCore-avr](https://github.com/arduino/ArduinoCore-avr/tree/master/bootloaders)):
+
+| Boot loader (Arduino IDE name) | Runs | D13 |
+| --- | --- | --- |
+| optiboot (ATmega328P) | after an external reset: the reset button, or a PC opening the USB serial port | an output with three HIGH pulses of about 60 ms, then LOW; an input again when the firmware starts |
+| ATmegaBOOT (ATmega328P (Old Bootloader)) | after every reset, power-on included | an output with one HIGH pulse of 100 ms, then LOW; still an output when the firmware starts |
+
+A pull resistor cannot hold a pin that is driven. So a load switched from D13
+switches at such a reset, whatever resistor is fitted. Where another output
+drives D13 as an input to the Nano, the two outputs fight until the boot loader
+is done, and a series resistor limits the current: Slice_USBP has 430 Ohm (R50),
+at most 12 mA from 5 V.
+
+Slice_RLHT meets the safe-level rule: each relay output drives an optocoupler
+LED (TCMT1100) through 180 Ohm, and an undriven pin lights nothing. Slice_DCMT's
+current board meets it too: 10 kOhm to +5V holds each BRAKE line high, and an inverter turns
 that into a low INH on both half-bridges of the channel, which is off. Each PWM
 line has 100 kOhm to ground. Its G2 boards do not: the PWM, DIRECTION and BRAKE
 inputs of their LMD18200 drivers connect only to Nano pins
