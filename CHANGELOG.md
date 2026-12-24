@@ -10,6 +10,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `data/jlc-placement.csv`: rows for C132016 (TLV803SDBZR) on
+  `Package_TO_SOT_SMD:SOT-23`, 180 degrees, and C17713 (47k) on the 0805 hand-solder land,
+  both green, for Slice_SERV's e-stop buffer.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.18`, so a new board starts on the release.

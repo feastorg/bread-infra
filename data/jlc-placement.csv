@@ -98,6 +98,7 @@ C17661,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76
 C17673,Resistor_SMD:R_0805_2012Metric,291cd86a603c3a1f,R0805,green,fits,axis,0,0.000,0.000,0.087,"n/a, not polarized",,2026-12-10
 C17673,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-22
 C17697,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
+C17713,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
 C17714,Resistor_SMD:R_0805_2012Metric,291cd86a603c3a1f,R0805,green,fits,axis,0,0.000,0.000,0.087,"n/a, not polarized",,2026-12-23
 C17714,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
 C17719,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
@@ -252,6 +253,7 @@ C124205,Diode_SMD:D_SOD-323_HandSoldering,22a85fdc3529368f,SOD-323_L1.8-W1.3-LS2
 C126988,KMLib_IC_SMD:POWERPAK_SO-8_DUAL_VIS,2412a81a23fb3277,DFN-8_L5.5-W5.2-P1.27-LS6.0-BR-EP2,yellow,fits,merged,270,-1.108,0.000,0.084,ok,"merged pads paired by pin name: D1 is our 7, 8 and JLC's 6; D2 is our 5, 6 and JLC's 5; JLC's package name says 180°, its drawing 270°",2026-12-23
 C128459,Capacitor_SMD:CP_Elec_6.3x5.8,d3dbe7e1d51ed95c,CAP-SMD_BD6.3-L6.6-W6.6-FD,green,fits,polarity,0,0.000,0.000,0.030,ok,assumed KiCad pad 1 = +,2026-12-23
 C131933,Package_TO_SOT_SMD:SOT-223-3_TabPin2,ed9b304d5a2aa689,SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR,green,fits,geometry,180,-0.180,0.000,0.000,ok,pad counts differ (3 vs 4) but the 3 shared names align,2026-12-15
+C132016,Package_TO_SOT_SMD:SOT-23,1efd52deeae9f241,SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR,green,fits,geometry,180,0.021,0.000,0.059,ok,,2026-12-23
 C132141,Inductor_SMD:L_Sunlord_MWSA0603S,90a8fc8a31afa5a5,IND-SMD_L7.1-W6.6,green,fits,axis,0,0.000,0.000,0.112,"n/a, not polarized",,2026-12-23
 C132160,Package_SO:SSOP-20_3.9x8.7mm_P0.635mm,d98c18fb52fb1a8a,SSOP-20_L8.6-W3.9-P0.64-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.046,ok,,2026-12-23
 C132562,Connector_USB:USB_Micro-B_Amphenol_10118193-0001LF_Horizontal,4b54f0884b551baf,MICRO-USB-SMD_10118193-0001LF,green,fits,geometry,0,0.000,-1.337,0.000,ok,pad counts differ (6 vs 8) but the 7 shared names align,2026-12-15
