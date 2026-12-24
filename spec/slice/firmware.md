@@ -270,9 +270,9 @@ some commands are still implemented separately for serial and CRUMBS
 
 **Not yet met by every Slice.** Who follows the rules on holds, `OFF`, cut lines and a
 full receive buffer, on main at 2026-12-24: Slice_BUCK, Slice_HEAT, Slice_LEPD,
-Slice_RLAY, Slice_SERV and Slice_STEP, with one gap: Slice_LEPD, Slice_RLAY, Slice_SERV
-and Slice_STEP take a setting or a query that was begun before a stop and ends during
-it. It moves nothing.
+Slice_RLAY, Slice_RLHT, Slice_SERV and Slice_STEP, with one gap: Slice_LEPD, Slice_RLAY,
+Slice_SERV and Slice_STEP take a setting or a query that was begun before a stop and
+ends during it. It moves nothing.
 
 - Slice_STEP: a stop is `OFF`, or a number other than 0 to 3, also with more numbers
   behind it: `9,1,15` stops. Only `OFF` counts behind other text, up to the next line end
@@ -285,20 +285,11 @@ it. It moves nothing.
   refused with an error, on Slice_BUCK with the help text. Send it again.
 - Slice_BUCK also takes CR alone as a line end. On the others no line ends with it.
 
-**Slice_RLHT** follows them but for `OFF`, a command it does not have. It takes
-`R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`, `R2TIME=0` and `MODE=CLOSED_LOOP` at the end of a
-cut or too long line. `MODE=CLOSED_LOOP` turns the heaters off only from open loop. On
-main at 2026-12-24 (caf69c3):
-
-- Such a line is refused when it is stale or has a zero byte behind the command, and
-  dropped when it stops for 5 s before its end or comes after a full receive buffer.
-  Send it again.
-- Of two on one line only the last counts.
-- If the buffer fills up again while input is dropped, the heaters do not go off again.
-- The 5 s check has a gap until
-  [feastorg/Slice_RLHT#137](https://github.com/feastorg/Slice_RLHT/pull/137): it runs
-  only when the next byte comes, and a byte that arrives between its two
-  `Serial.available()` calls still completes the old line.
+**Slice_RLHT's** `OFF` turns both heaters off in either mode. `R1TEMP=0`, `R2TEMP=0`,
+`R1TIME=0`, `R2TIME=0` and `MODE=CLOSED_LOOP` count in the same cases. The first four turn
+off one heater, and only in their own mode. `MODE=CLOSED_LOOP` turns the heaters off only
+from open loop. Two of the six on one line turn both heaters off, whatever stands between
+them, as in `R1TEMP=0;R2TEMP=0` or `OFF;R2TEMP=0`. To turn both off, send `OFF`.
 
 **Slice_DCMT follows none of them** (main at 2026-12-24, 358f306):
 
