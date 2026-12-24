@@ -1,6 +1,6 @@
 # Slice board formats: every slice fact drawn in the board frame, in one place.
-# Explained in formats.md. Read by scripts/validate_board.py (the format check), and from phase 3 by
-# bread-mechanical slice-case/design/synth/tools/resolve.py at a pinned bread-infra tag.
+# Explained in formats.md. Read by scripts/validate_board.py (the format check), and by
+# bread-mechanical's case library (src/bread_case), which .github/workflows/build-case.yml runs.
 #
 # Board frame (Slice Interface 1, "Slice board formats"; bread-mechanical formats.yaml): mm, x from the
 # bus edge toward the front edge, y up from the bottom (-A, MCU USB) edge. Part positions are footprint
@@ -11,7 +11,8 @@
 #   SI1         spec/slice/slice-interface-1.md, "Slice board formats"
 #   MEC-n       rfcs/0001-slice-interface-2/07-mechanical.md (proposed for SI2)
 #   slot-if     bread-mechanical src/bread_case/slot-interface-v1.1.json
-#   case.scad   bread-mechanical slice-case/design/synth/case.scad (spec.py mirrors it)
+#   case.scad   bread-mechanical's OpenSCAD case and its spec.py, removed in bread-mechanical#32; the numbers are now
+#               in src/bread_case/case.py
 #   templates   hardware/BREAD_Slice.kicad_pcb at the last commit that touched it on origin/main:
 #                 Slice_TEMP_NANO_S2L f4ad1be, Slice_TEMP_NUCL_S4L 456fcc5, Slice_TEMP_PICO_S2L 5296220,
 #                 Slice_TEMP_NUCL_L4L 3409b59, Slice_TEMP_PICO_L4L 0ac9ac1

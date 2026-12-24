@@ -15,9 +15,15 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 - `spec/slice/firmware.md`: an `OFF` is obeyed even when it was begun before a stop ended. The
   page says what counts as an `OFF`, and that every Slice with outputs needs one.
 
+- `spec/slice/stacking.md`: what to check before several Slices share a Loaf. It has the 12 V current
+  of each Slice, today's addresses and which collide, the I²C load, and what a stop leaves running.
+
 ### Changed
 
 - The workflow templates pin v1.21.23.
+- The slice pages match the boards on main at 2026-12-24: Slice_FPSG's level shifter, the READMEs
+  that lacked part of the supply-terminal rule that day, which Slices obey a stale `OFF`, the panel
+  notch for a cable-exit footprint, and the two Slices that do not fit under the lid.
 
 ---
 

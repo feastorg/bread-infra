@@ -11,9 +11,10 @@ separately, under [Slice board formats](#slice-board-formats). It changed in
 Loaf header.
 
 This page records SI1 as built. Each statement is what the board files show
-at each repo's `main` on 2026-12-23, unless it is marked **Not yet met**
-(it names the boards that differ) or **Not defined** (no board settles it).
-Who drives pins 6–8 also draws on the papers' pin table. RFC 0001
+at each repo's `main` on 2026-12-24 (Ctrl_ESPT, now archived: 2026-10-25),
+unless it is marked **Not yet met** (it names the boards that differ) or
+**Not defined** (no board settles it). Who drives pins 6–8 also draws on the
+papers' pin table. RFC 0001
 ([#23](https://github.com/feastorg/bread-infra/pull/23)) proposes the
 successor, Slice Interface 2.
 
@@ -69,12 +70,14 @@ A Slice's microcontroller joins pins 3, 4, 7 and 8 in one of three ways:
   Slice_ACAR_S2L, Slice_IOAC, Slice_IOCT, Slice_PRTO_THTA_S2L, Slice_SERV,
   Slice_SOLR, Slice_TEMP_NANO_S2L and Slice_USBP;
 - through two PCA9306 level translators, one for SCL and SDA and one for INT
-  and SYNC, with bus link jumpers bridged by default: Slice_STPC (jumpers on
-  the microcontroller's side), Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L,
-  Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L (jumpers on the bus side).
+  and SYNC: Slice_FPSG (no jumpers), and, with bus link jumpers bridged by
+  default, Slice_STPC (jumpers on the microcontroller's side),
+  Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L, Slice_TEMP_PICO_L4L and
+  Slice_TEMP_PICO_S2L (jumpers on the bus side).
 
 **Not defined:** which of pins 6–8 a Slice must connect, and the timing of
-INT and SYNC.
+INT and SYNC. What is proposed, and why not to use them yet, is in
+[INT and SYNC](stacking.md#int-and-sync).
 
 ## Power
 
@@ -101,12 +104,16 @@ INT and SYNC.
   minus sends the whole load current there. Reverse protection and fuses on the
   Slice sit in the + path and see neither. A README may say "blocks a reversed
   supply" only together with "while its negative is separate". A terminal isolated
-  from the bus ground is not affected. **Not yet met:** several READMEs do not say
-  all of this yet, among them Slice_DCMT, Slice_IOCT and Slice_IOAC.
-- **Not defined:** the current a slot may draw (39 of the 40 Slices record
+  from the bus ground is not affected. **Not yet met** on
+  2026-12-24: the READMEs of Slice_IOCT and Slice_IOAC asked for the fuse and for the
+  minus first, but not for a polarity check, nor for the minus to be removed last.
+  Slice_SOLR's asked for none of these at its panel terminal, J101.
+- Loaf_x004's supply range and total current, what each Slice draws, and why no Slice
+  goes in or out with the Loaf powered, are in
+  [Several Slices on one Loaf](stacking.md#power).
+- **Not defined:** the current one slot may draw. 39 of the 40 Slices record
   their bus socket's part number, PPTC101LGBN-RC, whose maker rates it 3 A per
-  contact), the supply's tolerance, and whether a Slice may be inserted with the
-  Loaf powered.
+  contact.
 
 ## Logic levels and pull-ups
 
@@ -122,7 +129,7 @@ INT and SYNC.
     interface), so this stack has no margin.
   - **A level shifter between the Pi and the Loaf: 5 V.** Nanos are in spec. Do
     not fit a Slice that puts 3.3 V parts on the bus with no level translation
-    (the three listed below).
+    (the two listed below).
   - Slice Interface 2 settles it: 3.3 V, with a translating buffer on every Slice
     ([RFC 0001](../../rfcs/0001-slice-interface-2/03-bus.md)).
 - What pulls SDA and SCL up today:
@@ -137,27 +144,25 @@ INT and SYNC.
     +3.3V, when SW1 (for the second channel of Slice_ACAR_L2L, SW2) is at
     `3V3 I2C`.
   - No other board has pull-ups on the bus lines themselves, Loaf_x004
-    included. Eight Slices have them behind a translator, below.
-- Eight Slices put a PCA9306 between the bus lines and 3.3 V parts. While a
+    included. Nine Slices have them behind a translator, below.
+- Nine Slices put a PCA9306 between the bus lines and 3.3 V parts. While a
   line is LOW the PCA9306 joins its two sides, so whatever holds the bus line
   LOW also sinks the current of the pull-up to +3V3 on the far side:
 
   | Slices | Behind the PCA9306 | Pull-up to +3V3 | Load on a LOW line |
   | --- | --- | --- | --- |
-  | Slice_STPC, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L, Slice_TEMP_PICO_L4L, Slice_TEMP_PICO_S2L | the microcontroller, on SCL, SDA, INT and SYNC | 10 kΩ | 0.33 mA |
+  | Slice_FPSG, Slice_STPC, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L, Slice_TEMP_PICO_L4L, Slice_TEMP_PICO_S2L | the microcontroller, on SCL, SDA, INT and SYNC | 10 kΩ | 0.33 mA |
   | Slice_IAQM | the BME280 and ENS160, on SCL and SDA, by default (JP1, JP2) | 4.7 kΩ | 0.70 mA |
   | Slice_THRM_31855, Slice_THRM_31856 | the 4-pin I²C connector, on SCL and SDA | 4.7 kΩ | 0.70 mA |
 
-  The load is 3.3 V over the resistor. An ATmega328P is specified to hold SDA
-  or SCL at 0.4 V while sinking 3 mA (datasheet, 2-wire serial interface). At
-  0.4 V a Raspberry Pi's own 1.8 kΩ pull-ups take 1.6 mA of that, each 10 kΩ
-  Slice 0.29 mA and each 4.7 kΩ Slice 0.62 mA. So on a Loaf wired straight to
-  a Pi, with nothing else pulling up, four 10 kΩ Slices or two 4.7 kΩ Slices
-  stay within the 3 mA. This is nominal arithmetic, not a measurement.
-- Three Slices put 3.3 V parts on the bus lines with no level translation:
-  - an STM32L432 Nucleo, directly, on Slice_FPSG;
-  - the Atlas carriers on Slice_ACAR_S2L and Slice_ACAR_L2L, when SW1 (or
-    SW2) is at `3V3 I2C`.
+  The load is 3.3 V over the resistor. How many such Slices a Loaf can take, with
+  each controller wiring, is in [The I²C bus](stacking.md#the-ic-bus).
+- Two Slices can put 3.3 V parts on the bus lines with no level translation: the
+  Atlas carriers on Slice_ACAR_S2L and Slice_ACAR_L2L, when SW1 (or SW2) is at
+  `3V3 I2C`.
+- No Slice pulls INT up on the bus side by default. Slice_STPC (R19, JP22) and
+  the four Nucleo and Pico templates (R9, JP5) have 10 kΩ to +5V behind a solder
+  jumper that is open by default.
 - Eight Slices have a 4-pin JST-SH connector carrying I²C:
   - with the bus SDA and SCL, +5V and ground: Slice_HEAT, Slice_IAQM,
     Slice_LVAI and Slice_RLAY;
@@ -167,7 +172,8 @@ INT and SYNC.
     (through U9) and Slice_THRM_31856 (through U10).
   A device plugged in there is on the slot bus. **Not defined:** what may be
   connected there.
-- **Not defined:** the I²C clock rate. The bench records in
+- **Not defined:** the I²C clock rate. Use 50 kHz
+  ([why](stacking.md#the-ic-bus)). The bench records in
   [Slice_DCMT](https://github.com/feastorg/Slice_DCMT) and
   [Slice_RLHT](https://github.com/feastorg/Slice_RLHT) `docs/bench/` run
   the bus at 50 kHz from a Raspberry Pi 4.
@@ -208,7 +214,8 @@ since 2021 (`#define I2C_ADR` in SLC_CR10's and SLC_DCMT R0's firmware on
 OSF). No board has hardware addressing: a Slice's position in a Loaf does
 not set its address. Oberloier's 2021 dissertation describes Slices
 receiving their address from the Loaf at start-up (printed p. 32); no
-published board or firmware does that.
+published board or firmware does that. Today's addresses, and which collide, are in
+[Several Slices on one Loaf](stacking.md#addresses).
 
 ## Chain connector
 
