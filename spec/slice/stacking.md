@@ -179,7 +179,8 @@ If the bus is dead, or only some status LEDs show red:
 
 1. Press the stop, and do not release it until the fault is found.
 2. Look for a Slice whose status LED is dark, and note which one. A Slice without firmware is
-   always dark: look for the power LED on its Nano, Pico or Nucleo instead.
+   always dark: look for the power LED on its Nano or Nucleo instead. A Pico has none, so a dark
+   Pico Slice is not proof: go to step 4 if taking it out does not help.
 3. Switch the Loaf off and take that Slice out.
 4. No dark LED? Switch off, take out half the Slices, switch on with the stop still pressed, and
    look again.
