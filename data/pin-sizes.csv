@@ -1,0 +1,64 @@
+mpn,pads,solders,width_mm,thickness_mm,diagonal_mm,basis,maker_hole_mm,source,note
+A000005,,PPTC151LFBN-RC,,,,,,,Arduino Nano in two sockets
+NUCLEO-L432KC,,PPTC151LFBN-RC,,,,,,,in two sockets
+SC0915,,PPTC201LFBN-RC,,,,,,,Raspberry Pi Pico in two sockets
+1182,,PPTC081LFBN-RC,,,,,,,Pololu A4988 carrier in two sockets
+0001.2515,,3517,,,,,,,Schurter 5 x 20 mm fuse in two clips
+PPTC*,,,0.75,0.4,0.850,sheet,1.02,"Sullins, .100"" female headers, straight/right angle/SMT",no tolerance on the sheet
+PR[EP]C*,,,0.64,0.64,0.905,sheet,1.00 or more,"Sullins drawing 11635 Rev. E, .100"" male breakaway headers","only the general tolerance of 0.20 on the drawing, not counted; hole size from catalogue pages 114-115"
+PEC[0-9][0-9][SD]*,,,0.64,0.64,0.905,sister,,"Sullins drawing 11635 Rev. E, .100"" male breakaway headers",taken as the PRPC and PREC series
+PZ254V-11-*,,,0.64,0.64,0.905,sister,,"Sullins drawing 11635 Rev. E, .100"" male breakaway headers","0.64 mm square header, taken as Sullins PRPC"
+2.54-2[*]8P,,,0.64,0.64,0.905,sheet,,"Boomele, 2.54-2xnP box header",no tolerance on the sheet
+SSQ-*,,,0.635,0.635,0.898,sheet,,"Samtec, SSW/SSQ .025"" SQ post socket",no tolerance on the sheet
+TSW-*,,,0.635,0.635,0.898,sheet,1.02,"Samtec, TSW .025"" SQ post header",no tolerance on the sheet
+B2B-XH-A*,,,0.64,0.64,0.905,sheet,1.0 +/-0.05,"JST, XH connector",no tolerance on the sheet; JST asks for more on the 2-way top entry header
+B*B-XH-A*,,,0.64,0.64,0.905,sheet,0.9 +0.1,"JST, XH connector",no tolerance on the sheet
+S*B-XH-A*,,,0.64,0.64,0.905,sheet,0.9 +0.1,"JST, XH connector",no tolerance on the sheet
+DS1128-09-*,1 2 3 4 5 6 7 8,,0.46,,0.460,sheet,0.9,"Connfly C-DS1128-09-XXXX-X-B Rev. B, PCB jack 8P with LED","only the general tolerance of 0.25 on the sheet, not counted; the LED pins and shell legs have no size"
+282834-*,,,0.85,0.45,0.962,sheet,1.1 to 1.2,"TE C-282834 Rev. D, 2.54 mm terminal block","0.80 x 0.40, +0.05 each"
+DB125-2.54-*,,,0.85,0.5,0.986,sheet,1.2,Dorabo DB125-2.54-XXP-C-S T0-1,"only the general tolerance of 0.20 on the sheet, not counted"
+19963,,,0.9,,0.900,sheet,1.2,4UCON 19963 Rev. B1,"only the general tolerance of 0.30 on the drawing, not counted"
+20223,,,0.9,,0.900,sheet,1.2,4UCON 20223 Rev. B1,"only the general tolerance of 0.30 on the drawing, not counted"
+1715734,,,0.9,0.9,1.273,sheet,1.3,"Phoenix Contact 1715734, MKDS 1,5/ 3-5,08",no tolerance on the sheet
+1715721,,,0.9,0.9,1.273,sister,1.3,"Phoenix Contact 1715734, MKDS 1,5/ 3-5,08",2-way sister of 1715734
+1990973,,,0.8,0.8,1.131,drawn,1.2,the footprint's 3D model,"the sheet, SPT 2,5/ 2-H-5,0, gives the hole but no pin"
+1725656,,,0.9,0.5,1.030,drawn,1.1,KiCad's 3D model,"MPT 0,5-2.54"
+1725672,,,0.9,0.5,1.030,drawn,1.1,KiCad's 3D model,"MPT 0,5-2.54"
+1990106,,,0.75,0.42,0.860,model,,Phoenix Contact's 3D model of 1990106,
+1935161,,,1,,1.000,drawn,,KiCad's 3D model,"PT 1,5/ 2-5,0-H"
+1984633,,,0.9,,0.900,drawn,,KiCad's 3D model,"PT 1,5/ 4-3,5-H"
+1984675,,,0.9,,0.900,sister,,KiCad's 3D model of 1984633,8-way sister of 1984633
+2606-1104/010-000,,,1.5,1.2,1.921,model,,WAGO's 3D model of 2606-1104/010-000,
+031-5431-1010,1,,0.72,,0.720,model,,Amphenol's 3D model of 031-5431-1010,
+031-5431-1010,G1,,0.762,0.356,0.841,model,,Amphenol's 3D model of 031-5431-1010,
+031-5431-1010,MH1 MH2,,1.73,,1.730,model,,Amphenol's 3D model of 031-5431-1010,
+PJ-063AH,1,,2.6,0.4,2.631,sheet,3.0 x 1.0,"Same Sky PJ-063AH Rev. 1.06, DC power jack",2.50 +/-0.10 wide; kinked leg
+PJ-063AH,2,,1.9,0.25,1.916,sheet,2.3 x 1.0,"Same Sky PJ-063AH Rev. 1.06, DC power jack","1.80 +/-0.10 wide; kinked leg"
+PJ-063AH,MP,,2.1,0.7,2.214,push fit,2.5 x 1.0,"Same Sky PJ-063AH Rev. 1.06, DC power jack","shield legs, 2.00 +/-0.10 wide; 0.7 is the depth over the kink, which holds the jack in the board"
+PJ-002AH,1,,3.1,0.3,3.114,sheet,3.5 x 1.0,"Same Sky PJ-002AH Rev. 1.09, DC power jack",3.00 +/-0.10 wide; thickness scaled off the drawing
+PJ-002AH,2 3,,2.6,0.3,2.617,sheet,3.0 x 1.0 for pad 3,"Same Sky PJ-002AH Rev. 1.09, DC power jack",2.50 +/-0.10 wide; thickness scaled off the drawing
+67643-3911,1 2 3 4,,0.57,,0.570,drawn,,KiCad's 3D model,
+67643-3911,SH,,1.4,,1.400,drawn,,KiCad's 3D model,about 1.4
+G5Q-1 DC5,,,1,0.4,1.077,sheet,1.3 +/-0.1,"Omron J155-E1-14, G5Q PCB power relay",no tolerance on the sheet
+G2RL-1A-E DC12,,,0.8,0.5,0.943,sheet,1.3,"Omron J117-E1-17, G2RL PCB power relay",no tolerance on the sheet
+3266W-*,,,0.49,,0.490,sheet,,"Bourns REV. 08/19, 3266 Trimpot",0.46 +/-0.03
+3296W-*,,,0.54,,0.540,sheet,,"Bourns, 3296 Trimpot",0.51 +/-0.03
+JS202011CQN,,,0.6,0.3,0.671,sheet,0.9,"C&K (Littelfuse), JS Series slide switches",no tolerance on the sheet
+1101M2S3CQE2,,,1.27,0.76,1.480,sheet,,"C&K (Littelfuse), 1000 Series slide switches",no tolerance on the sheet
+ZMPT101K,,,0.8,,0.800,sheet,,"Zeming, ZMPT101K specification",no tolerance on the sheet
+ZMCT103C,,,0.9,,0.900,sheet,,"Zeming, ZMCT103C specification",no tolerance on the sheet
+37200500431,,,0.6,,0.600,sheet,1.0 +0.1,"Littelfuse, 372 Series TR5 fuses",no tolerance on the sheet
+3517,,,1.524,0.508,1.606,sheet,,"Keystone catalog K75 p. 52, fuse clips",".060"" x .020"", no tolerance on the sheet"
+3568,,,1.58,0.4,1.630,drawn,,KiCad's 3D model,
+CX-1612C,,,0.8,,0.800,sheet,,"Same Sky, CX-1612C magnetic buzzer",0.7 +/-0.1
+1130-221K-RC,,,1.02,,1.020,sheet,,"Bourns REV. 05/08, 1130 series chokes",no tolerance on the sheet
+RNU1E181MDN1,,,0.6,,0.600,sheet,,"Nichicon CAT.8100M, RNU",no tolerance on the sheet
+EEU-FR1C471,,,0.65,,0.650,sheet,,"Panasonic, FR series","0.6 +/-0.05, 8 mm can"
+EEU-FR1E471Y,,,0.65,,0.650,sheet,,"Panasonic, FR series","0.6 +/-0.05, 8 mm can"
+EEUFC1V681S,,,0.85,,0.850,sheet,,"Panasonic, FC series","0.8 +/-0.05, 16 mm can"
+BFC233921223,,,0.66,,0.660,sheet,,"Vishay, MKP339 X2 film capacitors",0.60 +/-0.06
+1N4148,,,0.53,,0.530,sheet,,"onsemi 1N914 Rev. 6, small signal diode",largest on the sheet
+MOC3083TVM,,,0.51,0.3,0.592,sheet,,onsemi MOC3083M Rev. 2,DIP lead
+SFH620A-3X016,,,0.6,0.35,0.695,sheet,,Vishay SFH620A Rev. 2.4,"0.50 and 0.25, +0.10 each"
+IRLZ34NPBF,,,1.01,0.61,1.180,sheet,,"Infineon IRLZ34N Rev. 2.1, PG-TO220-3-U05",largest b and c; the smallest are 0.38 x 0.36
+U2 MQ-137; U3 MQ-8; U4 MQ-136; U5 MQ-7,,,1,,1.000,drawn,,a model drawn from Hanwei's MQ-4 drawing,the MPN as Slice_IAQM writes it

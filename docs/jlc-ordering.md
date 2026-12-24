@@ -61,8 +61,9 @@ files the build made. Its first line is `Ready to order` or `DO NOT ORDER`, with
   excepted one is listed with its reason, and the board stays orderable;
 - exceptions in a second manifest, which are not read: the repo has more than one of
   `slice.yaml`, `grain.yaml` and `loaf.yaml`, and only the first counts;
-- a part the pre-fab check finds not ready, a via in a pad with paste, or a part's hole whose copper
-  ring is below JLC's minimum;
+- a part the pre-fab check finds not ready, a via in a pad with paste, a part's hole whose copper ring is
+  below JLC's minimum, or a pin too large for its hole. What these two checks only note, and the parts
+  with no pin size, are under "Holes to check by hand" and do not block the order;
 - the CPL and the BOM do not name the same parts. KiBot cannot filter a footprint whose
   reference is blank or has no number, such as `REF**`, so it goes into the CPL unless it
   is excluded from position files.
@@ -405,11 +406,46 @@ with no stackup is taken as 1 oz.
 
 Vias are not checked, and neither are heat vias drawn as pads: a round hole of 0.4 mm or less, in an
 SMD pad of the same footprint and net that gives it the minimum ring. A custom pad is measured on its
-anchor. If that is too small, or the pad is a trapezoid, is chamfered or has a padstack, the check
-says that it did not measure it: check that one by hand.
+anchor. If that is too small, or the pad is a trapezoid, is chamfered, has a padstack or is left out
+on unused outer layers, the check says that it did not measure it: check that one by hand.
+
+Two notes are about heat vias. One names a round hole of 0.4 mm or less with too small a ring that
+only touches such an SMD pad, or whose part has a custom SMD pad of the same net: it may be a heat
+via. The other names a heat via whose own ring is under 0.1 mm on a side where no SMD pad holds it.
+0.1 mm is our own figure, not JLC's.
 
 To fix one, enlarge the pad. Make the hole smaller only if the lead still fits: JLC's finished hole
 is +0.13/-0.08 mm.
+
+### Pins and their holes
+
+JLC's finished plated hole is +0.13/-0.08 mm, so the check takes each hole and slot 0.08 mm small and
+asks whether the pin still goes in. A flat or square pin needs its diagonal. A blade in a slot of
+length L and width W gets L - W + sqrt(W² - t²), where t is the blade's thickness, because the slot's
+ends are round: 2.87 mm in a 3.0 x 1.0 mm slot for a blade 0.3 mm thick.
+
+The pins are in [`data/pin-sizes.csv`](../data/pin-sizes.csv), by MPN:
+
+| Column | Holds |
+| --- | --- |
+| `mpn` | the part number, or a pattern for a family (`PPTC*`; write a real `*` as `[*]`). An exact row wins, then the first pattern that fits |
+| `pads` | the pads the row is for; empty for all others |
+| `solders` | the part that goes into the holes instead: a module's sockets, a fuse's clips. The other columns stay empty |
+| `width_mm`, `thickness_mm` | the pin at the largest its own tolerance allows; no thickness for a round pin. A drawing's general tolerance is not counted, and the note says so |
+| `diagonal_mm` | what the hole has to take |
+| `basis` | `sheet`, the maker's sheet; `push fit`, the maker's sheet for a leg kinked to hold itself in the hole; `model`, the maker's 3D model; `drawn`, a model someone else drew; `sister`, a similar part |
+| `maker_hole_mm`, `source`, `note` | the hole the maker asks for, the maker and sheet title, and how the size was read |
+
+A pin too large fails the check when its size is from the maker's sheet, and is a note otherwise: get
+the sheet, then decide. It fails also where the hole is the maker's own size, because JLC may make that
+hole smaller: drill it larger. A part that is not in the table is named on one line and does not fail,
+with its pads if only some are missing. Add a row when you choose a part with leads.
+
+**A module in a socket** keeps the module's MPN on the board. The table says what is soldered in: an
+Arduino Nano, a Pico, a Nucleo-32 and a Pololu 1182 have Sullins sockets. A board that solders in
+something else says so in a `Socket` field on the symbol, with that part's MPN.
+
+Not checked: parts that are not fitted, unplated holes, and the positions of the pins.
 
 ## Pre-fab checklist
 
@@ -423,9 +459,10 @@ against every line, and fix what fails. Record the commit that passed in the REA
       "Docs Pipeline" --limit 1`, then `gh run download <id> -n kibot-site`).
 - [ ] **BOM.** `python3 scripts/validate_board.py <board repo> --master-lib
       <KiCad-Master-Lib> --prefab` passes: every fitted part has an `MPN`, every SMD part
-      an `LCSC` of a C-number or `hand`, every C-number a placement row, and every part's
-      hole JLC's minimum copper ring. Each
-      C-number's LCSC package matches its footprint, and each hand part's MPN is buyable.
+      an `LCSC` of a C-number or `hand`, every C-number a placement row, every part's hole
+      JLC's minimum copper ring, and every pin in the table goes into its hole. Look up each
+      part the check does not know. Each C-number's LCSC package matches its footprint, and
+      each hand part's MPN is buyable.
 - [ ] **DRC and ERC.** `kicad-cli pcb drc --schematic-parity --severity-all` and
       `kicad-cli sch erc --severity-all`: no unconnected items, no parity issues, and
       every error explained.

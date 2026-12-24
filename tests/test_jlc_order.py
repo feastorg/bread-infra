@@ -448,6 +448,34 @@ class OrderSheet(unittest.TestCase):
         self.board(baseline() + footprint("R1", "C17414") + part(1.4))
         self.assertEqual([r for r in self.reasons(self.lines()) if "ring" in r], [])
 
+    def test_holes_to_check_do_not_block(self):
+        def part(ref: str, mpn: str, drill: float) -> str:
+            hole = f'(pad "9" thru_hole circle (at 5 5) (size 2 2) (drill {drill}) (layers "*.Cu") (net "N1"))'
+            text = footprint(ref, "hand").replace('"MPN" "x"', f'"MPN" "{mpn}"')
+            return text[: text.rindex(")")] + hole + ")\n"
+
+        ready = baseline() + footprint("R1", "C17414")
+        self.board(ready)
+        self.assertNotIn("## Holes to check by hand", self.lines())
+        self.board(ready + part("J1", "1715721", 1.3) + part("J2", "NOT-FILED", 1) + part("J3", "PPTC081LFBN-RC", 1.6))
+        lines = self.lines()
+        self.assertEqual(lines[0], "Ready to order")
+        at = lines.index("## Holes to check by hand")
+        look = lines[at + 2 : lines.index("", at + 2)]
+        self.assertEqual(len(look), 3)
+        self.assertIn("- J3: 1 plated hole(s), pad 9: ring 0.200 mm, JLC recommends", look[0])
+        self.assertIn("- J1: 1 plated hole(s), pad 9: hole 1.3 mm", look[1])
+        self.assertEqual(look[2], "- NOT-FILED (J2): pin size not in the table")
+
+    def test_a_pin_too_large_for_its_hole_is_a_reason(self):
+        part = footprint("J1", "hand").replace('"MPN" "x"', '"MPN" "PPTC081LFBN-RC"')
+        hole = '(pad "9" thru_hole circle (at 5 5) (size 2 2) (drill 0.8) (layers "*.Cu") (net "N1"))'
+        self.board(baseline() + footprint("R1", "C17414") + part[: part.rindex(")")] + hole + ")\n")
+        self.assertEqual(
+            [r.split(",")[0] for r in self.reasons(self.lines()) if "pin of" in r], ["J1: 1 plated hole(s)"]
+        )
+        self.assertNotIn("## Holes to check by hand", self.lines())  # it is a reason, not a note
+
     # the stamp and the zip
 
     def test_a_stamp_that_is_no_commit_renames_the_zip(self):

@@ -90,10 +90,16 @@ from inside KiCad and silently passes CI:
      board's own rule, which nobody sets to JLC's figure. --prefab fails below the minimum and
      notes a ring below the recommended value; without it, a count on the advisory line.
 
+ 15. Pre-fab: every pin goes into its hole with the hole at the small end of JLC's tolerance. The
+     pins are in data/pin-sizes.csv, by MPN; a part that sits in a socket has the socket's pins.
+     --prefab fails on a size from the maker's sheet, notes one from a model or a sister part, and
+     names the parts the table does not have; without it, a count on the advisory line.
+
 Requires: KiCad-Master-Lib, via --master-lib or $KICAD_MASTER_LIB.
 """
 
 import argparse
+import csv
 import json
 import math
 import os
@@ -103,6 +109,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 try:
@@ -1243,88 +1250,78 @@ RING_1OZ_MULTILAYER = (0.15, 0.20)
 RING_2OZ = (0.254, 0.254)
 
 HEAT_VIA_DRILL_MM = 0.4  # the largest drill taken for a heat via: no lead of ours goes through a hole this small
+HEAT_VIA_RING_MM = 0.1  # the least own ring of a heat via where no SMD pad holds it: our figure, not JLC's
 
 
-def _ring(pad: list) -> tuple[float | None, bool]:
-    """The least copper round a pad's plated hole, in mm, and whether that is exact. A slot is its width's circle
-    moved along its length: a convex pad is nearest to it at one of the two ends. The drill offset moves the copper,
-    not the hole. A custom pad is measured on its anchor, to which its shapes only add; a padstack, a trapezoid and
-    a chamfered pad are not measured (None)."""
-    drill = _kid(pad, "drill") or []
-    dims = [float(d) for d in drill[1:] if not isinstance(d, list) and d != "oval"]
-    if not dims:
-        return None, False
-    if pad[3] == "trapezoid" or _kid(pad, "padstack") or _kid(pad, "chamfer"):
-        return None, False
-    offset = _kid(drill, "offset") or ["offset", "0", "0"]
+def _drill(pad: list) -> list[float]:
+    return [float(d) for d in (_kid(pad, "drill") or [])[1:] if not isinstance(d, list) and d != "oval"]
+
+
+def _net(pad: list) -> tuple[str, str]:
+    """A pad's net, or its number when it has none: what two joined pads of one footprint share."""
+    name = str((_kid(pad, "net") or ["net", ""])[-1])
+    return (name, "") if name else ("", str(pad[1]))
+
+
+def _anchored(pad: list) -> list:
+    """The pad, a custom one as its anchor, to which its shapes only add."""
+    if pad[3] != "custom":
+        return pad
+    return [*pad[:3], (_kid(_kid(pad, "options") or [], "anchor") or ["", "circle"])[1], *pad[4:]]
+
+
+def _ring(pad: list) -> tuple[float | None, str]:
+    """The least copper round a pad's plated hole, in mm, and why that is not exact ("" when it is). A slot is its
+    width's circle moved along its length: a convex pad is nearest to it at one of the two ends. The drill offset
+    moves the copper, not the hole. A custom pad is measured on its anchor. A padstack, a trapezoid, a chamfered pad
+    and a pad whose outer layers KiCad may leave out are not measured (None)."""
+    dims = _drill(pad)
+
+    def on(name: str) -> bool:
+        flag = _kid(pad, name)
+        return flag is not None and (len(flag) == 1 or flag[1] == "yes")
+
+    if on("remove_unused_layers") and not on("keep_end_layers"):
+        return None, "pad left out on unused outer layers"
+    if pad[3] == "trapezoid" or _kid(pad, "padstack") or _kid(pad, "chamfer") or not dims:
+        return None, f"{pad[3]} pad"
+    offset = _kid(_kid(pad, "drill") or [], "offset") or ["offset", "0", "0"]
     ox, oy = float(offset[1]), float(offset[2])
     half = (max(dims) - min(dims)) / 2
     ex, ey = (half, 0.0) if dims[0] >= dims[-1] else (0.0, half)
-    shape = pad
-    if pad[3] == "custom":
-        anchor = (_kid(_kid(pad, "options") or [], "anchor") or ["", "circle"])[1]
-        shape = [*pad[:3], anchor, *pad[4:]]
-    ends = [_pad_distance(shape, s * ex - ox, s * ey - oy) for s in (1, -1)]
-    return -max(ends) - min(dims) / 2, pad[3] != "custom"
+    ends = [_pad_distance(_anchored(pad), s * ex - ox, s * ey - oy) for s in (1, -1)]
+    return -max(ends) - min(dims) / 2, "custom pad" if pad[3] == "custom" else ""
 
 
-def _heat_via(fp: list, pad: list, least: float) -> bool:
-    """Is a plated hole a heat via and not a lead's? It is when it is round, HEAT_VIA_DRILL_MM or smaller, and an SMD
-    pad of the same footprint and net gives it `least` of copper all round. With no net on either, the pad numbers
-    must be the same."""
-    dims = [float(d) for d in (_kid(pad, "drill") or [])[1:] if not isinstance(d, list) and d != "oval"]
-    if max(dims) > HEAT_VIA_DRILL_MM + 1e-6 or min(dims) != max(dims):
-        return False
-
-    def net(p: list) -> tuple[str, str]:
-        name = str((_kid(p, "net") or ["net", ""])[-1])
-        return (name, "") if name else ("", str(p[1]))
-
+def _heat_via(fp: list, pad: list, least: float) -> tuple[bool, set[str]]:
+    """Can a plated hole be a heat via and not a lead's, and the copper layers on which an SMD pad shows that it is.
+    It can when it is round, HEAT_VIA_DRILL_MM or smaller, and touches an SMD pad of the same footprint and net, or
+    the footprint has a custom SMD pad of that net, whose outline is not read. It is one on each layer where such a
+    pad gives it `least` of copper all round."""
+    dims = _drill(pad)
+    if not dims or max(dims) > HEAT_VIA_DRILL_MM + 1e-6 or min(dims) != max(dims):
+        return False, set()
     at = _kid(fp, "at") or ["at"]
     turn = float(at[3]) if len(at) > 3 else 0.0
     here = _kid(pad, "at") or ["at", "0", "0"]
+    may, shown = False, set()
     for other in _kids(fp, "pad"):
-        copper = any(str(x).endswith(".Cu") for x in (_kid(other, "layers") or [])[1:])
-        if other[2] != "smd" or not copper or net(other) != net(pad):
+        copper = {str(x) for x in (_kid(other, "layers") or [])[1:] if str(x).endswith(".Cu")}
+        if other[2] != "smd" or not copper or _net(other) != _net(pad):
             continue
         oa = _kid(other, "at") or ["at", "0", "0"]
         angle = (float(oa[3]) if len(oa) > 3 else 0.0) - turn
-        d = _pad_distance(other, *_rot(float(here[1]) - float(oa[1]), float(here[2]) - float(oa[2]), -angle))
-        if -d - dims[0] / 2 >= least - 1e-6:
-            return True
-    return False
+        x, y = _rot(float(here[1]) - float(oa[1]), float(here[2]) - float(oa[2]), -angle)
+        inside = -_pad_distance(_anchored(other), x, y)
+        if other[3] == "custom" or inside + dims[0] / 2 >= -1e-6:
+            may = True
+        if inside - dims[0] / 2 >= least - 1e-6:
+            shown |= copper
+    return may, shown
 
 
-def hole_rings(text: str) -> list[tuple[str, str, str]]:
-    """The plated part holes whose copper ring JLC does not make or does not recommend, as (level, part, message):
-    level "error" below the minimum, "note" below the recommended value or not measured. Holes of one part with the
-    same ring are one entry; a part with no reference goes by its footprint's name. Every footprint counts, also one
-    that is not fitted: its holes are drilled all the same. Vias and heat vias (_heat_via) do not."""
-    pcb = parse_sexpr(text)
-    layers = max(sum(isinstance(x, list) and str(x[1]).endswith(".Cu") for x in _kid(pcb, "layers") or []), 2)
-    copper = _outer_copper(pcb)
-    heavy = max((copper or {}).values(), default=ONE_OZ_MM) > ONE_OZ_MM + 1e-6
-    least, better = RING_2OZ if heavy else RING_1OZ_2_LAYERS if layers == 2 else RING_1OZ_MULTILAYER
-    board = f"{layers} layers, {'2 oz' if heavy else '1 oz' if copper else 'no stackup, taken as 1 oz'}"
-    found: dict[tuple[str, str, str], list[str]] = {}
-    for fp in _kids(pcb, "footprint"):
-        ref = next((p[2] for p in _kids(fp, "property") if len(p) > 2 and p[1] == "Reference"), "")
-        part = ref or str(fp[1]).split(":")[-1]
-        for pad in _kids(fp, "pad"):
-            if len(pad) < 4 or pad[2] != "thru_hole":
-                continue
-            ring, exact = _ring(pad)
-            if ring is None:
-                key = ("note", part, f"ring not measured ({pad[3]} pad): check it by hand against {least:g} mm")
-            elif ring >= better - 1e-6 or _heat_via(fp, pad, least):
-                continue
-            elif not exact:
-                key = ("note", part, f"ring not measured (custom pad): check it by hand against {least:g} mm")
-            elif ring < least - 1e-6:
-                key = ("error", part, f"ring {max(ring, 0):.3f} mm, JLC's minimum is {least:g} mm ({board})")
-            else:
-                key = ("note", part, f"ring {ring:.3f} mm, JLC recommends {better:g} mm or more ({board})")
-            found.setdefault(key, []).append(str(pad[1]))
+def _grouped(found: dict[tuple[str, str, str], list[str]]) -> list[tuple[str, str, str]]:
+    """(level, part, message) with its pad numbers, each hole once, as entries in reference order."""
     out = []
     in_order = sorted(found.items(), key=lambda f: re.sub(r"\d+", lambda n: n.group().zfill(4), f[0][1]))
     for (level, part, msg), pads in in_order:
@@ -1332,6 +1329,145 @@ def hole_rings(text: str) -> list[tuple[str, str, str]]:
         which = f", pad {', '.join(names[:6])}{' ...' if len(names) > 6 else ''}" if names else ""
         out.append((level, part, f"{len(pads)} plated hole(s){which}: {msg}"))
     return out
+
+
+def hole_rings(text: str) -> list[tuple[str, str, str]]:
+    """The plated part holes whose copper ring JLC does not make or does not recommend, as (level, part, message):
+    level "error" below the minimum, "note" below the recommended value or not measured. Holes of one part with the
+    same ring are one entry; a part with no reference goes by its footprint's name. Every footprint counts, also one
+    that is not fitted: its holes are drilled all the same. Vias do not count. Neither does a heat via (_heat_via),
+    but for a note when its own ring is under HEAT_VIA_RING_MM on a side where no SMD pad holds it."""
+    pcb = parse_sexpr(text)
+    layers = max(sum(isinstance(x, list) and str(x[1]).endswith(".Cu") for x in _kid(pcb, "layers") or []), 2)
+    copper = _outer_copper(pcb)
+    thickest = max((copper or {}).values(), default=ONE_OZ_MM)
+    heavy = thickest > ONE_OZ_MM + 1e-6
+    least, better = RING_2OZ if heavy else RING_1OZ_2_LAYERS if layers == 2 else RING_1OZ_MULTILAYER
+    weight = "1 oz" if copper else "no stackup, taken as 1 oz"
+    if heavy:
+        weight = "2 oz" if abs(thickest - 2 * ONE_OZ_MM) < 1e-6 else "over 1 oz, taken as 2 oz"
+    board = f"{layers} layers, {weight}"
+    found: dict[tuple[str, str, str], list[str]] = {}
+    for fp in _kids(pcb, "footprint"):
+        ref = next((p[2] for p in _kids(fp, "property") if len(p) > 2 and p[1] == "Reference"), "")
+        part = ref or str(fp[1]).split(":")[-1]
+        for pad in _kids(fp, "pad"):
+            if len(pad) < 4 or pad[2] != "thru_hole":
+                continue
+            ring, why = _ring(pad)
+            may, shown = _heat_via(fp, pad, least)
+            level = "note"
+            if shown:
+                if ring is None or ring >= HEAT_VIA_RING_MM - 1e-6 or shown >= {"F.Cu", "B.Cu"}:
+                    continue
+                far = " and ".join(sorted({"F.Cu", "B.Cu"} - shown))
+                msg = f"heat via with a ring of {max(ring, 0):.3f} mm on {far}, under {HEAT_VIA_RING_MM:g} mm"
+            elif ring is None or (why and ring < better - 1e-6):
+                msg = f"ring not measured ({why}): check it by hand against {least:g} mm"
+            elif ring >= better - 1e-6:
+                continue
+            elif ring >= least - 1e-6:
+                msg = f"ring {ring:.3f} mm, JLC recommends {better:g} mm or more ({board})"
+            else:
+                msg = f"ring {max(ring, 0):.3f} mm, JLC's minimum is {least:g} mm ({board})"
+                if may:
+                    msg += "; may be a heat via, check it by hand"
+                else:
+                    level = "error"
+            found.setdefault((level, part, msg), []).append(str(pad[1]))
+    return _grouped(found)
+
+
+HOLE_UNDER_MM = 0.08  # JLC's finished plated hole is +0.13 / -0.08 mm, on the page RING_1OZ_2_LAYERS names
+PIN_TABLE = Path(__file__).resolve().parent.parent / "data" / "pin-sizes.csv"
+# The table's `basis`: what its size comes from. Only a maker's sheet fails a board, and not for a leg that is kinked
+# to hold itself in the hole.
+PIN_BASIS = {
+    "sheet": "maker's sheet",
+    "push fit": "push fit, maker's sheet",
+    "model": "maker's 3D model",
+    "drawn": "a drawn model, not the maker's",
+    "sister": "a sister part's",
+}
+
+
+def pin_rows(mpn: str, table: list[dict]) -> tuple[str, list[dict]]:
+    """What goes into the holes of a part, and its rows in the pin table: the rows of that MPN, or of the first
+    pattern (`PPTC*`) that fits it. A row that names another part in `solders`, as a module's row names its socket,
+    leads to that part's rows."""
+    rows = [r for r in table if r["mpn"] == mpn]
+    if not rows and (hit := next((r["mpn"] for r in table if fnmatchcase(mpn, r["mpn"])), None)):
+        rows = [r for r in table if r["mpn"] == hit]
+    if rows and rows[0]["solders"]:
+        return pin_rows(rows[0]["solders"], table)
+    return mpn, rows
+
+
+def pin_room(length: float, width: float, thickness: float) -> float:
+    """The widest blade of this thickness that goes into a slot, or into a round hole, whose length is its width. The
+    slot's ends are round, so a thick blade gets less of its length."""
+    return length - width + math.sqrt(width**2 - thickness**2) if thickness <= width else 0.0
+
+
+def pin_fits(hw: Path, table: list[dict] | None = None) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """The plated part holes that a pin may not go into, with the hole HOLE_UNDER_MM small, as hole_rings gives them:
+    level "error" when the pin's size is from the maker's sheet, else "note". And the MPNs, with their references,
+    that have a plated hole with no pin in data/pin-sizes.csv, with the pads when other pads of the part have one. The
+    part in the holes is the symbol's `Socket` field, else its MPN. Parts that are not fitted or have no MPN, and heat
+    vias, are left out."""
+    if table is None:
+        with PIN_TABLE.open(encoding="utf-8", newline="") as f:
+            table = list(csv.DictReader(f))
+    symbols = _symbol_fields(hw)
+    found: dict[tuple[str, str, str], list[str]] = {}
+    unknown: dict[str, dict[str, list[str]]] = {}
+    for pcb in sorted(hw.glob("*.kicad_pcb")):
+        for fp in _kids(parse_sexpr(pcb.read_text(errors="ignore")), "footprint"):
+            props = {p[1]: p[2] for p in _kids(fp, "property") if len(p) > 2}
+            ref = props.get("Reference", "")
+            sym = symbols.get(ref, {"fields": props, "flags": {}})
+            mpn = (sym["fields"].get("Socket", "").strip() or sym["fields"].get("MPN", "")).strip()
+            if not mpn or "dnp" in (_kid(fp, "attr") or []) or sym["flags"].get("dnp") == "yes":
+                continue
+            name, rows = pin_rows(mpn, table)
+            for pad in _kids(fp, "pad"):
+                dims = _drill(pad)
+                if pad[2] != "thru_hole" or not dims or _heat_via(fp, pad, 0.0)[1]:
+                    continue
+                number = str(pad[1])
+                row = next((r for r in rows if number in r["pads"].split()), None)
+                row = row or next((r for r in rows if not r["pads"]), None)
+                if row is None:
+                    pads = unknown.setdefault(name, {}).setdefault(ref, [])
+                    if rows and number not in pads:
+                        pads.append(number)
+                    continue
+                long, short = max(dims) - HOLE_UNDER_MM, min(dims) - HOLE_UNDER_MM
+                wide = float(row["width_mm"])
+                if row["thickness_mm"]:
+                    thick = float(row["thickness_mm"])
+                    wide, thick = max(wide, thick), min(wide, thick)
+                    room, pin = pin_room(long, short, thick), f"{wide:.2f} x {thick:.2f} mm"
+                else:
+                    room, pin = short, f"{wide:.2f} mm round"
+                if wide <= room + 1e-6:
+                    continue
+                if long > short + 1e-6:
+                    hole = f"slot {max(dims):g} x {min(dims):g} mm, "
+                    hole += f"room for {room:.3f} mm at JLC's -{HOLE_UNDER_MM:g} mm"
+                else:
+                    hole = f"hole {min(dims):g} mm, {short:.3f} mm at JLC's -{HOLE_UNDER_MM:g} mm"
+                    if row["thickness_mm"]:
+                        pin += f", {float(row['diagonal_mm']):.3f} mm across"
+                asks = f"; the maker asks for {row['maker_hole_mm']} mm" if row["maker_hole_mm"] else ""
+                msg = f"{hole}, for a pin of {pin} ({name}, {PIN_BASIS[row['basis']]} size{asks})"
+                level = "error" if row["basis"] == "sheet" else "note"
+                found.setdefault((level, ref, msg), []).append(number)
+    names = []
+    for name, refs in sorted(unknown.items()):
+        where = [f"{ref} pad {'/'.join(pads)}" if pads else ref for ref, pads in refs.items()]
+        names.append(f"{name} ({', '.join(where)})")
+    return _grouped(found), names
 
 
 def jlc_alignment(hw: Path) -> list[str]:
@@ -1409,13 +1545,16 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     in_paste = [v for v in vias if v["paste"] and not not_by_jlc(v, parts)]
     aligned = jlc_alignment(hw)
     rings = [r for pcb in sorted(hw.glob("*.kicad_pcb")) for r in hole_rings(pcb.read_text(errors="ignore"))]
+    pins, unknown = pin_fits(hw)
     thin = [(part, msg) for level, part, msg in rings if level == "error"]
+    tight = [(part, msg) for level, part, msg in pins if level == "error"]
     if not enforce:
-        if findings or in_paste or aligned or thin:
+        if findings or in_paste or aligned or thin or tight:
             print(
                 f"  prefab (advisory): {len(parts)} fitted parts, {no_mpn} without an MPN, {no_lcsc} with a "
                 f"missing or malformed LCSC, {len(in_paste)} via(s) in pads with paste, {len(aligned)} JLC part(s) "
-                f"not aligned with JLC's footprint, {len(thin)} part(s) with a hole's copper ring below JLC's minimum; "
+                f"not aligned with JLC's footprint, {len(thin)} part(s) with a hole's copper ring below JLC's minimum, "
+                f"{len(tight)} with a pin too large for its hole; "
                 "--prefab lists them and fails"
             )
         else:
@@ -1434,12 +1573,14 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     for msg in aligned:
         print(f"    {msg}")
         problems.append(f"prefab {msg}")
-    for part, msg in thin:
+    for part, msg in thin + tight:
         print(f"    {part}: {msg}")
         problems.append(f"prefab {part}: {msg}")
-    for level, part, msg in rings:
+    for level, part, msg in rings + pins:
         if level == "note":
             print(f"  prefab note: {part}: {msg}")
+    if unknown:
+        print(f"  prefab: {len(unknown)} part(s) with a hole whose pin size is not in the table: {'; '.join(unknown)}")
     for v in sorted(near, key=lambda v: v["gap"]):
         print(f"  prefab warning: {v['ref']} pad {v['pad']} has a {v['what']} {v['gap']:.3f} mm from it")
     for v in vias:

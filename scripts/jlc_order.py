@@ -196,7 +196,11 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
         for v in vb.vias_in_pads(pcb)
         if v["paste"] and not vb.not_by_jlc(v, parts)
     ]
-    reasons += [f"{part}: {msg}" for level, part, msg in vb.hole_rings(pcb) if level == "error"]
+    pins, unknown = vb.pin_fits(hw)
+    holes = vb.hole_rings(pcb) + pins
+    reasons += [f"{part}: {msg}" for level, part, msg in holes if level == "error"]
+    look = [f"{part}: {msg}" for level, part, msg in holes if level == "note"]
+    look += [f"{part}: pin size not in the table" for part in unknown]
 
     gerbers = f"`{board}_JLC_gerbers{'' if ready else '_NOT_FOR_ORDER'}.zip`"
     if bare:
@@ -215,6 +219,8 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
     lines += section(f"# {board}: JLC order sheet", fields)
     if excepted:
         lines += ["", "## Off the baseline on purpose", "", *(f"- {e}" for e in excepted)]
+    if look:
+        lines += ["", "## Holes to check by hand", "", *(f"- {n}" for n in look)]
     lines += section("## Files to upload", files)
     lines += section("## The same on every board", FORM_BARE if bare else FORM)
     lines += ["", "## By hand", "", *(f"{n}. {step}" for n, step in enumerate(STEPS_BARE if bare else STEPS, 1))]

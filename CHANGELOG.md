@@ -14,7 +14,7 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## v1.21.30 — 2026-12-24
 
-The pre-fab check reads the copper ring of plated part holes.
+The pre-fab check reads the copper ring of plated part holes, and whether each pin goes into its hole.
 
 ### Added
 
@@ -22,8 +22,19 @@ The pre-fab check reads the copper ring of plated part holes.
   minimum for the board's layers and copper weight, and notes one below the recommended value. Heat
   vias inside a bigger pad of the same net do not count. Without `--prefab` it is a count on the
   advisory line.
-- `jlc_order.py`: such a hole is a reason for `DO NOT ORDER`.
+- `--prefab` also fails when a pin is larger than its hole at the small end of JLC's tolerance, slots
+  included. A pin size from a model or a sister part gives a note, and parts with no size are named
+  on one line.
+- `data/pin-sizes.csv`: the pins of the fleet's parts with leads, by MPN, each with its source. A
+  module's row names the socket that is soldered in; a `Socket` field on a symbol overrides it.
+- `jlc_order.py`: such a hole or pin is a reason for `DO NOT ORDER`, so `board_release.py` refuses to
+  release the board. Notes and parts with no pin size are listed under "Holes to check by hand" and
+  do not block.
 - `spec/slice/design-constraints.md` and `docs/jlc-ordering.md`: the figures and their source.
+
+### Changed
+
+- The workflow templates pin v1.21.29.
 
 ---
 
