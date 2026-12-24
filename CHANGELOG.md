@@ -10,6 +10,18 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.12 — 2026-12-23
+
+Rows for two substitutes, because JLC is nearly out of the parts they replace. A board takes
+them with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: rows for C70462 (CC1206KKX7R8BB106, 10 µF 25 V X7R) on both 1206
+  lands, for Slice_BUCK, GDHB, HEAT, LEPD and LOAD, and for C39755 (MCP6242-E/SN) for
+  Slice_LEPD.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.11`, so a new board starts on the release.
