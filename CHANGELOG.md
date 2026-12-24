@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.24 — 2026-12-24
+
+The pre-fab check and the order sheet look at a part's own holes too. A board whose heat pad has
+holes under its paste fails with this pin until its footprint is changed.
+
 ### Added
 
 - `scripts/validate_board.py --prefab` and the order sheet report a footprint's own plated holes
@@ -18,6 +25,12 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   fitted (`docs/jlc-ordering.md`, "Order form settings").
 - A placement row for C53712 (BQ24650) on Slice_SOLR's own copy of its footprint, whose heat pad
   holes moved out of the paste. Green, 270 degrees, like the row it joins.
+- `spec/slice/firmware.md`: an `OFF` is obeyed even when it was begun before a stop ended. The
+  page says what counts as an `OFF`, and that every Slice with outputs needs one.
+
+### Changed
+
+- The workflow templates pin v1.21.23.
 
 ---
 
