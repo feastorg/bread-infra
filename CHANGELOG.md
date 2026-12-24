@@ -10,11 +10,26 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.24 — 2026-12-24
+
+The pre-fab check and the order sheet look at a part's own holes too. A board whose heat pad has
+holes open to its solder fails with this pin until its footprint covers them with mask.
+A new page says what to check before several Slices share a Loaf.
+
 ### Added
 
+- `scripts/validate_board.py --prefab` and the order sheet report a footprint's own plated holes
+  that are open in a mask opening with paste, as in KiCad's `_ThermalVias` footprints. Such a hole
+  fails like a via in a pad with paste where JLC solders the part, and is information where the part is
+  `hand` or not fitted. A hole under mask on the pasted side passes, with paste printed over it too;
+  less than 0.15 mm of mask between the hole and the opening is a warning.
+- `docs/jlc-ordering.md`, "Holes in a heat pad": what the Gerbers tent and on which side, and how to
+  cover a heat pad's holes with mask.
+- A placement row for the SMCJ5.0A (C224055), the 5 V clamp of Slice_USBP.
 - `spec/slice/firmware.md`: an `OFF` is obeyed even when it was begun before a stop ended. The
   page says what counts as an `OFF`, and that every Slice with outputs needs one.
-
 - `spec/slice/stacking.md`: what to check before several Slices share a Loaf. It has the 12 V current
   of each Slice, today's addresses and which collide, the I²C load, and what a stop leaves running.
 

@@ -352,10 +352,39 @@ board's order sheet; this table gives the reasons.
 The pre-fab check fails on a via in or touching an SMD pad that takes paste: the hole
 draws the solder away from the joint. A pad whose stencil opens only in windows, such as a
 QFN's heat pad, takes paste only there: a via in it is measured to the nearest window, so heat
-vias between the windows pass. A via in a pad with no paste is listed as information only. A via whose ring is under 0.15 mm from a pad with paste is listed as a
+vias between the windows pass and are listed as information only. Melted solder still reaches a
+via that stands open in the heat pad's mask opening. A footprint's own plated holes count too: see "Holes
+in a heat pad" below. A via in a pad with no paste is listed as information only. A via whose ring is under 0.15 mm from a pad with paste is listed as a
 warning. Our Gerbers tent the ring, but on most boards a pad's mask opening is larger than the pad, so a
 close ring can end up in the opening, or under a mask edge too thin to hold the solder back.
 0.15 mm is our own margin, not a JLC figure.
+
+### Holes in a heat pad
+
+`tent_vias` covers vias only, on both sides. A footprint's own hole is a pad: the Gerbers leave it
+open on each side where a mask opening reaches it, its own or another pad's. KiCad's
+`_ThermalVias` footprints give the holes no opening, so the back is tented, but on the part's side
+they stand in the heat pad's opening. Melted solder wets that whole opening, so moving the paste
+aside does not keep it out of the holes.
+
+Cover each such hole on the part's side with a round island of mask, 0.6 mm over a 0.3 mm hole and
+0.5 mm over a 0.2 mm one, and print the paste over it. On the board's copy of the footprint:
+
+- Take `F.Mask` off the heat pad, or delete the pad that only opens the mask, and draw the opening as
+  filled `fp_poly` shapes on `F.Mask` with the islands left out. A polygon cannot have a hole in it:
+  cut it through the islands' centers. The board's mask margin does not apply to a drawn shape.
+- Where an island comes near the opening's edge, run the mask out to the edge.
+- Paste: on a part with leads, what its maker prints, because the leads can hold the body off the board;
+  on a QFN, windows over 50 to 60 % of the pad.
+
+0.15 mm of mask round the drill leaves room for the hole's and the mask's tolerance. JLC's page
+([capabilities](https://jlcpcb.com/capabilities/pcb-capabilities), read 2026-12-24) gives no limit for the hole a tent can span. Its option to fill vias with mask is not for these holes: it asks
+for 0.35 mm to the next opening.
+
+The check fails on an own hole that is open to an opening with paste, under the paste or beside it, and
+warns when less than 0.15 mm of mask lies between them. On a part JLC does not solder, one with LCSC `hand`
+or not fitted, it is listed as information only: the person who solders it adds what the joint needs. An
+opening drawn on the board and not in the footprint is not seen.
 
 ## Pre-fab checklist
 

@@ -97,6 +97,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 try:
@@ -1038,6 +1039,87 @@ def _pad_distance(pad: list, px: float, py: float) -> float:
 VIA_PAD_GAP_MM = 0.15  # least ring-to-pad gap to a pad with paste (docs/jlc-ordering.md, "Order form settings"; #209)
 
 
+OWN_HOLE_MASK_MM = 0.15  # least mask between a part's own hole and an opening with paste: room for the tolerances
+
+
+def _mask_openings(fp: list, side: str, board_margin: float) -> list[tuple[Callable[[float, float], float], list]]:
+    """The solder mask openings a footprint draws on `side` ("F" or "B") that take solder paste, or join one that
+    does, in the footprint's own unrotated frame: for each its distance function, negative inside, and points on it.
+    They come from its pads, larger by the mask margin when they have copper, and its polygons, rectangles and
+    circles on the mask layer, by their fill: a line's width is left out."""
+    at = _kid(fp, "at") or ["at"]
+    turn = float(at[3]) if len(at) > 3 else 0.0
+
+    def shape_of(pad: list, margin: float) -> tuple[Callable[[float, float], float], list]:
+        pa, size = _kid(pad, "at") or ["at", "0", "0"], _kid(pad, "size") or ["size", "0", "0"]
+        cx, cy, angle = float(pa[1]), float(pa[2]), (float(pa[3]) if len(pa) > 3 else 0.0) - turn
+        hw, hh = float(size[1]) / 2 + margin, float(size[2]) / 2 + margin
+        nx, ny = math.ceil(hw / 0.05), math.ceil(hh / 0.05)
+        grid = [(hw * i / nx, hh * j / ny) for i in range(-nx, nx + 1) for j in range(-ny, ny + 1)]
+        points = [(cx + ox, cy + oy) for x, y in grid for ox, oy in (_rot(x, y, angle),)]
+
+        def distance(x: float, y: float) -> float:
+            return _pad_distance(pad, *_rot(x - cx, y - cy, -angle)) - margin
+
+        return distance, [q for q in points if distance(*q) <= 1e-6]
+
+    def polygon(corners: list[tuple[float, float]]) -> tuple[Callable[[float, float], float], list]:
+        edges = list(zip(corners, corners[1:] + corners[:1], strict=True))
+
+        def distance(x: float, y: float) -> float:
+            d = min(_seg_dist((x, y), a, b) for a, b in edges)
+            return -d if _encloses(edges, (x, y)) else d
+
+        return distance, corners
+
+    pads = [(p, [str(x) for x in (_kid(p, "layers") or ["layers"])[1:]]) for p in _kids(fp, "pad") if len(p) > 3]
+    paste = [shape_of(p, 0.0) for p, layers in pads if p[2] == "smd" and f"{side}.Paste" in layers]
+    if not paste:
+        return []
+    shapes = []
+    for pad, layers in pads:
+        if f"{side}.Mask" in layers or "*.Mask" in layers:
+            own = _kid(pad, "solder_mask_margin") or _kid(fp, "solder_mask_margin")
+            copper = any(x.endswith(".Cu") for x in layers)
+            shapes.append(shape_of(pad, (float(own[1]) if own else board_margin) if copper else 0.0))
+    for kind in ("fp_poly", "fp_rect", "fp_circle"):
+        for g in _kids(fp, kind):
+            if (_kid(g, "layer") or ["layer", ""])[1] != f"{side}.Mask":
+                continue
+            if kind == "fp_poly":
+                shapes.append(polygon([(float(p[1]), float(p[2])) for p in _kids(_kid(g, "pts") or [], "xy")]))
+                continue
+            a, b = (_kid(g, "start"), _kid(g, "end")) if kind == "fp_rect" else (_kid(g, "center"), _kid(g, "end"))
+            if not (a and b):
+                continue
+            ax, ay, bx, by = float(a[1]), float(a[2]), float(b[1]), float(b[2])
+            if kind == "fp_rect":
+                shapes.append(polygon([(ax, ay), (bx, ay), (bx, by), (ax, by)]))
+            else:
+                r = math.dist((ax, ay), (bx, by))
+                turns = [2 * math.pi * i / 64 for i in range(64)]
+                shapes.append(polygon([(ax + r * math.cos(w), ay + r * math.sin(w)) for w in turns]))
+
+    boxes: dict[int, tuple[float, float, float, float]] = {}
+    for _, points in shapes + paste:
+        xs, ys = [x for x, _ in points], [y for _, y in points]
+        boxes[id(points)] = (min(xs), min(ys), max(xs), max(ys))
+
+    def meet(a: tuple, b: tuple) -> bool:
+        p, q = boxes[id(a[1])], boxes[id(b[1])]
+        if p[0] > q[2] + 1e-6 or q[0] > p[2] + 1e-6 or p[1] > q[3] + 1e-6 or q[1] > p[3] + 1e-6:
+            return False
+        return any(a[0](*q) <= 1e-6 for q in b[1]) or any(b[0](*q) <= 1e-6 for q in a[1])
+
+    out = [s for s in shapes if any(meet(s, w) for w in paste)]
+    rest = [s for s in shapes if s not in out]
+    for s in out:  # grows while it is read: an opening joined to a pasted one takes its solder too
+        joined = [r for r in rest if meet(s, r)]
+        out += joined
+        rest = [r for r in rest if r not in joined]
+    return out
+
+
 def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
     """Each via, or plated hole of another net, inside or touching an SMD pad: {ref, pad, paste, what, gap}. With
     `gap`, each via whose ring is nearer than that to the pad as well; the entry's gap is 0 when it touches.
@@ -1048,9 +1130,15 @@ def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
     plated hole where its drill does. paste is whether the pad has a paste layer, so JLC's stencil puts solder
     on it, and the hole wicks it away. A pad with no paste layer of its own takes paste only at its footprint's
     paste-only pads centred on it (the stencil windows of a TO-252 tab or a QFN's heat pad): a via in it is measured
-    to the nearest window, so one that clears them all has paste False. A paste-only pad is not a pad to check."""
+    to the nearest window, so one that clears them all has paste False. A paste-only pad is not a pad to check.
+
+    A footprint's own plated hole whose drill reaches into a mask opening that takes paste, such as a heat via in a
+    heat pad, is an entry too, with `own` True and the hole's pad number: melted solder wets the whole opening, also
+    beside the paste. Under mask on that side it is none, whatever is printed over it. With `gap`, so is one with less
+    than OWN_HOLE_MASK_MM of mask between them."""
     pcb = parse_sexpr(text)
     holes = []  # (x, y, radius, net, layers, what)
+    own = []  # (footprint, ref, pad number, x, y, radius, points along the drill)
     for v in _kids(pcb, "via"):
         at, size = _kid(v, "at"), _kid(v, "size")
         if not (at and size):
@@ -1078,6 +1166,12 @@ def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
                 dims = [float(d) for d in drill[1:] if not isinstance(d, list) and d != "oval"]
                 if dims:
                     holes.append((cx, cy, max(dims) / 2, net, None, f"plated hole {ref} pad {pad[1]}"))
+                    # A slot is its width's circle moved along its length: the points are 0.05 mm apart or less.
+                    half, slot = (max(dims) - min(dims)) / 2, 0.0 if dims[0] >= dims[-1] else 90.0
+                    steps = math.ceil(2 * half / 0.05)
+                    line = [half * (2 * i / steps - 1) for i in range(steps + 1)] if steps else [0.0]
+                    along = [(cx + ox, cy + oy) for ox, oy in (_rot(s, 0.0, angle + slot) for s in line)]
+                    own.append((fp, ref, str(pad[1]), cx, cy, min(dims) / 2, along))
 
     def pad_layers(pad: list) -> list[str]:
         return [str(x) for x in (_kid(pad, "layers") or ["layers"])[1:]]
@@ -1114,7 +1208,27 @@ def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
                 least = 0.0  # clear of the paste: only a hole in the pad itself is listed
             if d <= 1e-6 or d < least - 1e-6:
                 out.append({"ref": ref, "pad": str(pad[1]), "paste": paste, "what": what, "gap": max(d, 0.0)})
+    setup = _kid(pcb, "setup") or []
+    margin = float((_kid(setup, "pad_to_mask_clearance") or ["", "0"])[1])
+    openings: dict[tuple[int, str], list] = {}
+    for fp, ref, name, hx, hy, hr, along in own:
+        at = _kid(fp, "at") or ["at", "0", "0"]
+        fx, fy, fr = float(at[1]), float(at[2]), float(at[3]) if len(at) > 3 else 0.0
+        points = [_rot(x - fx, y - fy, -fr) for x, y in along]
+        for side in ("F", "B"):
+            if (id(fp), side) not in openings:
+                openings[id(fp), side] = _mask_openings(fp, side, margin)
+            d = min((s[0](*q) for s in openings[id(fp), side] for q in points), default=math.inf) - hr
+            if d <= 1e-6 or d < min(gap, OWN_HOLE_MASK_MM) - 1e-3:
+                what = f"plated hole of its own at ({hx:g}, {hy:g})"
+                out.append({"ref": ref, "pad": name, "paste": True, "what": what, "gap": max(d, 0.0), "own": True})
     return out
+
+
+def not_by_jlc(v: dict, parts: list[dict]) -> bool:
+    """Is a vias_in_pads entry a part's own hole, on a part JLC does not solder: one by hand, or not fitted? A person
+    adds the solder such a joint needs, so the hole is listed and does not fail. `parts` is from prefab_parts."""
+    return bool(v.get("own")) and not any(p["ref"] == v["ref"] and re.fullmatch(r"C\d+", p["lcsc"]) for p in parts)
 
 
 def jlc_alignment(hw: Path) -> list[str]:
@@ -1189,7 +1303,7 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     ]
     vias = [v for v in near if v["gap"] <= 1e-6]
     near = [v for v in near if v["gap"] > 1e-6 and v["paste"]]
-    in_paste = [v for v in vias if v["paste"]]
+    in_paste = [v for v in vias if v["paste"] and not not_by_jlc(v, parts)]
     aligned = jlc_alignment(hw)
     if not enforce:
         if findings or in_paste or aligned:
@@ -1207,7 +1321,8 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
         print(f"    {ref}: {msg}")
         problems.append(f"prefab {ref}: {msg}")
     for v in in_paste:
-        msg = f"pad {v['pad']} has paste and a {v['what']} in or touching it; the hole wicks the solder away"
+        where = "open in its solder mask opening" if v.get("own") else "in or touching it"
+        msg = f"pad {v['pad']} has paste and a {v['what']} {where}; the hole wicks the solder away"
         print(f"    {v['ref']}: {msg}")
         problems.append(f"prefab {v['ref']}: {msg}")
     for msg in aligned:
@@ -1218,6 +1333,8 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     for v in vias:
         if not v["paste"]:
             print(f"  prefab info: {v['ref']} pad {v['pad']} (no paste) has a {v['what']} in or touching it")
+        elif v not in in_paste:
+            print(f"  prefab info: {v['ref']} pad {v['pad']} (not soldered by JLC) has a {v['what']} open to its paste")
     if skipped:
         print(f"  prefab: not checked: {', '.join(f'{ref} ({why})' for ref, why in skipped)}")
 
