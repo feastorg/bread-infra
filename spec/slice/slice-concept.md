@@ -17,5 +17,6 @@ A Slice generally includes:
 
 Slices are combined through a Loaf. The Loaf provides the attachment,
 interconnect, power distribution, communication paths, and controller interface
-that allow multiple Slices to operate as one BREAD.
+that allow multiple Slices to operate as one BREAD. What to check first is in
+[Several Slices on one Loaf](stacking.md).
 

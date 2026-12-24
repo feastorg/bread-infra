@@ -25,6 +25,9 @@ to operate the BREAD. The controller may be integrated into the Loaf or
 connected through it, but a controller alone is not a Loaf unless it also
 provides the Loaf attachment/interconnect role.
 
+What to check before several Slices share a Loaf (12 V, addresses, the I²C bus,
+the stop) is in [Several Slices on one Loaf](../slice/stacking.md).
+
 ## Relationship To Other Parts
 
 ```text

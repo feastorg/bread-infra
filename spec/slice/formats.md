@@ -20,9 +20,10 @@ footprint rotation, and `side` is `F` or `B`.
 ## One home per fact
 
 A fact drawn in the board frame is written here once. bread-infra reads
-nothing from other repositories. bread-mechanical will read this file at a
-pinned bread-infra tag, as slices pin bread-infra's workflows, and keep only
-what the case and backplane share in its slot interface. Where the case puts
+nothing from other repositories. When a Slice's CI builds its case, the case
+library in bread-mechanical reads this file, at the bread-infra version the
+Slice pins. bread-mechanical keeps only what the case and backplane share, in
+its slot interface. Where the case puts
 a keep-out on the board (the bus window, the bosses, the front opening), the
 number lives here. [Slice front panel](front-panel.md) explains the front
 opening and its rules.
