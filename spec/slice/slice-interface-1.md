@@ -85,6 +85,15 @@ INT and SYNC.
   slot and chain connector, through an 8 A fuse (F1) and a P-channel FET
   against reverse polarity (Q1). +12V that arrives through a chain connector
   passes neither.
+- **USB in a Slice feeds an unpowered Loaf.** With the +12V supply off, a USB
+  cable in a Nano or Nucleo puts about 4 V on +12V, and so on every Slice of
+  the stack: USB's 5 V reaches the Slice's +5V, and from there goes back through
+  the inductor and the upper switch of the AP63205 buck, whose input is on +12V
+  with no diode. The USB port then supplies the whole stack. This holds for the
+  34 Nano Slices, Slice_FPSG, Slice_TEMP_NUCL_L4L and Slice_TEMP_NUCL_S4L. On
+  Slice_STPC, Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L a diode (D2) between
+  +5V and the Pico's VSYS blocks it. The 4 V is calculated from the diode drops,
+  not measured.
 - **Not defined:** the current a slot may draw (39 of the 40 Slices record
   their bus socket's part number, PPTC101LGBN-RC, and Loaf_x004 its headers',
   but no pin rating is on record here), the supply's tolerance, and whether a
@@ -177,6 +186,10 @@ and boot rules in [E-stop Input](firmware.md#e-stop-input).
   internal pull-up off, each one reads LOW, which is stop. [Slice Firmware
   Conventions](firmware.md#e-stop-polarity) lists each board's circuit, and
   where that pull-up matters.
+- A relay that loses its coil supply closes its normally closed (NC) contact.
+  On Slice_RLAY, the one Slice with NC contacts on its terminals, a stop cuts
+  the supply of all four coils (U2, Q6 and Q5), as does a loss of power: a load
+  wired to NO turns off, and a load wired to NC turns on.
 
 ## Addressing
 
