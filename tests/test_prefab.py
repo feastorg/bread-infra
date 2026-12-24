@@ -1,8 +1,10 @@
 """Tests for the pre-fab check in scripts/validate_board.py. Run: python3 -m unittest discover tests"""
 
 import contextlib
+import csv
 import importlib.util
 import io
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -619,6 +621,11 @@ class HoleRing(unittest.TestCase):
         self.assertEqual(self.ring(0.25, copper=(0.035, 0.07)), ["error"])
         self.assertEqual(self.ring(0.25, copper=(0.07, 0.035)), ["error"])
 
+    def test_the_message_names_the_copper_weight(self):
+        for copper, words in ((0.07, "2 layers, 2 oz"), (0.105, "over 1 oz, taken as 2 oz")):
+            found = vb.hole_rings(self.board(tht(size="1.3 1.3"), copper=(copper, copper)))
+            self.assertIn(f"{words})", found[0][2])
+
     def test_no_stackup_is_taken_as_one_oz_and_said(self):
         self.assertEqual(self.ring(0.25, copper=None), [])
         found = vb.hole_rings(self.board(tht(size="1.3 1.3"), copper=None))
@@ -682,6 +689,20 @@ class HoleRing(unittest.TestCase):
             self.assertEqual([f[0] for f in found], ["note"], shape)
             self.assertIn("not measured", found[0][2])
 
+    def test_a_pad_left_out_on_the_outer_layers_is_noted(self):
+        def found(extra: str) -> list[str]:
+            return [msg for _, _, msg in vb.hole_rings(self.board(tht(size="2 2", extra=extra)))]
+
+        for extra in (
+            "(remove_unused_layers yes)",
+            "(remove_unused_layers)",
+            "(remove_unused_layers yes) (keep_end_layers no)",
+        ):
+            (msg,) = found(extra)
+            self.assertIn("ring not measured (pad left out on unused outer layers)", msg)
+        for extra in ("(remove_unused_layers no)", "(remove_unused_layers yes) (keep_end_layers yes)"):
+            self.assertEqual(found(extra), [])
+
     def heat(self, pad: str = "", net: str = "GND", number: str = "9", via_net: str = "GND", **kwargs) -> list[str]:
         """A hole with a 0.1 mm ring, 1 mm off centre, in a 3 x 1 mm SMD pad unless `pad` says otherwise."""
         hole = tht("9", size="0.5 0.5", drill=kwargs.pop("drill", "0.3"), at=kwargs.pop("at", "1 0"), net=via_net)
@@ -695,17 +716,62 @@ class HoleRing(unittest.TestCase):
         self.assertEqual(self.heat(rot=90), [])  # the pad's angle in the file includes the footprint's
         self.assertEqual(self.heat(net="", via_net=""), [])
 
+    def test_a_heat_via_in_a_turned_footprint(self):
+        """The far end of the pad, so a wrong sign or the footprint's angle left out moves the hole off it."""
+        for rot in (30, 45, -30, 200):
+            self.assertEqual(self.heat(at=f"1 0 {rot}", rot=rot), [], rot)
+            self.assertEqual(self.heat(at=f"1 0.6 {rot}", rot=rot), ["note"], rot)  # its edge is in the pad
+            self.assertEqual(self.heat(at=f"1 0.7 {rot}", rot=rot), ["error"], rot)  # beside it
+        # A pad turned on its footprint: 45 in a footprint at 30 is 75 in the file.
+        turned = smd("9", 0, 0, 75, 3, 1, net="GND")
+        self.assertEqual(self.heat(pad=turned, at="0.7 -0.7 30", rot=30), [])
+        self.assertEqual(self.heat(pad=turned, at="0.7 0.7 30", rot=30), ["error"])
+
+    def test_a_hole_that_may_be_a_heat_via_is_noted(self):
+        def found(at: str = "1.3 0", **kwargs) -> list[tuple[str, str, str]]:
+            hole = tht("9", size="0.5 0.5", drill=kwargs.get("drill", "0.3"), at=at, net="GND")
+            pad = kwargs.get("pad") or smd("9", 0, 0, 0, 3, 1, net="GND")
+            return vb.hole_rings(self.board(hole, pad))
+
+        custom = smd("9", 0, 0, 0, 0.2, 0.2, net="GND", shape="custom", extra="(options (anchor rect))")
+        for case in ({}, {"at": "1.6 0"}, {"at": "2 2", "pad": custom}):
+            ((level, _, msg),) = found(**case)
+            self.assertEqual(level, "note", case)
+            self.assertIn("ring 0.100 mm, JLC's minimum is 0.18 mm (2 layers, 1 oz); may be a heat via", msg)
+        self.assertEqual(found(at="1.7 0")[0][0], "error")
+        self.assertEqual(found(drill="0.45")[0][0], "error")
+        self.assertEqual(found(at="2 2", pad=custom.replace("GND", "VIN"))[0][0], "error")
+
+    def test_a_custom_heat_pad_holds_a_via_only_by_its_anchor(self):
+        def pad(anchor: str) -> str:
+            return smd("9", 0, 0, 0, 3, 3, net="GND", shape="custom", extra=f"(options (anchor {anchor}))")
+
+        self.assertEqual(self.heat(pad=pad("rect"), at="1.1 1.1"), [])
+        self.assertEqual(self.heat(pad=pad("circle"), at="1.1 1.1"), ["note"])
+
+    def test_a_heat_vias_own_ring_on_the_far_side(self):
+        def found(size: float, *pads: str) -> list[tuple[str, str, str]]:
+            hole = tht("9", size=f"{size} {size}", drill="0.3", net="GND")
+            return vb.hole_rings(self.board(hole, *pads))
+
+        front, back = smd("9", 0, 0, 0, 3, 3, net="GND"), smd("9", 0, 0, 0, 3, 3, net="GND", side="B")
+        self.assertEqual(found(0.5, front), [])
+        ((level, _, msg),) = found(0.48, front)
+        self.assertEqual(level, "note")
+        self.assertIn("heat via with a ring of 0.090 mm on B.Cu, under 0.1 mm", msg)
+        self.assertIn("on F.Cu", found(0.48, back)[0][2])
+        self.assertEqual(found(0.48, front, back), [])
+
     def test_a_small_hole_that_is_no_heat_via_counts(self):
         self.assertEqual(self.levels(tht(size="0.5 0.5", drill="0.3")), ["error"])  # no bigger pad
         self.assertEqual(self.heat(net="VIN"), ["error"])
         self.assertEqual(self.heat(net="", via_net="", number="1"), ["error"])
-        self.assertEqual(self.heat(at="1.3 0"), ["error"])  # 0.05 mm to the pad's edge
         self.assertEqual(self.heat(at="0 1"), ["error"])  # beside it
         self.assertEqual(self.heat(pad=smd("9", 0, 0, 0, 3, 1, net="GND").replace('"F.Cu" ', "")), ["error"])
         self.assertEqual(self.heat(pad=tht("9", shape="rect", size="3 1", drill="0.4", net="GND")), ["error"])
 
     def test_a_leads_hole_in_an_smd_pad_counts(self):
-        self.assertEqual(self.heat(drill="0.4"), [])
+        self.assertEqual(self.heat(drill="0.4"), ["note"])  # a heat via, with 0.05 mm of its own on the back
         self.assertEqual(self.heat(drill="0.45"), ["error"])
         self.assertEqual(self.heat(drill="oval 0.3 0.4"), ["error"])
 
@@ -747,6 +813,155 @@ class HoleRing(unittest.TestCase):
             self.assertEqual(problems, [])
             self.assertIn("1 part(s) with a hole's copper ring below JLC's minimum", out)
             self.assertIn("are ready to order", check("1.4 1.4", False)[1])
+
+
+def pin(mpn: str, width: str = "", thickness: str = "", **kwargs) -> dict[str, str]:
+    diagonal = f"{math.hypot(float(width or 0), float(thickness or 0)):.3f}"
+    row = {"mpn": mpn, "pads": "", "solders": "", "width_mm": width, "thickness_mm": thickness}
+    return {**row, "diagonal_mm": diagonal, "basis": "sheet", "maker_hole_mm": "", **kwargs}
+
+
+class PinFit(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.hw = Path(tmp.name)
+
+    def fits(
+        self, *pads: str, table: list[dict] | None = None, attr: str = "through_hole", fields=None, dnp: str = "no"
+    ) -> tuple[list[tuple[str, str, str]], list[str]]:
+        fields = {"MPN": "P1"} if fields is None else fields
+        (self.hw / "b.kicad_sch").write_text("(kicad_sch\n" + symbol(["J1"], fields, dnp=dnp) + ")\n")
+        (self.hw / "b.kicad_pcb").write_text("(kicad_pcb\n" + fp_at("J1", 5, 5, 0, list(pads), attr=attr) + ")\n")
+        return vb.pin_fits(self.hw, table)
+
+    def levels(self, drill: str, width: str, thickness: str = "", **kwargs) -> list[str]:
+        found, unknown = self.fits(tht(size="4 4", drill=drill), table=[pin("P1", width, thickness, **kwargs)])
+        self.assertEqual(unknown, [])
+        return [level for level, _, _ in found]
+
+    def test_a_round_pin_against_the_hole_at_its_smallest(self):
+        self.assertEqual(self.levels("1", "0.92"), [])
+        self.assertEqual(self.levels("1", "0.921"), ["error"])
+
+    def test_a_flat_pin_by_its_diagonal(self):
+        self.assertEqual(self.levels("0.8", "0.75", "0.40"), ["error"])  # 0.85 mm across, 0.72 mm hole
+        self.assertEqual(self.levels("0.94", "0.75", "0.40"), [])
+        self.assertEqual(self.levels("0.92", "0.75", "0.40"), ["error"])
+        self.assertEqual(self.levels("1", "0.40", "0.95"), ["error"])  # thicker than the hole
+
+    def test_a_blade_in_a_slot(self):
+        # The barrel jack: the round ends leave 2.87 mm of a 3 x 1 mm slot to a blade 0.3 mm thick.
+        for slot in ("oval 3 1", "oval 1 3"):
+            self.assertEqual(self.levels(slot, "2.86", "0.3"), [], slot)
+            self.assertEqual(self.levels(slot, "2.88", "0.3"), ["error"], slot)
+            self.assertEqual(self.levels(slot, "0.3", "2.86"), [], slot)
+        self.assertEqual(self.levels("oval 3 1", "2.05", "0.9"), [])  # the straight length and what the ends add
+        self.assertEqual(self.levels("oval 3 1", "2.6", "0.9"), ["error"])
+        self.assertEqual(self.levels("oval 3 1", "1.5", "0.93"), ["error"])  # thicker than the slot is wide
+        self.assertEqual(self.levels("oval 3 1", "0.92"), [])
+        self.assertEqual(self.levels("oval 3 1", "0.93"), ["error"])  # a round pin
+
+    def test_only_a_makers_sheet_fails(self):
+        for basis in ("model", "drawn", "sister"):
+            self.assertEqual(self.levels("1", "1", basis=basis), ["note"], basis)
+
+    def test_the_message(self):
+        table = [pin("P1", "0.75", "0.40", maker_hole_mm="1.02")]
+        found, _ = self.fits(tht("1", drill="0.8"), tht("2", drill="0.8"), table=table)
+        want = (
+            "2 plated hole(s), pad 1, 2: hole 0.8 mm, 0.720 mm at JLC's -0.08 mm, for a pin of 0.75 x 0.40 mm, "
+            "0.850 mm across (P1, maker's sheet size; the maker asks for 1.02 mm)"
+        )
+        self.assertEqual(found, [("error", "J1", want)])
+        found, _ = self.fits(tht("1", drill="oval 3 1"), table=[pin("P1", "3.1", "0.3")])
+        self.assertIn(
+            "slot 3 x 1 mm, room for 2.870 mm at JLC's -0.08 mm, for a pin of 3.10 x 0.30 mm (P1", found[0][2]
+        )
+
+    def test_pins_by_pad_number(self):
+        table = [pin("P1", "1.5", pads="1 G1"), pin("P1", "0.5")]
+        found, _ = self.fits(*(tht(n) for n in ("1", "2", "G1", "G")), table=table)
+        self.assertEqual(len(found), 1)
+        self.assertTrue(found[0][2].startswith("2 plated hole(s), pad 1, G1:"))
+        # A row for some pads leaves the others unknown.
+        found, unknown = self.fits(tht("1"), tht("2"), tht("3"), table=table[:1])
+        self.assertEqual((len(found), unknown), (1, ["P1 (J1)"]))
+
+    def test_a_pattern_and_an_exact_row(self):
+        table = [pin("P*", "1.5"), pin("P1", "0.5")]
+        self.assertEqual(self.fits(tht(), table=table)[0], [])
+        self.assertEqual(len(self.fits(tht(), table=table, fields={"MPN": "P2"})[0]), 1)
+        self.assertEqual(self.fits(tht(), table=table, fields={"MPN": "Q"})[1], ["Q (J1)"])
+
+    def test_a_module_has_its_sockets_pins(self):
+        table = [pin("1182", solders="PPTC081"), pin("PPTC*", "1.5"), pin("PRPC*", "0.5")]
+        found, _ = self.fits(tht(), table=table, fields={"MPN": "1182"})
+        self.assertIn("(PPTC081, maker's sheet size)", found[0][2])
+        # The symbol's Socket field wins.
+        self.assertEqual(self.fits(tht(), table=table, fields={"MPN": "1182", "Socket": "PRPC008"}), ([], []))
+        self.assertEqual(self.fits(tht(), table=table, fields={"MPN": "1182", "Socket": "X"})[1], ["X (J1)"])
+
+    def test_what_is_not_checked(self):
+        table = [pin("P1", "1.5")]
+        self.assertEqual(self.fits(tht(), table=table, attr="through_hole dnp"), ([], []))
+        self.assertEqual(self.fits(tht(), table=table, dnp="yes"), ([], []))
+        self.assertEqual(self.fits(tht(), table=table, fields={}), ([], []))
+        self.assertEqual(self.fits(tht().replace("thru_hole", "np_thru_hole"), table=table), ([], []))
+        self.assertEqual(self.fits(smd("1", 0, 0, 0, 3, 3), tht(size="0.5 0.5", drill="0.3"), table=table), ([], []))
+        self.assertEqual(len(self.fits(tht(size="0.5 0.5", drill="0.3"), table=table)[0]), 1)
+
+    def test_check_fails_notes_and_names_the_unknown(self):
+        def check(mpn: str, drill: str, enforce: bool = True) -> tuple[list[str], str]:
+            self.fits(tht(size="3 3", drill=drill), fields={"MPN": mpn})
+            return vb_check(self.hw, enforce)
+
+        problems, out = check("PPTC081LFBN-RC", "0.8")  # the table in data/
+        self.assertEqual(len(problems), 1, out)
+        self.assertIn("prefab J1: 1 plated hole(s), pad 1: hole 0.8 mm", problems[0])
+        problems, out = check("PPTC081LFBN-RC", "0.8", enforce=False)
+        self.assertEqual(problems, [])
+        self.assertIn("1 with a pin too large for its hole", out)
+        self.assertEqual(check("PPTC081LFBN-RC", "1.02")[0], [])
+        problems, out = check("1715721", "1.3")
+        self.assertEqual(problems, [])
+        self.assertIn("prefab note: J1: 1 plated hole(s), pad 1: hole 1.3 mm", out)
+        problems, out = check("NOT-FILED", "0.8")
+        self.assertEqual(problems, [])
+        self.assertIn("1 part(s) with a hole whose pin size is not in the table: NOT-FILED (J1)", out)
+
+
+class PinTable(unittest.TestCase):
+    def setUp(self):
+        with vb.PIN_TABLE.open(encoding="utf-8", newline="") as f:
+            self.rows = list(csv.DictReader(f))
+
+    def test_each_row_is_whole(self):
+        seen = set()
+        for row in self.rows:
+            with self.subTest(row["mpn"], pads=row["pads"]):
+                self.assertNotIn((row["mpn"], row["pads"]), seen)
+                seen.add((row["mpn"], row["pads"]))
+                if row["solders"]:
+                    self.assertTrue(vb.pin_rows(row["mpn"], self.rows)[1])
+                    self.assertEqual(row["width_mm"] + row["thickness_mm"] + row["diagonal_mm"] + row["basis"], "")
+                    continue
+                self.assertIn(row["basis"], vb.PIN_BASIS)
+                self.assertTrue(row["source"])
+                across = math.hypot(float(row["width_mm"]), float(row["thickness_mm"] or 0))
+                self.assertEqual(row["diagonal_mm"], f"{across:.3f}")
+
+    def test_the_rows_found(self):
+        for mpn, name, width in (
+            ("1182", "PPTC081LFBN-RC", "0.75"),
+            ("A000005", "PPTC151LFBN-RC", "0.75"),
+            ("0001.2515", "3517", "1.524"),
+            ("2.54-2*8P", "2.54-2*8P", "0.64"),
+            ("PREC005SAAN-RC", "PREC005SAAN-RC", "0.64"),
+            ("B4B-XH-A(LF)(SN)", "B4B-XH-A(LF)(SN)", "0.64"),
+        ):
+            found, rows = vb.pin_rows(mpn, self.rows)
+            self.assertEqual((found, rows[0]["width_mm"]), (name, width))
 
 
 STAMP_TEXT = """\t(gr_text "${SOURCE_STAMP}"

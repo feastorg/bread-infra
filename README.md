@@ -9,7 +9,7 @@ infrastructure for BREADS-compatible hardware repos.
 - **`templates/`** — Copy-paste manifest templates for new repos
 - **`.github/workflows/`** — Reusable CI workflows (KiBot, docs deployment, manifest validation)
 - **`scripts/`** — Build and validation helper scripts
-- **`data/`** — Tables the scripts read: `jlc-placement.csv`, JLC's rotation and origin per part ([`docs/jlc-ordering.md`](docs/jlc-ordering.md))
+- **`data/`** — Tables the scripts read: `jlc-placement.csv`, JLC's rotation and origin per part, and `pin-sizes.csv`, the pins of parts with leads ([`docs/jlc-ordering.md`](docs/jlc-ordering.md))
 - **`vendor/`** — Third-party code kept as delivered, each with its licence and source
 
 Start with [`spec/terminology.md`](spec/terminology.md) for the active
@@ -110,6 +110,7 @@ actually aligned with BREADS, not merely that it opens in KiCad:
 | The board meets its format | A board drifts from its template one moved part at a time. Checked against [`spec/slice/formats.yaml`](spec/slice/formats.md); report only unless `--format enforce`. |
 | Pre-fab: every fitted part has an `MPN`, every SMD part an `LCSC` | JLC places only parts with an LCSC number, and the rest are bought from the hand-assembly list. One advisory line unless `--prefab`, which lists each part and fails. See [Ordering a board from JLC](docs/jlc-ordering.md). |
 | Pre-fab: the copper ring of every plated part hole | KiCad's DRC checks a ring only against the board's own rule, not JLC's minimum. Fails with `--prefab`. See [Copper ring of a part's hole](docs/jlc-ordering.md#copper-ring-of-a-parts-hole). |
+| Pre-fab: every pin goes into its hole | JLC may make a hole 0.08 mm smaller than drawn. Pin sizes are in `data/pin-sizes.csv`; one from a maker's sheet fails with `--prefab`. See [Pins and their holes](docs/jlc-ordering.md#pins-and-their-holes). |
 
 Run it locally:
 

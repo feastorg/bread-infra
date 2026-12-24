@@ -448,6 +448,14 @@ class OrderSheet(unittest.TestCase):
         self.board(baseline() + footprint("R1", "C17414") + part(1.4))
         self.assertEqual([r for r in self.reasons(self.lines()) if "ring" in r], [])
 
+    def test_a_pin_too_large_for_its_hole_is_a_reason(self):
+        part = footprint("J1", "hand").replace('"MPN" "x"', '"MPN" "PPTC081LFBN-RC"')
+        hole = '(pad "9" thru_hole circle (at 5 5) (size 2 2) (drill 0.8) (layers "*.Cu") (net "N1"))'
+        self.board(baseline() + footprint("R1", "C17414") + part[: part.rindex(")")] + hole + ")\n")
+        self.assertEqual(
+            [r.split(",")[0] for r in self.reasons(self.lines()) if "pin of" in r], ["J1: 1 plated hole(s)"]
+        )
+
     # the stamp and the zip
 
     def test_a_stamp_that_is_no_commit_renames_the_zip(self):
