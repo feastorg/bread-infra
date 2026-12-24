@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+
+- A placement row for the 10k 1206 input resistors of Slice_RLAY (C17902).
+
 ### Changed
 
 - The workflow templates pin v1.21.22.

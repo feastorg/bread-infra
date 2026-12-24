@@ -114,6 +114,7 @@ C17828,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76
 C17830,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
 C17837,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
 C17901,Resistor_SMD:R_1206_3216Metric,224f369b41695e6e,R1206,green,fits,axis,0,0.000,0.000,0.016,"n/a, not polarized",,2026-12-22
+C17902,Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,abfb232bb12285dc,R1206,green,fits,axis,0,0.000,0.000,0.071,"n/a, not polarized",,2026-12-23
 C17924,Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,abfb232bb12285dc,R1206,green,fits,axis,0,0.000,0.000,0.071,"n/a, not polarized",,2026-12-10
 C17930,Resistor_SMD:R_1206_3216Metric,224f369b41695e6e,R1206,green,fits,axis,0,0.000,0.000,0.016,"n/a, not polarized",,2026-12-23
 C17932,Resistor_SMD:R_1206_3216Metric,224f369b41695e6e,R1206,green,fits,axis,0,0.000,0.000,0.016,"n/a, not polarized",,2026-12-23
