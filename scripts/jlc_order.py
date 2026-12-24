@@ -192,7 +192,9 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
     parts = vb.prefab_parts(hw)[0] + vb.schematic_only_parts(hw)
     reasons += [f"{ref}: {msg}" for ref, msg in vb.prefab_findings(parts)]
     reasons += [
-        f"{v['ref']} pad {v['pad']}: {v['what']} in a pad with paste" for v in vb.vias_in_pads(pcb) if v["paste"]
+        f"{v['ref']} pad {v['pad']}: {v['what']} in a pad with paste"
+        for v in vb.vias_in_pads(pcb)
+        if v["paste"] and not vb.not_by_jlc(v, parts)
     ]
 
     gerbers = f"`{board}_JLC_gerbers{'' if ready else '_NOT_FOR_ORDER'}.zip`"

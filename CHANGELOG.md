@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/validate_board.py --prefab` and the order sheet report a footprint's own plated holes
+  that reach into its paste, as KiCad's `_ThermalVias` footprints have. It fails like a via in a
+  pad with paste where JLC solders the part, and is information where the part is `hand` or not
+  fitted (`docs/jlc-ordering.md`, "Order form settings").
+
 ---
 
 ## v1.21.23 — 2026-12-23

@@ -352,7 +352,12 @@ board's order sheet; this table gives the reasons.
 The pre-fab check fails on a via in or touching an SMD pad that takes paste: the hole
 draws the solder away from the joint. A pad whose stencil opens only in windows, such as a
 QFN's heat pad, takes paste only there: a via in it is measured to the nearest window, so heat
-vias between the windows pass. A via in a pad with no paste is listed as information only. A via whose ring is under 0.15 mm from a pad with paste is listed as a
+vias between the windows pass. A footprint's own plated holes count too, by their drill:
+KiCad's `_ThermalVias` footprints put some of them under the paste windows. Move the windows
+or the holes on the board's copy, or in a KiCad-Master-Lib footprint, so that the holes stay
+free and 40 to 60 % of the pad takes paste. On a part JLC does not solder, one with LCSC
+`hand` or not fitted, its own holes are listed as information only: the person who solders it
+adds what the joint needs. A via in a pad with no paste is listed as information only. A via whose ring is under 0.15 mm from a pad with paste is listed as a
 warning. Our Gerbers tent the ring, but on most boards a pad's mask opening is larger than the pad, so a
 close ring can end up in the opening, or under a mask edge too thin to hold the solder back.
 0.15 mm is our own margin, not a JLC figure.

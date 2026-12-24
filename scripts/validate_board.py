@@ -1048,9 +1048,13 @@ def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
     plated hole where its drill does. paste is whether the pad has a paste layer, so JLC's stencil puts solder
     on it, and the hole wicks it away. A pad with no paste layer of its own takes paste only at its footprint's
     paste-only pads centred on it (the stencil windows of a TO-252 tab or a QFN's heat pad): a via in it is measured
-    to the nearest window, so one that clears them all has paste False. A paste-only pad is not a pad to check."""
+    to the nearest window, so one that clears them all has paste False. A paste-only pad is not a pad to check.
+
+    A footprint's own plated hole whose drill reaches paste of the same footprint, such as a heat via under a window,
+    is an entry too, with `own` True and the hole's pad number: the paste it reaches may be a window, which has none."""
     pcb = parse_sexpr(text)
     holes = []  # (x, y, radius, net, layers, what)
+    own = []  # (footprint, ref, pad number, x, y, radius, points along the drill)
     for v in _kids(pcb, "via"):
         at, size = _kid(v, "at"), _kid(v, "size")
         if not (at and size):
@@ -1078,6 +1082,12 @@ def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
                 dims = [float(d) for d in drill[1:] if not isinstance(d, list) and d != "oval"]
                 if dims:
                     holes.append((cx, cy, max(dims) / 2, net, None, f"plated hole {ref} pad {pad[1]}"))
+                    # A slot is its width's circle moved along its length: the points are 0.05 mm apart or less.
+                    half, slot = (max(dims) - min(dims)) / 2, 0.0 if dims[0] >= dims[-1] else 90.0
+                    steps = math.ceil(2 * half / 0.05)
+                    line = [half * (2 * i / steps - 1) for i in range(steps + 1)] if steps else [0.0]
+                    along = [(cx + ox, cy + oy) for ox, oy in (_rot(s, 0.0, angle + slot) for s in line)]
+                    own.append((fp, ref, str(pad[1]), cx, cy, min(dims) / 2, along))
 
     def pad_layers(pad: list) -> list[str]:
         return [str(x) for x in (_kid(pad, "layers") or ["layers"])[1:]]
@@ -1114,7 +1124,26 @@ def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
                 least = 0.0  # clear of the paste: only a hole in the pad itself is listed
             if d <= 1e-6 or d < least - 1e-6:
                 out.append({"ref": ref, "pad": str(pad[1]), "paste": paste, "what": what, "gap": max(d, 0.0)})
+    for fp, ref, name, hx, hy, hr, along in own:
+        pasted = (
+            (p, cx, cy, angle)
+            for _, p, cx, cy, angle, _, f in pads
+            if f is fp and p[2] == "smd" and any(x.endswith(".Paste") for x in pad_layers(p))
+        )
+        if any(
+            _pad_distance(p, *_rot(x - cx, y - cy, -angle)) - hr <= 1e-6
+            for p, cx, cy, angle in pasted
+            for x, y in along
+        ):
+            what = f"plated hole of its own at ({hx:g}, {hy:g})"
+            out.append({"ref": ref, "pad": name, "paste": True, "what": what, "gap": 0.0, "own": True})
     return out
+
+
+def not_by_jlc(v: dict, parts: list[dict]) -> bool:
+    """Is a vias_in_pads entry a part's own hole, on a part JLC does not solder: one by hand, or not fitted? A person
+    adds the solder such a joint needs, so the hole is listed and does not fail. `parts` is from prefab_parts."""
+    return bool(v.get("own")) and not any(p["ref"] == v["ref"] and re.fullmatch(r"C\d+", p["lcsc"]) for p in parts)
 
 
 def jlc_alignment(hw: Path) -> list[str]:
@@ -1189,7 +1218,7 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     ]
     vias = [v for v in near if v["gap"] <= 1e-6]
     near = [v for v in near if v["gap"] > 1e-6 and v["paste"]]
-    in_paste = [v for v in vias if v["paste"]]
+    in_paste = [v for v in vias if v["paste"] and not not_by_jlc(v, parts)]
     aligned = jlc_alignment(hw)
     if not enforce:
         if findings or in_paste or aligned:
@@ -1218,6 +1247,8 @@ def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
     for v in vias:
         if not v["paste"]:
             print(f"  prefab info: {v['ref']} pad {v['pad']} (no paste) has a {v['what']} in or touching it")
+        elif v not in in_paste:
+            print(f"  prefab info: {v['ref']} pad {v['pad']} (not soldered by JLC) has paste on a {v['what']}")
     if skipped:
         print(f"  prefab: not checked: {', '.join(f'{ref} ({why})' for ref, why in skipped)}")
 
