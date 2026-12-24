@@ -12,6 +12,18 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
+## v1.21.15 — 2026-12-23
+
+Placement rows for can-nano-shield and Slice_THMX r2. A board takes them with the pin bump;
+no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: rows for can-nano-shield's C12368 (MCP2515), C38695 (TJA1051T/3),
+  C5736151 (ESD2CAN24), C13738 (16 MHz crystal), C107108, C1744 and C1790 (0805 capacitors)
+  and C17784 (62 ohm 0805), and for Slice_THMX's C58011 (MMBT3904W), all green.
+
+---
+
 ## v1.21.14 — 2026-12-23
 
 Placement rows for nano-g431 and the SMAJ18A, and the templates at v1.21.13. A board takes
