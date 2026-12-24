@@ -16,6 +16,24 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
+## v1.21.13 — 2026-12-23
+
+The pre-fab check measures a via to a heat pad's paste windows, and placement rows for
+nano-2354b. A board takes them with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: rows for C39843328 (RP2354B), C42411119 (AOTA-B201610S3R3-101-T),
+  C20625731 (ABM8-272-T3), C1548, C25105 and C23733, the last on two sets of pads, all green
+  at 0 degrees. C42411119 has a marked end, which the tool does not check.
+
+### Fixed
+- `validate_board.py --prefab` and the order sheet took a pad's whole area as pasted when its
+  stencil opens only in windows, so heat vias between the windows of a QFN failed. A via in
+  such a pad is now measured to the nearest window: touching one fails, under 0.15 mm warns,
+  and a via clear of them is listed as information.
+
+---
+
 ## v1.21.12 — 2026-12-23
 
 Rows for two substitutes, because JLC is nearly out of the parts they replace. A board takes

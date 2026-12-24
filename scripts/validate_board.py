@@ -147,10 +147,7 @@ def load_tables(master_lib: Path) -> tuple[dict, dict]:
         f = master_lib / name
         if not f.is_file():
             sys.exit(f"error: {name} not found in {master_lib}")
-        return {
-            n: Path(u.replace("${KICAD_MASTER_LIB}", str(master_lib)))
-            for n, u in LIB_RE.findall(f.read_text())
-        }
+        return {n: Path(u.replace("${KICAD_MASTER_LIB}", str(master_lib))) for n, u in LIB_RE.findall(f.read_text())}
 
     return parse("kmlib.fp-lib-table"), parse("kmlib.sym-lib-table")
 
@@ -169,12 +166,7 @@ def check_versions(hw: Path, problems: list[str]) -> None:
 def check_drc_severity(hw: Path, problems: list[str]) -> None:
     for pro in hw.glob("*.kicad_pro"):
         try:
-            sev = (
-                json.loads(pro.read_text())
-                .get("board", {})
-                .get("design_settings", {})
-                .get("rule_severities", {})
-            )
+            sev = json.loads(pro.read_text()).get("board", {}).get("design_settings", {}).get("rule_severities", {})
         except json.JSONDecodeError as e:
             problems.append(f"{pro.name}: not valid JSON ({e})")
             continue
@@ -282,10 +274,7 @@ def check_libraries(
 ) -> None:
     refs: set[tuple[str, str]] = set()
     for f in hw.glob("*.kicad_pcb"):
-        refs |= {
-            (r, "fp")
-            for r in re.findall(r'^\s*\(footprint "([^"]+)"', f.read_text(errors="ignore"), re.M)
-        }
+        refs |= {(r, "fp") for r in re.findall(r'^\s*\(footprint "([^"]+)"', f.read_text(errors="ignore"), re.M)}
     for f in hw.glob("*.kicad_sch"):
         refs |= {(r, "sym") for r in re.findall(r'\(lib_id "([^"]+)"\)', f.read_text(errors="ignore"))}
 
@@ -327,9 +316,7 @@ def check_kibot_layers(hw: Path, problems: list[str]) -> None:
 
     text = cfg.read_text()
     for pcb in hw.glob("*.kicad_pcb"):
-        copper = len(
-            re.findall(r'\(\d+ "(?:F|B|In\d+)\.Cu" signal\)', pcb.read_text(errors="ignore"))
-        )
+        copper = len(re.findall(r'\(\d+ "(?:F|B|In\d+)\.Cu" signal\)', pcb.read_text(errors="ignore")))
         if copper <= 2:
             continue
         for n in range(1, copper - 1):
@@ -517,14 +504,31 @@ def board_geometry(text: str) -> dict:
         x, y = frame(fx, fy)
         lib = fp[1].split(":")[-1]
         out["fps"].append(
-            {"ref": ref, "lib": lib, "x": x, "y": y, "rot": fr % 360, "side": side, "tht": tht,
-             "both_sides": tht or len(crt_sides) == 2,
-             "box": box, "box_from": box_from, "loops": loops + list(open_edges.values()) if crt else None,
-             "loop_sides": loop_sides + [k[0] for k in open_edges] if crt else None,
-             "tht_box": [min(p[0] for p in tht_pts), min(p[1] for p in tht_pts), max(p[0] for p in tht_pts),
-                         max(p[1] for p in tht_pts)] if tht_pts else None,
-             "placed": not {"exclude_from_pos_files", "board_only"} & set((_kid(fp, "attr") or ["attr"])[1:]),
-             "pad_loops": pad_loops, "pads": named}
+            {
+                "ref": ref,
+                "lib": lib,
+                "x": x,
+                "y": y,
+                "rot": fr % 360,
+                "side": side,
+                "tht": tht,
+                "both_sides": tht or len(crt_sides) == 2,
+                "box": box,
+                "box_from": box_from,
+                "loops": loops + list(open_edges.values()) if crt else None,
+                "loop_sides": loop_sides + [k[0] for k in open_edges] if crt else None,
+                "tht_box": [
+                    min(p[0] for p in tht_pts),
+                    min(p[1] for p in tht_pts),
+                    max(p[0] for p in tht_pts),
+                    max(p[1] for p in tht_pts),
+                ]
+                if tht_pts
+                else None,
+                "placed": not {"exclude_from_pos_files", "board_only"} & set((_kid(fp, "attr") or ["attr"])[1:]),
+                "pad_loops": pad_loops,
+                "pads": named,
+            }
         )
         if "PinSocket_1x10" in lib and "Horizontal" in lib and pads:
             row = (sum(p[0] for p in pads) / len(pads), sum(p[1] for p in pads) / len(pads))
@@ -1042,8 +1046,9 @@ def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
     turned by the pad's own angle, which the .kicad_pcb stores including the footprint's rotation. Both use
     KiCad's convention (_rot). A via counts where its copper reaches the pad and it spans the pad's layer; a
     plated hole where its drill does. paste is whether the pad has a paste layer, so JLC's stencil puts solder
-    on it, and the hole wicks it away. A pad with no paste layer of its own takes paste from a paste-only pad of
-    its footprint centred on it (a TO-252 tab's stencil apertures); a paste-only pad is not a pad to check."""
+    on it, and the hole wicks it away. A pad with no paste layer of its own takes paste only at its footprint's
+    paste-only pads centred on it (the stencil windows of a TO-252 tab or a QFN's heat pad): a via in it is measured
+    to the nearest window, so one that clears them all has paste False. A paste-only pad is not a pad to check."""
     pcb = parse_sexpr(text)
     holes = []  # (x, y, radius, net, layers, what)
     for v in _kids(pcb, "via"):
@@ -1073,20 +1078,26 @@ def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
                 dims = [float(d) for d in drill[1:] if not isinstance(d, list) and d != "oval"]
                 if dims:
                     holes.append((cx, cy, max(dims) / 2, net, None, f"plated hole {ref} pad {pad[1]}"))
+
     def pad_layers(pad: list) -> list[str]:
         return [str(x) for x in (_kid(pad, "layers") or ["layers"])[1:]]
 
     paste_only = [
-        (fp, cx, cy) for _, pad, cx, cy, _, _, fp in pads if not any(x.endswith(".Cu") for x in pad_layers(pad))
+        (fp, pad, cx, cy, angle)
+        for _, pad, cx, cy, angle, _, fp in pads
+        if not any(x.endswith(".Cu") for x in pad_layers(pad))
     ]
     out = []
     for ref, pad, cx, cy, angle, net, fp in pads:
         copper = next((x for x in pad_layers(pad) if x.endswith(".Cu")), None)
         if pad[2] != "smd" or copper is None:
             continue
-        paste = any(x.endswith(".Paste") for x in pad_layers(pad)) or any(
-            f is fp and _pad_distance(pad, *_rot(px - cx, py - cy, -angle)) < 0 for f, px, py in paste_only
-        )
+        paste = any(x.endswith(".Paste") for x in pad_layers(pad))
+        windows = [
+            (w, wx, wy, wa)
+            for f, w, wx, wy, wa in paste_only
+            if not paste and f is fp and _pad_distance(pad, *_rot(wx - cx, wy - cy, -angle)) < 0
+        ]
         for hx, hy, hr, hnet, hlayers, what in holes:
             if what.startswith("plated hole") and (what.startswith(f"plated hole {ref} ") or (net and hnet == net)):
                 continue  # a part's own holes, or a hole of the pad's net
@@ -1094,7 +1105,14 @@ def vias_in_pads(text: str, gap: float = 0.0) -> list[dict]:
                 continue
             lx, ly = _rot(hx - cx, hy - cy, -angle)
             d = _pad_distance(pad, lx, ly) - hr
-            if d <= 1e-6 or (what.startswith("via") and d < gap - 1e-6):
+            least = gap if what.startswith("via") else 0.0
+            if windows:
+                to_paste = min(_pad_distance(w, *_rot(hx - wx, hy - wy, -wa)) for w, wx, wy, wa in windows) - hr
+                if to_paste <= 1e-6 or to_paste < least - 1e-6:
+                    out.append({"ref": ref, "pad": str(pad[1]), "paste": True, "what": what, "gap": max(to_paste, 0.0)})
+                    continue
+                least = 0.0  # clear of the paste: only a hole in the pad itself is listed
+            if d <= 1e-6 or d < least - 1e-6:
                 out.append({"ref": ref, "pad": str(pad[1]), "paste": paste, "what": what, "gap": max(d, 0.0)})
     return out
 
@@ -1145,10 +1163,10 @@ def check_source_stamp(hw: Path) -> None:
             (present,) = found
             (missing,) = set(STAMP_RUNS) - found
             print(f"  prefab (advisory): ${{{present}}} with no ${{{missing}}} on a silkscreen layer; the stamp's")
-            print("    other run is missing (docs/jlc-ordering.md, \"Source stamp\")")
+            print('    other run is missing (docs/jlc-ordering.md, "Source stamp")')
             return
     print("  prefab (advisory): no ${SOURCE_STAMP} text on a silkscreen layer; the board cannot be traced to its")
-    print("    source commit (docs/jlc-ordering.md, \"Source stamp\")")
+    print('    source commit (docs/jlc-ordering.md, "Source stamp")')
 
 
 def check_prefab(hw: Path, problems: list[str], enforce: bool = False) -> None:
