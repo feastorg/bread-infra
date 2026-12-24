@@ -16,6 +16,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
   that reach into its paste, as KiCad's `_ThermalVias` footprints have. It fails like a via in a
   pad with paste where JLC solders the part, and is information where the part is `hand` or not
   fitted (`docs/jlc-ordering.md`, "Order form settings").
+- A placement row for C53712 (BQ24650) on Slice_SOLR's own copy of its footprint, whose heat pad
+  holes moved out of the paste. Green, 270 degrees, like the row it joins.
 
 ---
 
