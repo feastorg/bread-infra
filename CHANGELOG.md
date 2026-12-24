@@ -12,6 +12,20 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
+## v1.21.17 — 2026-12-23
+
+Placement rows for stepper-encoder r1, can-nano-shield-fieldbus r2 and Slice_IOAC. A board
+takes them with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: 34 rows, all green. For stepper-encoder: C962063 (AS5047P),
+  C2671319 (THVD1451), C144183 (MCP1703A), C223993 (SMAJ6.0A) and C23631. For
+  can-nano-shield-fieldbus: C33545953 (LMR51606), C10493 (Si2309CDS), C1976461 (SMBJ30A),
+  C82544 (1N5819HW) and C17614. For Slice_IOAC: 24 parts, among them C2670428 (ADS7844E),
+  C39851, C7378, C337768, C109030, C882648, C118299, C274612 and C2859547.
+
+---
+
 ## v1.21.16 — 2026-12-23
 
 A placement row for nano-2354b's inductor on its new footprint, and the templates at v1.21.15.
