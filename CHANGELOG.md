@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+- `data/jlc-placement.csv`: rows for C529356 (STM32G431CBU6), C76884 (BLM15AG601SN1D), C25767
+  (220k 0402) and C148219 (SMAJ18A), all green: the STM32 at 270 degrees, the rest at 0.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.13`, so a new board starts on the release.
