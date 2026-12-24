@@ -10,6 +10,18 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.23 — 2026-12-23
+
+Placement rows for four boards. A board takes them with the pin bump; no workflow changes.
+
+### Added
+
+- Placement rows for the 10k 1206 input resistors of Slice_RLAY (C17902), the 2.2 nF oscillator
+  capacitor of Slice_AQEC (C28260) and the 4.7 ohm pulse resistor of can-nano-shield-fieldbus
+  (C2078454), and the 100M input resistors of Slice_FPSG (C169373).
+
 ### Changed
 
 - The workflow templates pin v1.21.22.
