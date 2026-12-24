@@ -12,8 +12,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ### Added
 
-- `spec/slice/firmware.md`: a complete line that only switches off is obeyed even when it was
-  begun before a stop ended.
+- `spec/slice/firmware.md`: an `OFF` is obeyed even when it was begun before a stop ended. The
+  page says what counts as an `OFF`, and that every Slice with outputs needs one.
 
 ### Changed
 

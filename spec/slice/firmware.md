@@ -177,16 +177,20 @@ in the contracts (`bread_watchdog.h`). The trip action is per family.
   must be finite and in range, and anything else is refused with no change.
 - A serial command never bypasses a check that the CRUMBS path applies.
 - Each main-loop pass handles at most one serial line.
-- **Nothing sent before a hold ended acts after it.** A hold is a stop, a latched
-  fault or a watchdog trip. A command sent without its line end stays in the
+- **Nothing sent before a hold ended acts after it, except an `OFF` (next rule).** A
+  hold is a stop, a latched fault or a watchdog trip. A command sent without its line end stays in the
   buffer through a hold, and the next line end then runs it: relays closed and
   motors turned that way in simulation. So when a hold ends, every byte received
   before that moment is stale, whether the firmware has read it or it still waits
   in the receive buffer. A line with a stale byte is refused, with an answer that
   says to send it again. Clearing the line in hand at the stop is not enough.
-- **An `OFF` always counts.** A complete line that only switches off or stops is
-  obeyed even when it is stale. A refused `OFF` leaves the outputs driven. It clears
-  no stop, fault or latch, and starts nothing.
+- **An `OFF` always counts.** An `OFF` is a complete, valid line that can only take
+  outputs to the state an e-stop gives them, such as `OFF`, `OFF 3` or `SET 2 OFF`.
+  It is the one exception to the rule above: it is obeyed even when it is stale, and
+  even when a newer command came over the other link, because refusing it leaves the
+  outputs driven. It clears no stop, fault or latch, and starts nothing. A setpoint,
+  speed, ramp, brake or direction is not an `OFF`, not even at zero: a Slice that has
+  only those needs an `OFF` command. Input dropped after a full buffer stays dropped.
 - During a hold, a command that clears it, a setting or a query is taken only if
   all of its bytes came after the hold began. The clear itself is not stale.
 - Once the receive buffer has been full, bytes are lost, and what is left can join
