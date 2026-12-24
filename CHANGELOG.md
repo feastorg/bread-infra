@@ -12,7 +12,7 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
-## v1.21.31
+## v1.21.31 — 2026-12-24
 
 Slice_RLHT follows the rules for `OFF` and serial lines. No workflow changes.
 
@@ -20,6 +20,7 @@ Slice_RLHT follows the rules for `OFF` and serial lines. No workflow changes.
 
 - `spec/slice/firmware.md`: Slice_RLHT has an `OFF` for both heaters, and follows the rules on holds,
   cut lines and a full receive buffer. Two of its off commands on one line turn both heaters off.
+- `templates/docs-pipeline.yml` and `templates/release.yml` call the reusable workflows at `@v1.21.30`.
 
 ---
 
