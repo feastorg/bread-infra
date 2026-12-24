@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.19 — 2026-12-23
+
+Placement rows for Slice_SERV's e-stop buffer, and the templates at v1.21.18. A board takes
+the rows with the pin bump; no workflow changes.
+
 ### Added
 - `data/jlc-placement.csv`: rows for C132016 (TLV803SDBZR) on
   `Package_TO_SOT_SMD:SOT-23`, 180 degrees, and C17713 (47k) on the 0805 hand-solder land,
