@@ -22,9 +22,10 @@ decided: do not build on it yet.
 6. Use **one USB cable per stack**, from a laptop on battery or through an isolator. Each cable
    joins the PC's ground to the Loaf's, so a second one, or a mains-powered PC, makes another
    path for motor and heater current. **Unplug USB before you switch the Loaf off, and plug it in
-   again only when the Loaf is on.** With the Loaf off, USB in most Slices
-   [feeds the stack](slice-interface-1.md#power), and +5V can pass 6 V when the 12 V comes back
-   ([why, and which boards have it](formats.md#the-cores-5-v-buck)).
+   again only when the Loaf is on.** With the Loaf off, USB in most Slices puts about
+   [4 V on the bus](slice-interface-1.md#power). Today's boards wait for the 12 V. On a board made
+   from older files +5V can pass 6 V when the 12 V comes back
+   ([why, and how to tell](formats.md#the-cores-5-v-buck)).
    Slice_BUCK, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_THRM_31856 take commands or give
    readings over USB only. With two of them in a stack, put an isolator in every cable but one.
 
@@ -172,11 +173,14 @@ No slot has a reset line, and an e-stop resets nothing. What a controller should
 ### One dead Slice stops the bus
 
 If a Nano Slice loses its own 5 V while the Loaf is on, its Nano holds SDA and SCL near 0.6 to 1 V,
-and no one can use the bus (estimated). It also blurs the stop. On the
-[18 Nano Slices with no e-stop buffer](firmware.md#e-stop-polarity) it pulls the line from 4.6 V
-to about 2.7 V with eight Slices. That is neither HIGH nor LOW for a Nano without a buffer, and
-too low to be sure of restarting a Slice with one: **some Slices may stop while others run.**
-Pressing the stop still pulls the line LOW.
+and no one can use the bus (estimated). The stop line is not affected: the e-stop buffer of a dead
+Slice lets go of it.
+
+**A board made from older files, [without a buffer](firmware.md#older-boards-without-a-buffer), also
+blurs the stop.** When it loses its 5 V, it pulls the line from 4.6 V to about 2.7 V with eight
+Slices. That is too low to be sure of restarting a stopped Slice, and neither HIGH nor LOW for
+another board without a buffer: some Slices may stop while others run. Pressing the stop still
+pulls the line LOW.
 
 If the bus is dead, or only some status LEDs show red:
 
@@ -214,9 +218,9 @@ READMEs and the sketches:
 | Slice_AQEC | **the probe stays driven** | driven from power-up |
 
 **On 27 Slices the stop does nothing by hardware.** Pin 6 only reaches a pin of the
-microcontroller, so a sketch must act on it. They are the Slices that
-[E-stop polarity](firmware.md#e-stop-polarity) lists with no buffer, but for
-Slice_SOLR, and Slice_TEMP_NANO_S2L and the four PRTO boards, whose buffer gates nothing. An EZO pump on Slice_ACAR_S2L or Slice_ACAR_L2L keeps dosing.
+microcontroller, on most of them through a buffer that gates nothing, so a sketch must act on it.
+The other 13 are Slice_SOLR and the twelve that [E-stop polarity](firmware.md#e-stop-polarity) names
+with outputs gated in hardware. An EZO pump on Slice_ACAR_S2L or Slice_ACAR_L2L keeps dosing.
 
 **A crashed controller does not stop the stack.** A Raspberry Pi that hangs still has power, and its
 5 V holds the line at run. Slice_HEAT goes on heating to its last target. Slice_DCMT and Slice_RLHT

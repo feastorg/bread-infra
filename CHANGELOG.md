@@ -12,6 +12,33 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
+## v1.21.29 — 2026-12-24
+
+The slice pages for the e-stop buffer on every Nano Slice and the enable divider on every Slice. No
+workflow changes.
+
+### Added
+
+- `spec/slice/firmware.md`: how to tell a board made from older files, which may have no e-stop
+  buffer, and what to expect of it.
+- `spec/slice/design-constraints.md`: a recommendation to keep the parts JLC places 0.7 mm from every
+  pad of a `hand` part, on the side where it is soldered, with a table of the boards that do not
+  meet it yet. A via keeps 0.15 mm from a pasted pad, also when a part changes side.
+- `templates/slice-README.md`: what a sketch must not do with D2.
+
+### Changed
+
+- The e-stop table: all 34 Nano Slices have the buffer. It keeps a sketch that drives D2 from
+  holding the other Slices at run, but the Slice itself then misses a stop.
+- `spec/slice/formats.md`, `slice-interface-1.md` and `stacking.md`: every Slice has the enable
+  divider. +5V can still overshoot on boards made from older files.
+- `spec/slice/firmware.md`: Slice_RLHT follows the rules on half-sent lines and on a full receive
+  buffer. On main at 2026-12-24 (caf69c3) it refuses a stale off command, such as `R1TEMP=0`.
+- `spec/slice/formats.yaml` names the current commits of the Pico templates.
+- The workflow templates pin v1.21.28.
+
+---
+
 ## v1.21.28 — 2026-12-24
 
 One placement row for Slice_RLHT, and the slice pages for the new e-stop pins and the 5 V buck. No

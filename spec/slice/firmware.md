@@ -36,11 +36,12 @@ The LED is written only from the main loop, and only when its colour changes.
 - **Boot.** For the first second after reset, the firmware samples the e-stop
   continuously. A line held at power-up is asserted before the first loop pass.
 - **Loop bound.** No loop pass may block. The e-stop latency is one pass.
-- **The pin is an input, with no pull-up, and nothing else.** On a Slice without a buffer (table
-  below) the pin is joined to the bus line through a resistor. A Nano that drives D2 HIGH holds
-  the open line at about 4.8 V: **one Slice then keeps the whole stack at run.** Arduino's own
-  examples do this: `ForLoopIteration` drives pins 2 to 7, and `DigitalInputPullup` turns on the
-  pull-up of pin 2.
+- **The pin is an input, with no pull-up, and nothing else.** Every Nano Slice has a buffer between
+  the bus line and D2, so a sketch that drives D2 cannot hold the other Slices at run. **The buffer
+  does not protect the Slice itself:** its sketch then reads its own output and misses a stop.
+  Arduino's own examples do this: `ForLoopIteration` drives pins 2 to 7. Two kinds of board have no
+  buffer, and there the pin reaches the line: the 3.3 V Slices (table below), and
+  [older boards](#older-boards-without-a-buffer).
 - **The e-stop pin has no default role in the SDK or the core.** A pin that the SDK or the Arduino
   core uses without being asked (serial, I2C, SPI, the on-board LED) can be driven by a sketch that
   never names it. On a Pico, GPIO0 is the default serial output: `stdio_init_all()` drives it. So
@@ -98,33 +99,34 @@ HIGH is run and LOW is stop at the MCU pin.
 
 | Slices | From pin 6 to the MCU | Internal pull-up on the MCU pin |
 | --- | --- | --- |
-| Slice_ACAR_L2L, Slice_ACAR_S2L, Slice_AOEM, Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH, Slice_IAQM, Slice_LEPD, Slice_LOAD, Slice_LVAI, Slice_RTDM, Slice_THMX, Slice_THRM_31855, Slice_THRM_31856, Slice_VCAC, Slice_VCDC | 1 kOhm to D2, with 100 kOhm to ground at D2 | defeats the open-line stop |
-| Slice_SOLR | 1 kOhm to D2; a second 1 kOhm to the gate of Q103 (the charger's enable), with the 100 kOhm to ground there | defeats the open-line stop, and raises Q103's gate too |
 | Slice_FPSG, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L (PA12), Slice_TEMP_PICO_L4L, Slice_TEMP_PICO_S2L (GPIO2) | 33 kOhm to the MCU pin, with 68 kOhm to ground there | lifts an open line above a valid LOW |
+| Slice_SOLR | the same as the row after next, and a second 1 kOhm from the line to the gate of Q103 (the charger's enable), with another 100 kOhm to ground there | does not reach the line; D2 still reads LOW |
 | Slice_SERV | the same as the next row, but 47 kOhm more in front of the buffer and a TLV803S that holds the buffer's input low while +5V is under 2.93 V; after +5V returns, the stop holds for another 0.12 to 0.28 s | does not reach the line; D2 still reads LOW |
-| Slice_BUCK, Slice_DCMT, Slice_GDHB, Slice_HEAT, Slice_IOAC, Slice_IOCT, Slice_PRTO_CONN_S2L, Slice_PRTO_SMT_S2L, Slice_PRTO_THTA_S2L, Slice_PRTO_THT_S2L, Slice_RLAY, Slice_RLHT, Slice_STEP, Slice_TEMP_NANO_S2L, Slice_USBP | 1 kOhm to a 74LVC1G17 buffer, with 100 kOhm to ground at its input; the buffer drives D2 through 1 kOhm | does not reach the line; D2 still reads LOW |
+| Slice_ACAR_L2L, Slice_ACAR_S2L, Slice_AOEM, Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH, Slice_BUCK, Slice_DCMT, Slice_GDHB, Slice_HEAT, Slice_IAQM, Slice_IOAC, Slice_IOCT, Slice_LEPD, Slice_LOAD, Slice_LVAI, Slice_PRTO_CONN_S2L, Slice_PRTO_SMT_S2L, Slice_PRTO_THTA_S2L, Slice_PRTO_THT_S2L, Slice_RLAY, Slice_RLHT, Slice_RTDM, Slice_STEP, Slice_TEMP_NANO_S2L, Slice_THMX, Slice_THRM_31855, Slice_THRM_31856, Slice_USBP, Slice_VCAC, Slice_VCDC | 1 kOhm to a 74LVC1G17 buffer, with 100 kOhm to ground at its input; the buffer drives D2 through 1 kOhm | does not reach the line; D2 still reads LOW |
 | Slice_STPC | the same, with the buffer on +3V3 driving GPIO1 through 1 kOhm | does not reach the line; GPIO1 still reads LOW |
 
-On a Nano with no buffer, the internal 20 to 50 kOhm against its own 100 kOhm
-puts an open pin at 3.3 to 4.2 V when no other Slice shares the line, as when
-the Slice is unseated. That is above the ATmega328P's input-high threshold of
-0.6 × 5 V = 3.0 V: the Slice would read run. Other Slices on the same open line
-add their pull-downs in parallel. With four Slices and one such pull-up the line
-sits at 1.7 to 2.8 V, between the thresholds of 1.5 V and 3.0 V, so the stop is
-not assured. Behind a buffer the same pull-up works against 1 kOhm to a driven
-LOW, and leaves D2 at 0.3 V or less.
+Behind a buffer, the internal pull-up of 20 to 50 kOhm works against 1 kOhm to a
+driven LOW, and leaves D2 at 0.3 V or less. The five 3.3 V Slices have no buffer.
+A pin driven HIGH there lifts an open line to about 2.5 V with two Slices on it,
+and to 1.7 V with four (calculated), so another Slice may not see that stop.
 
-Slice_TEMP_NANO_S2L and the four PRTO boards have the buffer only. On each of the other
-twelve buffered Slices the buffer also gates the outputs in hardware, and there is a
-BENCH solder jumper, open by default.
+Slice_SOLR loads the line twice, with two 100 kOhm. In a stack of sixteen Slices
+that takes the run level from 4.32 to 4.28 V (calculated). Q103 hangs on the line
+itself, not on the buffer: a stop switches the charger off also when the Slice has
+no 5 V or no Nano.
+
+On twelve Slices the buffer also gates the outputs in hardware: Slice_BUCK, Slice_DCMT,
+Slice_GDHB, Slice_HEAT, Slice_IOAC, Slice_IOCT, Slice_RLAY, Slice_RLHT, Slice_SERV,
+Slice_STEP, Slice_STPC and Slice_USBP. These have a BENCH solder jumper, open by default.
 Closed, it adds a 10 kOhm pull-up to +5V on the line side of the buffer, which holds an
 open line at run, so it is for the bench only.
 
 So in a stack of these Slices on Loaf_x004 an open line reads stop, unless
 something pulls the line up
 ([#20](https://github.com/feastorg/bread-infra/issues/20)): Ctrl_ESPT's
-10 kOhm, a closed BENCH jumper, a Slice without a buffer whose firmware enables
-the internal pull-up or drives the pin, or a G2 Slice_DCMT or Slice_RLHT (below).
+10 kOhm, a closed BENCH jumper, a 3.3 V Slice or an
+[older board](#older-boards-without-a-buffer) whose firmware enables the internal
+pull-up or drives the pin, or a G2 Slice_DCMT or Slice_RLHT (below).
 
 `bread-slice-core` 0.2.0 reads the line without the pull-up
 (`EStop::Input::NoPullUp`,
@@ -143,6 +145,30 @@ firmware pull-up, which stops an open line floating, and they stop when the line
 is pulled LOW, as their bench records test. A stack that mixes G2 and G3 Slices
 has no open-line stop: the G2 pull-up holds an open chain at run. Such a stack
 stops by pulling the line LOW, or by cutting the Loaf's power.
+
+### Older boards without a buffer
+
+Every Nano Slice has the buffer on main since 2026-12-24. A board made from older
+files may not have one, whichever Slice it is: D2 is then on the bus line through
+1 kOhm or directly.
+
+**To tell,** take the Slice off the Loaf, with no USB, and with the BENCH jumper open,
+if it has one. Measure from pin 6 of the bus socket to the Nano's D2. The Nano can
+stay in:
+
+- about 1 kOhm or less, down to 0 Ohm: no buffer;
+- over 100 kOhm: there is a buffer, a 5-pin 74LVC1G17 between two 1 kOhm resistors.
+
+On a board without a buffer:
+
+- A sketch that drives D2 HIGH holds an open line at about 4.85 V with four Slices
+  (calculated). **The whole stack stays at run.**
+- The internal pull-up holds an open D2 at 3.3 to 4.2 V when no other Slice shares
+  the line. That is above the ATmega328P's input-high threshold of 0.6 × 5 V = 3.0 V,
+  so the Slice reads run. With four Slices the line sits at 1.7 to 2.8 V, between the
+  thresholds of 1.5 V and 3.0 V, and the stop is not assured.
+- A Slice that loses its 5 V pulls the line down
+  ([One dead Slice stops the bus](stacking.md#one-dead-slice-stops-the-bus)).
 
 ## Boot
 
@@ -171,8 +197,10 @@ drives D13 as an input to the Nano, the two outputs fight until the boot loader
 is done, and a series resistor limits the current: Slice_USBP (R50) and Slice_DCMT (R27)
 have 430 Ohm, at most 12 mA from 5 V.
 
-Slice_RLHT meets the safe-level rule: each relay output drives an optocoupler
-LED (TCMT1100) through 180 Ohm, and an undriven pin lights nothing. Slice_DCMT's
+Slice_RLHT meets the safe-level rule. On its current board 100 kOhm holds HTR_EN low,
+which opens both relays and takes the supply from the triac's gate drive. On its older
+boards each relay output drives an optocoupler LED (TCMT1100) through 180 Ohm, and an
+undriven pin lights nothing. Slice_DCMT's
 current board meets it too: 10 kOhm to +5V holds each BRAKE line high, and an inverter turns
 that into a low INH on both half-bridges of the channel, which is off. Each PWM
 line has 100 kOhm to ground. Its G2 boards do not: the PWM, DIRECTION and BRAKE
@@ -220,12 +248,18 @@ some commands are still implemented separately for serial and CRUMBS
 ([feastorg/.github#3](https://github.com/feastorg/.github/issues/3)).
 
 **Not yet met:** the rules on half-sent lines and on a full receive buffer.
-On main at 2026-12-24, Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV
-and Slice_STEP follow them. Slice_DCMT and Slice_RLHT do not. Three sketches take
+On main at 2026-12-24, Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_RLHT,
+Slice_SERV and Slice_STEP follow them. Slice_DCMT does not. Three sketches take
 serial lines but switch no output: Slice_LVAI, Slice_THRM_31855 and Slice_VCDC.
 None of the three refuses a half-sent line, and only Slice_VCDC drops input after
 a full buffer.
 
 Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_STEP obey a
-stale `OFF`; on Slice_STEP that is any number other than 0 to 3. Slice_DCMT and
-Slice_RLHT have no `OFF` command.
+stale `OFF`; on Slice_STEP that is any number other than 0 to 3.
+
+Slice_DCMT and Slice_RLHT have no `OFF` command. Slice_RLHT takes `R1TEMP=0`,
+`R2TEMP=0`, `R1TIME=0`, `R2TIME=0` and `MODE=CLOSED_LOOP` at the end of a cut or too
+long line.
+
+**Slice_RLHT, on main at 2026-12-24 (caf69c3):** a stale one of these five is refused
+like any other line. Send it again after a stop.

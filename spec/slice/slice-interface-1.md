@@ -91,9 +91,10 @@ INT and SYNC. What is proposed, and why not to use them yet, is in
   cable in a Nano or Nucleo puts about 4 V on +12V, and so on every Slice of
   the stack: USB's 5 V reaches the Slice's +5V, and from there goes back through
   the inductor and the upper switch of the AP63205 buck, whose input is on +12V
-  with no diode. The USB port then supplies every Slice whose buck runs at 4 V: one
-  with an [enable divider](formats.md#the-cores-5-v-buck) stays off. The 4 V is
-  calculated from the diode drops, not measured. Every Slice does this but these ten
+  with no diode. The buck of today's Slices has an
+  [enable divider](formats.md#the-cores-5-v-buck) and stays off at 4 V. A board made
+  from older files runs, and the USB port supplies it. The 4 V is calculated from
+  the diode drops, not measured. Every Slice does this but these ten
   (main, 2026-12-24):
   - Slice_TEMP_NANO_S2L, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L and the four PRTO
     boards have a Schottky diode (D3) between +12V and the buck's input. A new Slice
@@ -201,8 +202,8 @@ and boot rules in [E-stop Input](firmware.md#e-stop-input).
 - Every Slice loads the line to ground through a series resistor and a
   pull-down: 33 kΩ and 68 kΩ on Slice_FPSG, Slice_TEMP_NUCL_L4L,
   Slice_TEMP_NUCL_S4L, Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L, and 1 kΩ
-  and 100 kΩ on the other 35. With pin 6 open and the microcontroller's
-  internal pull-up off, each one reads LOW, which is stop. [Slice Firmware
+  and 100 kΩ on the other 35 (Slice_SOLR has two such pairs). With pin 6 open and
+  the microcontroller's internal pull-up off, each one reads LOW, which is stop. [Slice Firmware
   Conventions](firmware.md#e-stop-polarity) lists each board's circuit, and
   where that pull-up matters.
 - A relay that loses its coil supply closes its normally closed (NC) contact.

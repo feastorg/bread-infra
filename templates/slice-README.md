@@ -38,7 +38,7 @@ for a Pico or Nucleo board. -->
 
 | Pin | Net | Purpose |
 | --- | --- | --- |
-| D2 | ESTOP | E-stop input, LOW = stop |
+| D2 | ESTOP | E-stop input, LOW = stop, through the buffer U2 |
 
 ## Status
 
@@ -68,3 +68,11 @@ software. Always say where the firmware lives. -->
 Firmware: <`firmware/` in this repo, or the repo that holds it>. It reads the e-stop
 (D2 on a Nano) with no internal pull-up, as [Slice firmware](https://github.com/feastorg/bread-infra/blob/main/spec/slice/firmware.md#e-stop-input)
 requires of a G3 board.
+
+<!-- For a Nano board; put this board's own buffer reference for U2. On a Pico or Nucleo board the
+e-stop pin has no buffer and reaches the bus line: name that pin, and say instead that a sketch
+which drives it HIGH can keep other Slices at run. -->
+
+**D2 is the stack's e-stop.** Never make it an output and never switch its pull-up on: U2 keeps such
+a sketch from holding the other Slices at run, but this Slice would no longer see a stop. Do not run
+example sketches that use pins 2 to 5: D3, D4 and D5 are INT, SYNC and the status LED.
