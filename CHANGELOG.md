@@ -22,7 +22,8 @@ holes open to its solder fails with this pin until its footprint covers them wit
 - `scripts/validate_board.py --prefab` and the order sheet report a footprint's own plated holes
   that are open in a mask opening with paste, as in KiCad's `_ThermalVias` footprints. Such a hole
   fails like a via in a pad with paste where JLC solders the part, and is information where the part is
-  `hand` or not fitted. A hole under mask on the pasted side passes, with paste printed over it too.
+  `hand` or not fitted. A hole under mask on the pasted side passes, with paste printed over it too;
+  less than 0.15 mm of mask between the hole and the opening is a warning.
 - `docs/jlc-ordering.md`, "Holes in a heat pad": what the Gerbers tent and on which side, and how to
   cover a heat pad's holes with mask.
 - `spec/slice/firmware.md`: an `OFF` is obeyed even when it was begun before a stop ended. The

@@ -436,12 +436,12 @@ class ViaInPad(unittest.TestCase):
         setup = f"\t(setup (pad_to_mask_clearance {margin}))\n"
         return vb.vias_in_pads("(kicad_pcb (version 20260206)\n" + setup + part + ")\n", 0.15)
 
-    # The heat pad's opening in two polygons that meet at x = 1, with an island of 0.5 mm left out at (1, 1).
+    # The heat pad's opening in two polygons that meet at x = 1, with an island of 0.6 mm left out at (1, 1).
     ISLAND = (
-        "fp_poly (pts (xy -1.7 -1.7) (xy 1 -1.7) (xy 1 0.75) (xy 0.75 0.75) (xy 0.75 1.25) (xy 1 1.25) (xy 1 1.7) "
+        "fp_poly (pts (xy -1.7 -1.7) (xy 1 -1.7) (xy 1 0.7) (xy 0.7 0.7) (xy 0.7 1.3) (xy 1 1.3) (xy 1 1.7) "
         "(xy -1.7 1.7))",
-        "fp_poly (pts (xy 1 -1.7) (xy 1.7 -1.7) (xy 1.7 1.7) (xy 1 1.7) (xy 1 1.25) (xy 1.25 1.25) (xy 1.25 0.75) "
-        "(xy 1 0.75))",
+        "fp_poly (pts (xy 1 -1.7) (xy 1.7 -1.7) (xy 1.7 1.7) (xy 1 1.7) (xy 1 1.3) (xy 1.3 1.3) (xy 1.3 0.7) "
+        "(xy 1 0.7))",
     )
 
     def test_a_parts_own_hole_open_under_its_paste(self):
@@ -473,13 +473,20 @@ class ViaInPad(unittest.TestCase):
         self.assertEqual(len(self.heat_pad(1, mask=("fp_circle (center 0 0) (end 1.5 0)",))), 1)
         self.assertEqual(self.heat_pad(1, mask=("fp_circle (center 0 0) (end 1.1 0)",)), [])
 
+    def test_an_island_too_small_for_the_tolerances_is_a_near_miss(self):
+        small = tuple(
+            p.replace("0.7 ", "0.75 ").replace(" 0.7)", " 0.75)").replace("1.3 ", "1.25 ").replace(" 1.3)", " 1.25)")
+            for p in self.ISLAND
+        )
+        self.assertEqual([round(v["gap"], 3) for v in self.heat_pad(1, mask=small)], [0.1])
+
     def test_the_mask_beside_a_parts_own_hole(self):
         # The opening ends at x = 1.7, or 1.75 with the board's margin; the drill's edge is 0.15 mm from the centre.
         self.assertEqual([v["gap"] for v in self.heat_pad(1.85)], [0])
-        self.assertEqual([round(v["gap"], 3) for v in self.heat_pad(1.9)], [0.05])
-        self.assertEqual(self.heat_pad(1.95), [])
-        self.assertEqual([round(v["gap"], 3) for v in self.heat_pad(1.95, margin=0.05)], [0.05])
-        self.assertEqual(self.heat_pad(2, margin=0.05), [])
+        self.assertEqual([round(v["gap"], 3) for v in self.heat_pad(1.95)], [0.1])
+        self.assertEqual(self.heat_pad(2), [])
+        self.assertEqual([round(v["gap"], 3) for v in self.heat_pad(2, margin=0.05)], [0.1])
+        self.assertEqual(self.heat_pad(2.05, margin=0.05), [])
 
     def test_a_parts_own_slot_counts_by_its_width(self):
         # A USB-C socket's shield tab: a 1.7 x 0.6 mm slot along y, beside a lead pad 0.5 mm from its centre line.

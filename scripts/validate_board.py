@@ -1039,7 +1039,7 @@ def _pad_distance(pad: list, px: float, py: float) -> float:
 VIA_PAD_GAP_MM = 0.15  # least ring-to-pad gap to a pad with paste (docs/jlc-ordering.md, "Order form settings"; #209)
 
 
-OWN_HOLE_MASK_MM = 0.1  # least mask between a part's own hole and its heat pad's opening: JLC's least mask bridge
+OWN_HOLE_MASK_MM = 0.15  # least mask between a part's own hole and an opening with paste: room for the tolerances
 
 
 def _mask_openings(fp: list, side: str, board_margin: float) -> list[tuple[Callable[[float, float], float], list]]:
