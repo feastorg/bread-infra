@@ -10,6 +10,13 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.14 — 2026-12-23
+
+Placement rows for nano-g431 and the SMAJ18A, and the templates at v1.21.13. A board takes
+them with the pin bump; no workflow changes.
+
 ### Added
 - `data/jlc-placement.csv`: rows for C529356 (STM32G431CBU6), C76884 (BLM15AG601SN1D), C25767
   (220k 0402) and C148219 (SMAJ18A), all green: the STM32 at 270 degrees, the rest at 0.
