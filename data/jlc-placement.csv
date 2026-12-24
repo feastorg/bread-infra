@@ -403,6 +403,7 @@ C2974087,Resistor_SMD:R_2010_5025Metric,06557f3a1ee0263b,R2010,green,fits,axis,0
 C2988934,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
 C2991172,Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder,60009b242d59fba1,C0603,green,fits,axis,0,0.000,0.000,0.162,"n/a, not polarized",,2026-12-23
 C3035748,Package_SO:MSOP-10_3x3mm_P0.5mm,83b75c0117a922a4,MSOP-10_L3.0-W3.0-P0.50-LS5.0-BL,green,fits,geometry,270,0.000,0.000,0.010,ok,,2026-12-15
+C3164649,Fuse:Fuse_1206_3216Metric,cbf81993336b2a2b,F1206,green,fits,axis,0,0.000,0.000,0.045,"n/a, not polarized",,2026-12-24
 C3215600,Package_SON:WSON-12-1EP_3x3mm_P0.5mm_EP1.5x2.5mm,ed0cfe5d9c63f2df,WSON-12_L3.0-W3.0-P0.50-TL-EP-2,green,fits,geometry,0,0.000,0.000,0.025,ok,,2026-12-23
 C4370389,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,4923a7789f5f58c3,SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.125,ok,,2026-12-23
 C4370484,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,9021a6ffc4eec3f6,SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.125,ok,,2026-12-23
