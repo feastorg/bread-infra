@@ -61,7 +61,8 @@ files the build made. Its first line is `Ready to order` or `DO NOT ORDER`, with
   excepted one is listed with its reason, and the board stays orderable;
 - exceptions in a second manifest, which are not read: the repo has more than one of
   `slice.yaml`, `grain.yaml` and `loaf.yaml`, and only the first counts;
-- a part the pre-fab check finds not ready, or a via in a pad with paste;
+- a part the pre-fab check finds not ready, a via in a pad with paste, or a part's hole whose copper
+  ring is below JLC's minimum;
 - the CPL and the BOM do not name the same parts. KiBot cannot filter a footprint whose
   reference is blank or has no number, such as `REF**`, so it goes into the CPL unless it
   is excluded from position files.
@@ -386,6 +387,30 @@ warns when less than 0.15 mm of mask lies between them. On a part JLC does not s
 or not fitted, it is listed as information only: the person who solders it adds what the joint needs. An
 opening drawn on the board and not in the footprint is not seen.
 
+### Copper ring of a part's hole
+
+The ring is the least copper between a plated hole's edge and its pad's edge, with a slot, the drill
+offset and the pad's shape counted. JLC's figures
+([capabilities](https://jlcpcb.com/capabilities/pcb-capabilities), "PTH annular ring", read 2026-12-24):
+
+| Board | Minimum | Recommended |
+| --- | --- | --- |
+| 2 layers, 1 oz | 0.18 mm | 0.25 mm |
+| 4 layers or more, 1 oz | 0.15 mm | 0.20 mm |
+| 2 oz | 0.254 mm, the only figure | |
+
+The check fails below the minimum and notes a ring below the recommended value. The weight is the
+heavier outer copper in the board's stackup: anything over 1 oz takes the 2 oz figure, and a board
+with no stackup is taken as 1 oz.
+
+Vias are not checked, and neither are heat vias drawn as pads: a round hole of 0.4 mm or less, in an
+SMD pad of the same footprint and net that gives it the minimum ring. A custom pad is measured on its
+anchor. If that is too small, or the pad is a trapezoid, is chamfered or has a padstack, the check
+says that it did not measure it: check that one by hand.
+
+To fix one, enlarge the pad. Make the hole smaller only if the lead still fits: JLC's finished hole
+is +0.13/-0.08 mm.
+
 ## Pre-fab checklist
 
 Before a board's first order, and after any change to it, check the commit to be ordered
@@ -398,7 +423,8 @@ against every line, and fix what fails. Record the commit that passed in the REA
       "Docs Pipeline" --limit 1`, then `gh run download <id> -n kibot-site`).
 - [ ] **BOM.** `python3 scripts/validate_board.py <board repo> --master-lib
       <KiCad-Master-Lib> --prefab` passes: every fitted part has an `MPN`, every SMD part
-      an `LCSC` of a C-number or `hand`, and every C-number a placement row. Each
+      an `LCSC` of a C-number or `hand`, every C-number a placement row, and every part's
+      hole JLC's minimum copper ring. Each
       C-number's LCSC package matches its footprint, and each hand part's MPN is buyable.
 - [ ] **DRC and ERC.** `kicad-cli pcb drc --schematic-parity --severity-all` and
       `kicad-cli sch erc --severity-all`: no unconnected items, no parity issues, and

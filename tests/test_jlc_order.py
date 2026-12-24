@@ -437,6 +437,17 @@ class OrderSheet(unittest.TestCase):
         self.gerbers(panel=False)
         self.assertEqual(self.lines()[0], "Ready to order")
 
+    def test_a_hole_ring_below_jlcs_minimum_is_a_reason(self):
+        def part(size: float) -> str:
+            hole = f'(pad "1" thru_hole circle (at 0 0) (size {size} {size}) (drill 1) (layers "*.Cu") (net "N1"))'
+            return f'(footprint "Lib:X" (layer "F.Cu") (at 9 9) (property "Reference" "TP1" (at 0 0 0)) {hole})\n'
+
+        self.board(baseline() + footprint("R1", "C17414") + part(1.3))
+        ring = "TP1: 1 plated hole(s), pad 1: ring 0.150 mm, JLC's minimum is 0.18 mm (2 layers, 1 oz)"
+        self.assertIn(ring, self.reasons(self.lines()))
+        self.board(baseline() + footprint("R1", "C17414") + part(1.4))
+        self.assertEqual([r for r in self.reasons(self.lines()) if "ring" in r], [])
+
     # the stamp and the zip
 
     def test_a_stamp_that_is_no_commit_renames_the_zip(self):

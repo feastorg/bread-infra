@@ -12,6 +12,21 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
+## v1.21.30 — 2026-12-24
+
+The pre-fab check reads the copper ring of plated part holes.
+
+### Added
+
+- `validate_board.py --prefab` fails when the copper ring round a part's plated hole is below JLC's
+  minimum for the board's layers and copper weight, and notes one below the recommended value. Heat
+  vias inside a bigger pad of the same net do not count. Without `--prefab` it is a count on the
+  advisory line.
+- `jlc_order.py`: such a hole is a reason for `DO NOT ORDER`.
+- `spec/slice/design-constraints.md` and `docs/jlc-ordering.md`: the figures and their source.
+
+---
+
 ## v1.21.29 — 2026-12-24
 
 The slice pages for the e-stop buffer on every Nano Slice and the enable divider on every Slice. No
