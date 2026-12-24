@@ -184,6 +184,9 @@ in the contracts (`bread_watchdog.h`). The trip action is per family.
   before that moment is stale, whether the firmware has read it or it still waits
   in the receive buffer. A line with a stale byte is refused, with an answer that
   says to send it again. Clearing the line in hand at the stop is not enough.
+- **An `OFF` always counts.** A complete line that only switches off or stops is
+  obeyed even when it is stale. A refused `OFF` leaves the outputs driven. It clears
+  no stop, fault or latch, and starts nothing.
 - During a hold, a command that clears it, a setting or a query is taken only if
   all of its bytes came after the hold began. The clear itself is not stale.
 - Once the receive buffer has been full, bytes are lost, and what is left can join
@@ -200,4 +203,5 @@ some commands are still implemented separately for serial and CRUMBS
 
 **Not yet met:** the rules on half-sent lines and on a full receive buffer.
 Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_STEP follow
-them on main at 2026-12-23. Slice_DCMT and Slice_RLHT do not yet.
+them on main at 2026-12-23. Slice_DCMT and Slice_RLHT do not yet. The rule
+that an `OFF` always counts is new: no Slice follows it on main at 2026-12-24.

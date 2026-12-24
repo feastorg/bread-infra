@@ -10,6 +10,15 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+
+- `spec/slice/firmware.md`: a complete line that only switches off is obeyed even when it was
+  begun before a stop ended.
+
+### Changed
+
+- The workflow templates pin v1.21.23.
+
 ---
 
 ## v1.21.23 — 2026-12-23
