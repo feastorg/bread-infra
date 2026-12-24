@@ -109,6 +109,7 @@ actually aligned with BREADS, not merely that it opens in KiCad:
 | `.gitignore` ignores `.history/` | KiCad 10's Local History `git_repository_init()`s `<project>/.history`. It is a **nested git repo**; the `.gitignore` KiCad writes *inside* it governs KiCad's history repo, not yours. Committing it adds a broken gitlink. |
 | The board meets its format | A board drifts from its template one moved part at a time. Checked against [`spec/slice/formats.yaml`](spec/slice/formats.md); report only unless `--format enforce`. |
 | Pre-fab: every fitted part has an `MPN`, every SMD part an `LCSC` | JLC places only parts with an LCSC number, and the rest are bought from the hand-assembly list. One advisory line unless `--prefab`, which lists each part and fails. See [Ordering a board from JLC](docs/jlc-ordering.md). |
+| Pre-fab: the copper ring of every plated part hole | KiCad's DRC checks a ring only against the board's own rule, not JLC's minimum. Fails with `--prefab`. See [Copper ring of a part's hole](docs/jlc-ordering.md#copper-ring-of-a-parts-hole). |
 
 Run it locally:
 

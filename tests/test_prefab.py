@@ -504,7 +504,8 @@ class ViaInPad(unittest.TestCase):
         self.assertEqual(self.hits(fp_at("U1", 0, 0, 0, [smd("1", 0, 0, 0, 3, 3), hole])), [("U1", "1", True)])
 
     def test_a_parts_own_hole_fails_only_where_jlc_solders_the_part(self):
-        pads = [smd("9", 0, 0, 0, 3, 3), '"9" thru_hole circle (at 0 0) (size 0.6 0.6) (drill 0.3) (layers "*.Cu")']
+        hole = '"9" thru_hole circle (at 0 0) (size 0.6 0.6) (drill 0.3) (layers "*.Cu") (net "N1")'
+        pads = [smd("9", 0, 0, 0, 3, 3), hole]
         for lcsc, attr, fails in (("C123", "smd", True), ("hand", "smd", False), ("C123", "smd dnp", False)):
             with self.subTest(lcsc=lcsc, attr=attr), tempfile.TemporaryDirectory() as d:
                 hw = Path(d)
@@ -564,6 +565,188 @@ def vb_check(hw: Path, enforce: bool) -> tuple[list[str], str]:
     with contextlib.redirect_stdout(buf), mock.patch.object(vb, "jlc_alignment", return_value=[]):
         vb.check_prefab(hw, problems, enforce=enforce)
     return problems, buf.getvalue()
+
+
+def tht(
+    name: str = "1",
+    shape: str = "circle",
+    size: str = "2 2",
+    drill: str = "1",
+    at: str = "0 0",
+    net: str = "N1",
+    extra: str = "",
+) -> str:
+    net_s = f' (net "{net}")' if net else ""
+    return f'"{name}" thru_hole {shape} (at {at}) (size {size}) (drill {drill}) (layers "*.Cu" "*.Mask"){net_s} {extra}'
+
+
+class HoleRing(unittest.TestCase):
+    def board(self, *pads: str, layers: int = 2, copper: tuple[float, float] | None = (0.035, 0.035), **at) -> str:
+        names = ["F.Cu", *(f"In{i}.Cu" for i in range(1, layers - 1)), "B.Cu"]
+        table = "".join(f'({i} "{n}" signal)' for i, n in enumerate([*names, "F.Mask", "B.Mask"]))
+        stack = "".join(
+            f'(layer "{n}" (type "copper") (thickness {t}))'
+            for n, t in zip(("F.Cu", "B.Cu"), copper or (), strict=False)
+        )
+        setup = f"(setup (stackup {stack}))" if copper else "(setup)"
+        part = fp_at(at.get("ref", "J1"), 10, 20, at.get("rot", 0), list(pads), attr=at.get("attr", ""))
+        return f"(kicad_pcb (version 20260206) (layers {table}) {setup}\n{part})\n"
+
+    def levels(self, *pads: str, **kwargs) -> list[str]:
+        return [level for level, _, _ in vb.hole_rings(self.board(*pads, **kwargs))]
+
+    def ring(self, ring: float, **kwargs) -> list[str]:
+        return self.levels(tht(size=f"{1 + 2 * ring:.4f} {1 + 2 * ring:.4f}"), **kwargs)
+
+    def test_two_layers(self):
+        self.assertEqual(self.ring(0.175), ["error"])
+        self.assertEqual(self.ring(0.18), ["note"])
+        self.assertEqual(self.ring(0.249), ["note"])
+        self.assertEqual(self.ring(0.25), [])
+
+    def test_more_layers(self):
+        self.assertEqual(self.ring(0.149, layers=4), ["error"])
+        self.assertEqual(self.ring(0.15, layers=4), ["note"])
+        self.assertEqual(self.ring(0.199, layers=4), ["note"])
+        self.assertEqual(self.ring(0.2, layers=4), [])
+
+    def test_two_oz_has_one_figure_whatever_the_layers(self):
+        for layers in (2, 4):
+            self.assertEqual(self.ring(0.25, copper=(0.07, 0.07), layers=layers), ["error"])
+            self.assertEqual(self.ring(0.254, copper=(0.07, 0.07), layers=layers), [])
+
+    def test_the_heavier_side_counts(self):
+        self.assertEqual(self.ring(0.25, copper=(0.035, 0.07)), ["error"])
+        self.assertEqual(self.ring(0.25, copper=(0.07, 0.035)), ["error"])
+
+    def test_no_stackup_is_taken_as_one_oz_and_said(self):
+        self.assertEqual(self.ring(0.25, copper=None), [])
+        found = vb.hole_rings(self.board(tht(size="1.3 1.3"), copper=None))
+        self.assertIn("no stackup, taken as 1 oz", found[0][2])
+
+    def test_the_narrow_side_counts(self):
+        self.assertEqual(self.levels(tht(shape="oval", size="1.3 3")), ["error"])
+        self.assertEqual(self.levels(tht(shape="rect", size="3 1.3")), ["error"])
+        self.assertEqual(self.levels(tht(shape="oval", size="1.6 3")), [])
+
+    def test_a_slot_along_either_axis(self):
+        self.assertEqual(self.levels(tht(shape="oval", size="1.6 2.6", drill="oval 1 2")), [])
+        self.assertEqual(self.levels(tht(shape="oval", size="1.6 2.3", drill="oval 1 2")), ["error"])
+        self.assertEqual(self.levels(tht(shape="oval", size="2.3 1.6", drill="oval 2 1")), ["error"])
+        self.assertEqual(self.levels(tht(shape="oval", size="2.6 1.6", drill="oval 2 1")), [])
+
+    def test_a_slot_in_a_round_pad_is_nearest_at_its_ends(self):
+        # The slot's ends are round, so 0.3 mm is left at them and more beside them.
+        self.assertEqual(self.levels(tht(size="2.6 2.6", drill="oval 1 2")), [])
+        self.assertEqual(self.levels(tht(size="2.3 2.3", drill="oval 1 2")), ["error"])
+
+    def test_the_drill_offset_counts_on_either_side(self):
+        for offset in ("0.15 0", "-0.15 0", "0 0.15", "0 -0.15"):
+            self.assertEqual(self.levels(tht(size="1.6 1.6", drill=f"1 (offset {offset})")), ["error"], offset)
+            slot = f"oval 2 1 (offset {offset})" if offset.endswith(" 0") else f"oval 1 2 (offset {offset})"
+            size = "2.6 1.6" if offset.endswith(" 0") else "1.6 2.6"
+            self.assertEqual(self.levels(tht(shape="oval", size=size, drill=slot)), ["error"], offset)
+        # Along a long pad it costs nothing.
+        self.assertEqual(self.levels(tht(shape="oval", size="1.6 3", drill="1 (offset 0 0.6)")), [])
+
+    def test_a_rounded_corner_counts(self):
+        def corner(shape: str, extra: str = "") -> list[str]:
+            return self.levels(tht(shape=shape, size="2 2", drill="1 (offset 0.24 0.24)", extra=extra))
+
+        self.assertEqual(corner("rect"), [])
+        self.assertEqual(corner("roundrect", "(roundrect_rratio 0.25)"), [])
+        self.assertEqual(corner("roundrect", "(roundrect_rratio 0.5)"), ["error"])
+
+    def test_a_hole_past_its_pad_has_no_ring(self):
+        self.assertIn("ring 0.000 mm", vb.hole_rings(self.board(tht(size="0.9 0.9")))[0][2])
+
+    def test_a_custom_pad_by_its_anchor(self):
+        def custom(size: str, anchor: str = "circle", drill: str = "1") -> list[tuple[str, str, str]]:
+            extra = f"(options (clearance outline) (anchor {anchor}))"
+            return vb.hole_rings(self.board(tht(shape="custom", size=size, drill=drill, extra=extra)))
+
+        self.assertEqual(custom("1.6 1.6"), [])
+        self.assertEqual(custom("2 2", "rect", "1 (offset 0.24 0.24)"), [])
+        self.assertEqual(len(custom("2 2", "circle", "1 (offset 0.24 0.24)")), 1)
+        (level, _, msg) = custom("1.2 1.2")[0]
+        self.assertEqual(level, "note")
+        self.assertIn("not measured", msg)
+
+    def test_shapes_it_cannot_measure_are_noted(self):
+        for shape, extra in (
+            ("trapezoid", "(rect_delta 0 0.5)"),
+            ("roundrect", "(roundrect_rratio 0.1) (chamfer_ratio 0.2) (chamfer top_left)"),
+            ("circle", '(padstack (mode front_inner_back) (layer "B.Cu" (size 1.1 1.1)))'),
+        ):
+            found = vb.hole_rings(self.board(tht(shape=shape, size="3 3", extra=extra)))
+            self.assertEqual([f[0] for f in found], ["note"], shape)
+            self.assertIn("not measured", found[0][2])
+
+    def heat(self, pad: str = "", net: str = "GND", number: str = "9", via_net: str = "GND", **kwargs) -> list[str]:
+        """A hole with a 0.1 mm ring, 1 mm off centre, in a 3 x 1 mm SMD pad unless `pad` says otherwise."""
+        hole = tht("9", size="0.5 0.5", drill=kwargs.pop("drill", "0.3"), at=kwargs.pop("at", "1 0"), net=via_net)
+        bigger = pad or smd(number, 0, 0, kwargs.get("rot", 0), 3, 1, net=net)
+        if not net:
+            bigger = bigger.replace(' (net "")', "")
+        return self.levels(hole, bigger, **kwargs)
+
+    def test_a_heat_via_does_not_count(self):
+        self.assertEqual(self.heat(), [])
+        self.assertEqual(self.heat(rot=90), [])  # the pad's angle in the file includes the footprint's
+        self.assertEqual(self.heat(net="", via_net=""), [])
+
+    def test_a_small_hole_that_is_no_heat_via_counts(self):
+        self.assertEqual(self.levels(tht(size="0.5 0.5", drill="0.3")), ["error"])  # no bigger pad
+        self.assertEqual(self.heat(net="VIN"), ["error"])
+        self.assertEqual(self.heat(net="", via_net="", number="1"), ["error"])
+        self.assertEqual(self.heat(at="1.3 0"), ["error"])  # 0.05 mm to the pad's edge
+        self.assertEqual(self.heat(at="0 1"), ["error"])  # beside it
+        self.assertEqual(self.heat(pad=smd("9", 0, 0, 0, 3, 1, net="GND").replace('"F.Cu" ', "")), ["error"])
+        self.assertEqual(self.heat(pad=tht("9", shape="rect", size="3 1", drill="0.4", net="GND")), ["error"])
+
+    def test_a_leads_hole_in_an_smd_pad_counts(self):
+        self.assertEqual(self.heat(drill="0.4"), [])
+        self.assertEqual(self.heat(drill="0.45"), ["error"])
+        self.assertEqual(self.heat(drill="oval 0.3 0.4"), ["error"])
+
+    def test_unfitted_parts_count_and_npth_and_vias_do_not(self):
+        thin = tht(size="1.2 1.2")
+        self.assertEqual(self.levels(thin, attr="through_hole dnp exclude_from_bom"), ["error"])
+        self.assertEqual(self.levels(thin.replace("thru_hole", "np_thru_hole")), [])
+        self.assertEqual(vb.hole_rings("(kicad_pcb " + via(0, 0) + ")"), [])
+
+    def test_holes_are_grouped_by_part_and_ring(self):
+        pads = [tht(str(i), size="1.2 1.2") for i in range(1, 9)] + [tht("9", size="1.4 1.4")]
+        found = vb.hole_rings(self.board(*pads))
+        self.assertEqual([(level, part) for level, part, _ in found], [("error", "J1"), ("note", "J1")])
+        self.assertTrue(
+            found[0][2].startswith("8 plated hole(s), pad 1, 2, 3, 4, 5, 6 ...: ring 0.100 mm"), found[0][2]
+        )
+        self.assertIn("(2 layers, 1 oz)", found[0][2])
+
+    def test_a_part_with_no_reference_goes_by_its_footprint(self):
+        text = self.board(tht(size="1.2 1.2"), ref="SSOP").replace('"Reference" "SSOP"', '"Reference" ""')
+        self.assertEqual(vb.hole_rings(text)[0][1], "SSOP")
+
+    def test_check_fails_below_the_minimum_and_notes_the_rest(self):
+        with tempfile.TemporaryDirectory() as d:
+            hw = Path(d)
+            (hw / "b.kicad_sch").write_text("(kicad_sch (version 20260306))\n")
+
+            def check(size: str, enforce: bool) -> tuple[list[str], str]:
+                (hw / "b.kicad_pcb").write_text(self.board(tht(size=size), attr="exclude_from_bom"))
+                return vb_check(hw, enforce)
+
+            problems, out = check("1.3 1.3", True)
+            self.assertEqual(len(problems), 1, out)
+            self.assertIn("prefab J1: 1 plated hole(s), pad 1: ring 0.150 mm, JLC's minimum is 0.18 mm", problems[0])
+            problems, out = check("1.4 1.4", True)
+            self.assertEqual(problems, [])
+            self.assertIn("prefab note: J1: 1 plated hole(s), pad 1: ring 0.200 mm, JLC recommends 0.25 mm", out)
+            problems, out = check("1.3 1.3", False)
+            self.assertEqual(problems, [])
+            self.assertIn("1 part(s) with a hole's copper ring below JLC's minimum", out)
+            self.assertIn("are ready to order", check("1.4 1.4", False)[1])
 
 
 STAMP_TEXT = """\t(gr_text "${SOURCE_STAMP}"

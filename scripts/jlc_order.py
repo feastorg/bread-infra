@@ -196,6 +196,7 @@ def order_sheet(repo: Path, out: Path, board: str, stamp: str) -> str:
         for v in vb.vias_in_pads(pcb)
         if v["paste"] and not vb.not_by_jlc(v, parts)
     ]
+    reasons += [f"{part}: {msg}" for level, part, msg in vb.hole_rings(pcb) if level == "error"]
 
     gerbers = f"`{board}_JLC_gerbers{'' if ready else '_NOT_FOR_ORDER'}.zip`"
     if bare:

@@ -66,6 +66,7 @@ table gives the closest.
 | Routing for Single-layer Boards   | All routing on the bottom layer                                                                                   |
 | Vias for Two-layer Boards         | Aim to keep traces on bottom later; use large enough vias (1 mm) with pads to allow for wire bridges if necessary |
 | Vias beside Pasted Pads           | The ring stays 0.15 mm or more from a pad that takes paste. Check again when a part changes side: KiCad's DRC does not flag it, the [pre-fab check](../../docs/jlc-ordering.md#order-form-settings) does |
+| Copper Ring of Plated Part Holes  | At least 0.25 mm on 2 layers, 0.20 mm on more, and 0.254 mm on a 2 oz board. JLC's minimum on 1 oz is 0.18 mm on 2 layers and 0.15 mm on more; for 2 oz it gives one figure ([capabilities](https://jlcpcb.com/capabilities/pcb-capabilities), "PTH annular ring", read 2026-12-24). The [pre-fab check](../../docs/jlc-ordering.md#copper-ring-of-a-parts-hole) fails below the minimum |
 | Power Planes for Two-layer Boards | Ground plane on top, dominant supply voltage on the bottom layer                                                  |
 | Plane Usage                       | Minimize use of planes due to redundant milling issues with CAM software                                          |
 
