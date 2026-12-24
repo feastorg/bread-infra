@@ -177,6 +177,7 @@ C26083,Resistor_SMD:R_0402_1005Metric,297e6a57714e0c8d,R0402,green,fits,axis,0,0
 C26096,Resistor_SMD:R_0603_1608Metric,64ce053f3782ba97,R0603,green,fits,axis,0,0.000,0.000,0.072,"n/a, not polarized",,2026-12-23
 C26751,Resistor_SMD:R_0603_1608Metric,64ce053f3782ba97,R0603,green,fits,axis,0,0.000,0.000,0.072,"n/a, not polarized",,2026-12-23
 C27643,Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm,ec3ade7f508c2cf2,TSSOP-24_L7.8-W4.4-P0.65-LS6.4-BL,green,fits,geometry,270,0.000,0.000,0.160,ok,,2026-12-18
+C28260,Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,e0284ecb351bb1b7,C0805,green,fits,axis,0,0.000,0.000,0.038,"n/a, not polarized",,2026-12-23
 C28323,Capacitor_SMD:C_0805_2012Metric,2034006fc014c74d,C0805,green,fits,axis,0,0.000,0.000,0.050,"n/a, not polarized",,2026-12-10
 C28323,Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,e0284ecb351bb1b7,C0805,green,fits,axis,0,0.000,0.000,0.038,"n/a, not polarized",,2026-12-15
 C29823,Capacitor_SMD:C_1206_3216Metric,4970a1e196597c56,C1206,green,fits,axis,0,0.000,0.000,0.118,"n/a, not polarized",,2026-12-23
@@ -360,6 +361,7 @@ C2060768,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,08b499deb709ed77,SOIC-8_L4.9-W3.9-P
 C2071056,KMLib_IC_SMD:SOIC_05WU-7_DIO,ba07d9cd0ad0cd85,TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL,green,fits,geometry,270,0.000,0.000,0.102,ok,,2026-12-10
 C2071056,KMLib_IC_SMD:SOIC_05WU-7_DIO-M,92d4b034be230e74,TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL,green,fits,geometry,270,0.000,0.000,0.203,ok,,2026-12-23
 C2074262,Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,abfb232bb12285dc,R1206,green,fits,axis,0,0.000,0.000,0.071,"n/a, not polarized",,2026-12-10
+C2078454,Resistor_SMD:R_1206_3216Metric,224f369b41695e6e,R1206,green,fits,axis,0,0.000,0.000,0.016,"n/a, not polarized",,2026-12-23
 C2443257,Capacitor_SMD:C_1206_3216Metric,4970a1e196597c56,C1206,green,fits,axis,0,0.000,0.000,0.118,"n/a, not polarized",,2026-12-10
 C2443257,Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder,20a437a3ed0e224a,C1206,green,fits,axis,0,0.000,0.000,0.030,"n/a, not polarized",,2026-12-23
 C2651951,Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm,ac759fd8405b7ad4,HVQFN-32_L5.0-W5.0-P0.50-TL-EP3.1,green,fits,geometry,0,0.000,0.000,0.030,ok,,2026-12-15
