@@ -18,10 +18,9 @@ Placement rows for four boards. A board takes them with the pin bump; no workflo
 
 ### Added
 
-- Placement rows for the resettable fuse of Slice_IOCT (C438899), the 0.5 W 3.3k input resistors
-  of Slice_IOAC (C55174875; EasyEDA has no footprint for it), the SMBJ30A (C83851) and the
-  LMR51606YFDBVR (C22439294) of can-nano-shield-fieldbus, and the 49.9k 0.1 % resistor of
-  Slice_FPSG (C469661).
+- Placement rows for the resettable fuse of Slice_IOCT (C438899), the 0.75 W 3.3k input resistors
+  of Slice_IOAC (C2089480), the SMBJ30A (C83851) and the LMR51606YFDBVR (C22439294) of
+  can-nano-shield-fieldbus, and the 49.9k 0.1 % resistor of Slice_FPSG (C469661).
 
 ### Changed
 

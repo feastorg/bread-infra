@@ -367,6 +367,7 @@ C2071056,KMLib_IC_SMD:SOIC_05WU-7_DIO,ba07d9cd0ad0cd85,TSOT-23-6_L2.9-W1.6-P0.95
 C2071056,KMLib_IC_SMD:SOIC_05WU-7_DIO-M,92d4b034be230e74,TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL,green,fits,geometry,270,0.000,0.000,0.203,ok,,2026-12-23
 C2074262,Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,abfb232bb12285dc,R1206,green,fits,axis,0,0.000,0.000,0.071,"n/a, not polarized",,2026-12-10
 C2078454,Resistor_SMD:R_1206_3216Metric,224f369b41695e6e,R1206,green,fits,axis,0,0.000,0.000,0.016,"n/a, not polarized",,2026-12-23
+C2089480,Resistor_SMD:R_1206_3216Metric,224f369b41695e6e,R1206,green,fits,axis,0,0.000,0.000,0.016,"n/a, not polarized",,2026-12-24
 C2443257,Capacitor_SMD:C_1206_3216Metric,4970a1e196597c56,C1206,green,fits,axis,0,0.000,0.000,0.118,"n/a, not polarized",,2026-12-10
 C2443257,Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder,20a437a3ed0e224a,C1206,green,fits,axis,0,0.000,0.000,0.030,"n/a, not polarized",,2026-12-23
 C2651951,Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.1x3.1mm,ac759fd8405b7ad4,HVQFN-32_L5.0-W5.0-P0.50-TL-EP3.1,green,fits,geometry,0,0.000,0.000,0.030,ok,,2026-12-15
@@ -419,4 +420,3 @@ C42411119,Inductor_SMD:L_Abracon_AOTA-B201610S,f5bfbc4067489feb,IND-SMD_L2.0-W1.
 C42411119,KMLib_Passives_SMD:Abracon_AOTA-B201610S,f5bfbc4067489feb,IND-SMD_L2.0-W1.6_AOTA-B201610S3R3-101-T,green,fits,axis,0,0.000,0.000,0.250,"n/a, not polarized",,2026-12-23
 C47023116,Capacitor_SMD:CP_Elec_6.3x7.7,d3dbe7e1d51ed95c,CAP-SMD_BD6.3-L6.6-W6.6-LS7.3-FD-H7.7,green,fits,polarity,0,0.000,0.000,0.030,ok,assumed KiCad pad 1 = +,2026-12-18
 C54102243,Resistor_SMD:R_1206_3216Metric,224f369b41695e6e,R1206,green,fits,axis,0,0.000,0.000,0.016,"n/a, not polarized",,2026-12-23
-C55174875,Resistor_SMD:R_1206_3216Metric,224f369b41695e6e,,unknown,no_data,none,,,,,unknown,EasyEDA has no footprint for this part,2026-12-24
