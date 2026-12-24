@@ -12,6 +12,29 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
+## v1.21.21 — 2026-12-23
+
+A placement row for Slice_SERV's supervisor under its own symbol, and rules in the Slice spec
+from this week's board reviews. A board takes the row with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: a row for C132016 (TLV803SDBZR) on
+  `Package_TO_SOT_SMD:SOT-23` with KiCad-Master-Lib's symbol, whose pin names differ from the
+  symbol Slice_SERV used before. Green, 180 degrees, like the row it joins.
+- `spec/slice/slice-interface-1.md` asks a Slice with its own supply terminal for a fuse at the
+  supply, and says why its own fuse and reverse protection do not help when two supplies share
+  a negative. It gives the bus socket's rating, 3 A per contact.
+- `spec/slice/firmware.md` says that nothing sent before a stop, a fault or a watchdog trip
+  ended may act after it, what a full receive buffer means, and that the command received last
+  counts.
+
+### Changed
+- The Slice pages follow Slice_IOAC (solder links, buffered e-stop) and Slice_SERV (a
+  supervisor on its stop buffer), and name the ten Slices whose firmware reads the e-stop
+  without a pull-up.
+
+---
+
 ## v1.21.20 — 2026-12-23
 
 Placement rows for Slice_RTDM's open-wire resistors and for Slice_STPC r3, and the
