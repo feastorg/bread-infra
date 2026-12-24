@@ -62,7 +62,8 @@ files the build made. Its first line is `Ready to order` or `DO NOT ORDER`, with
 - exceptions in a second manifest, which are not read: the repo has more than one of
   `slice.yaml`, `grain.yaml` and `loaf.yaml`, and only the first counts;
 - a part the pre-fab check finds not ready, a via in a pad with paste, a part's hole whose copper ring is
-  below JLC's minimum, or a pin too large for its hole;
+  below JLC's minimum, or a pin too large for its hole. What these two checks only note, and the parts
+  with no pin size, are under "Holes to check by hand" and do not block the order;
 - the CPL and the BOM do not name the same parts. KiBot cannot filter a footprint whose
   reference is blank or has no number, such as `REF**`, so it goes into the CPL unless it
   is excluded from position files.
@@ -432,13 +433,13 @@ The pins are in [`data/pin-sizes.csv`](../data/pin-sizes.csv), by MPN:
 | `solders` | the part that goes into the holes instead: a module's sockets, a fuse's clips. The other columns stay empty |
 | `width_mm`, `thickness_mm` | the pin at the largest its own tolerance allows; no thickness for a round pin. A drawing's general tolerance is not counted, and the note says so |
 | `diagonal_mm` | what the hole has to take |
-| `basis` | `sheet`, the maker's sheet; `model`, the maker's 3D model; `drawn`, a model someone else drew; `sister`, a similar part |
+| `basis` | `sheet`, the maker's sheet; `push fit`, the maker's sheet for a leg kinked to hold itself in the hole; `model`, the maker's 3D model; `drawn`, a model someone else drew; `sister`, a similar part |
 | `maker_hole_mm`, `source`, `note` | the hole the maker asks for, the maker and sheet title, and how the size was read |
 
 A pin too large fails the check when its size is from the maker's sheet, and is a note otherwise: get
 the sheet, then decide. It fails also where the hole is the maker's own size, because JLC may make that
-hole smaller: drill it larger. A part that is not in the table is named on one line and does not fail.
-Add a row when you choose a part with leads.
+hole smaller: drill it larger. A part that is not in the table is named on one line and does not fail,
+with its pads if only some are missing. Add a row when you choose a part with leads.
 
 **A module in a socket** keeps the module's MPN on the board. The table says what is soldered in: an
 Arduino Nano, a Pico, a Nucleo-32 and a Pololu 1182 have Sullins sockets. A board that solders in

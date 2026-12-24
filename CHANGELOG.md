@@ -28,7 +28,8 @@ The pre-fab check reads the copper ring of plated part holes, and whether each p
 - `data/pin-sizes.csv`: the pins of the fleet's parts with leads, by MPN, each with its source. A
   module's row names the socket that is soldered in; a `Socket` field on a symbol overrides it.
 - `jlc_order.py`: such a hole or pin is a reason for `DO NOT ORDER`, so `board_release.py` refuses to
-  release the board.
+  release the board. Notes and parts with no pin size are listed under "Holes to check by hand" and
+  do not block.
 - `spec/slice/design-constraints.md` and `docs/jlc-ordering.md`: the figures and their source.
 
 ### Changed

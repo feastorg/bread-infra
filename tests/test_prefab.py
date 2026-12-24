@@ -863,7 +863,7 @@ class PinFit(unittest.TestCase):
         self.assertEqual(self.levels("oval 3 1", "0.93"), ["error"])  # a round pin
 
     def test_only_a_makers_sheet_fails(self):
-        for basis in ("model", "drawn", "sister"):
+        for basis in ("push fit", "model", "drawn", "sister"):
             self.assertEqual(self.levels("1", "1", basis=basis), ["note"], basis)
 
     def test_the_message(self):
@@ -886,7 +886,9 @@ class PinFit(unittest.TestCase):
         self.assertTrue(found[0][2].startswith("2 plated hole(s), pad 1, G1:"))
         # A row for some pads leaves the others unknown.
         found, unknown = self.fits(tht("1"), tht("2"), tht("3"), table=table[:1])
-        self.assertEqual((len(found), unknown), (1, ["P1 (J1)"]))
+        self.assertEqual((len(found), unknown), (1, ["P1 (J1 pad 2/3)"]))
+        self.assertEqual(self.fits(tht("1"), tht("2"), tht("2"), table=table[:1])[1], ["P1 (J1 pad 2)"])
+        self.assertEqual(self.fits(tht("1"), tht("2"), table=[])[1], ["P1 (J1)"])
 
     def test_a_pattern_and_an_exact_row(self):
         table = [pin("P*", "1.5"), pin("P1", "0.5")]
@@ -930,6 +932,14 @@ class PinFit(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertIn("1 part(s) with a hole whose pin size is not in the table: NOT-FILED (J1)", out)
 
+    def test_a_kinked_leg_is_noted(self):
+        """The shield legs of PJ-063AH, 0.7 mm over the kink, in the maker's own 2.5 x 1.0 mm slot."""
+        pads = [tht(n, size="4 4", drill=d) for n, d in (("1", "oval 3 1"), ("2", "oval 2.3 1"), ("MP", "oval 1 2.5"))]
+        found, unknown = self.fits(*pads, fields={"MPN": "PJ-063AH"})
+        self.assertEqual(([f[:2] for f in found], unknown), ([("note", "J1")], []))
+        self.assertIn("pad MP: slot 2.5 x 1 mm, room for 2.097 mm", found[0][2])
+        self.assertIn("(PJ-063AH, push fit, maker's sheet size; the maker asks for 2.5 x 1.0 mm)", found[0][2])
+
 
 class PinTable(unittest.TestCase):
     def setUp(self):
@@ -959,9 +969,19 @@ class PinTable(unittest.TestCase):
             ("2.54-2*8P", "2.54-2*8P", "0.64"),
             ("PREC005SAAN-RC", "PREC005SAAN-RC", "0.64"),
             ("B4B-XH-A(LF)(SN)", "B4B-XH-A(LF)(SN)", "0.64"),
+            ("PEC03SAAN", "PEC03SAAN", "0.64"),
+            ("PEC36DAAN", "PEC36DAAN", "0.64"),
         ):
             found, rows = vb.pin_rows(mpn, self.rows)
             self.assertEqual((found, rows[0]["width_mm"]), (name, width))
+
+    def test_a_pattern_takes_no_other_makers_part(self):
+        for encoder in ("PEC11R-4215F-S0024", "PEC12R-4222F-S0024", "PEC16-4220F-S0024"):
+            self.assertEqual(vb.pin_rows(encoder, self.rows)[1], [], encoder)
+
+    def test_the_two_way_xh_header_has_its_own_hole(self):
+        holes = [vb.pin_rows(f"B{n}B-XH-A(LF)(SN)", self.rows)[1][0]["maker_hole_mm"] for n in (2, 3, 12)]
+        self.assertEqual(holes, ["1.0 +/-0.05", "0.9 +0.1", "0.9 +0.1"])
 
 
 STAMP_TEXT = """\t(gr_text "${SOURCE_STAMP}"

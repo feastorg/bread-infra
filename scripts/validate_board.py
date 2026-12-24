@@ -1380,9 +1380,11 @@ def hole_rings(text: str) -> list[tuple[str, str, str]]:
 
 HOLE_UNDER_MM = 0.08  # JLC's finished plated hole is +0.13 / -0.08 mm, on the page RING_1OZ_2_LAYERS names
 PIN_TABLE = Path(__file__).resolve().parent.parent / "data" / "pin-sizes.csv"
-# The table's `basis`: what its size comes from. Only a maker's sheet fails a board.
+# The table's `basis`: what its size comes from. Only a maker's sheet fails a board, and not for a leg that is kinked
+# to hold itself in the hole.
 PIN_BASIS = {
     "sheet": "maker's sheet",
+    "push fit": "push fit, maker's sheet",
     "model": "maker's 3D model",
     "drawn": "a drawn model, not the maker's",
     "sister": "a sister part's",
@@ -1410,14 +1412,15 @@ def pin_room(length: float, width: float, thickness: float) -> float:
 def pin_fits(hw: Path, table: list[dict] | None = None) -> tuple[list[tuple[str, str, str]], list[str]]:
     """The plated part holes that a pin may not go into, with the hole HOLE_UNDER_MM small, as hole_rings gives them:
     level "error" when the pin's size is from the maker's sheet, else "note". And the MPNs, with their references,
-    that have a plated hole with no pin in data/pin-sizes.csv. The part in the holes is the symbol's `Socket` field,
-    else its MPN. Parts that are not fitted or have no MPN, and heat vias, are left out."""
+    that have a plated hole with no pin in data/pin-sizes.csv, with the pads when other pads of the part have one. The
+    part in the holes is the symbol's `Socket` field, else its MPN. Parts that are not fitted or have no MPN, and heat
+    vias, are left out."""
     if table is None:
         with PIN_TABLE.open(encoding="utf-8", newline="") as f:
             table = list(csv.DictReader(f))
     symbols = _symbol_fields(hw)
     found: dict[tuple[str, str, str], list[str]] = {}
-    unknown: dict[str, list[str]] = {}
+    unknown: dict[str, dict[str, list[str]]] = {}
     for pcb in sorted(hw.glob("*.kicad_pcb")):
         for fp in _kids(parse_sexpr(pcb.read_text(errors="ignore")), "footprint"):
             props = {p[1]: p[2] for p in _kids(fp, "property") if len(p) > 2}
@@ -1435,8 +1438,9 @@ def pin_fits(hw: Path, table: list[dict] | None = None) -> tuple[list[tuple[str,
                 row = next((r for r in rows if number in r["pads"].split()), None)
                 row = row or next((r for r in rows if not r["pads"]), None)
                 if row is None:
-                    if ref not in unknown.setdefault(name, []):
-                        unknown[name].append(ref)
+                    pads = unknown.setdefault(name, {}).setdefault(ref, [])
+                    if rows and number not in pads:
+                        pads.append(number)
                     continue
                 long, short = max(dims) - HOLE_UNDER_MM, min(dims) - HOLE_UNDER_MM
                 wide = float(row["width_mm"])
@@ -1459,7 +1463,11 @@ def pin_fits(hw: Path, table: list[dict] | None = None) -> tuple[list[tuple[str,
                 msg = f"{hole}, for a pin of {pin} ({name}, {PIN_BASIS[row['basis']]} size{asks})"
                 level = "error" if row["basis"] == "sheet" else "note"
                 found.setdefault((level, ref, msg), []).append(number)
-    return _grouped(found), [f"{name} ({', '.join(refs)})" for name, refs in sorted(unknown.items())]
+    names = []
+    for name, refs in sorted(unknown.items()):
+        where = [f"{ref} pad {'/'.join(pads)}" if pads else ref for ref, pads in refs.items()]
+        names.append(f"{name} ({', '.join(where)})")
+    return _grouped(found), names
 
 
 def jlc_alignment(hw: Path) -> list[str]:
