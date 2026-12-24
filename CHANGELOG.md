@@ -10,6 +10,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+
+- Placement rows for the 0.5 W 1206 resistors of Slice_IOCT: 3.9k C414912, and 2.7k C54102243
+  with C20166752 as a second source.
+
 ---
 
 ## v1.21.21 — 2026-12-23
