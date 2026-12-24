@@ -10,6 +10,18 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.16 — 2026-12-23
+
+A placement row for nano-2354b's inductor on its new footprint, and the templates at v1.21.15.
+A board takes it with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: a row for C42411119 (AOTA-B201610S3R3-101-T) on
+  `KMLib_Passives_SMD:Abracon_AOTA-B201610S`, green at 0 degrees. KiCad's own footprint for it is
+  newer than the KiCad 10.0.4 image that CI runs.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.15`, so a new board starts on the release.
@@ -30,8 +42,8 @@ no workflow changes.
 
 ## v1.21.14 — 2026-12-23
 
-Placement rows for nano-g431 and the SMAJ18A, and the templates at v1.21.13. A board takes
-them with the pin bump; no workflow changes.
+Placement rows for the STM32G431CBU6 and the SMAJ18A, and the templates at v1.21.13. A board
+takes them with the pin bump; no workflow changes.
 
 ### Added
 - `data/jlc-placement.csv`: rows for C529356 (STM32G431CBU6), C76884 (BLM15AG601SN1D), C25767
