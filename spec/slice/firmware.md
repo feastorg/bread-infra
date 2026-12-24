@@ -218,7 +218,9 @@ in the contracts (`bread_watchdog.h`). The trip action is per family.
 - Numeric arguments are parsed strictly. The whole token must parse, values
   must be finite and in range, and anything else is refused with no change.
 - A serial command never bypasses a check that the CRUMBS path applies.
-- Each main-loop pass handles at most one serial line.
+- Each main-loop pass handles at most one serial line. A line ends with LF or CR LF.
+- A command takes exactly the numbers it uses. With more or fewer it is refused: two
+  lines whose line end was lost, such as `1,1` and `1,15`, are then no command.
 - **Nothing sent before a hold ended acts after it, except an `OFF` (next rule).** A
   hold is a stop, a latched fault or a watchdog trip. A command sent without its line end stays in the
   buffer through a hold, and the next line end then runs it: relays closed and
@@ -226,40 +228,89 @@ in the contracts (`bread_watchdog.h`). The trip action is per family.
   before that moment is stale, whether the firmware has read it or it still waits
   in the receive buffer. A line with a stale byte is refused, with an answer that
   says to send it again. Clearing the line in hand at the stop is not enough.
-- **An `OFF` always counts.** An `OFF` is a complete, valid line that can only take
+- **An `OFF` always counts.** An `OFF` is a complete, valid command that can only take
   outputs to the state an e-stop gives them, such as `OFF`, `OFF 3` or `SET 2 OFF`.
   It is the one exception to the rule above: it is obeyed even when it is stale, and
   even when a newer command came over the other link, because refusing it leaves the
   outputs driven. It clears no stop, fault or latch, and starts nothing. A setpoint,
   speed, ramp, brake or direction is not an `OFF`, not even at zero: a Slice that has
-  only those needs an `OFF` command. Input dropped after a full buffer stays dropped.
+  only those needs an `OFF` command.
+
+  It counts at the end of any line, whatever stands before it: half a line that was
+  cut, a line that is too long, or one with a zero byte. With anything but spaces
+  behind it, it is no `OFF`. After a full receive buffer other input stays dropped,
+  but an `OFF` at the end of a line still counts if anything but serial can turn an
+  output on in that time, such as I2C. If only serial can, the outputs are already
+  off, and the `OFF` may be dropped too.
+
+  An `OFF` that covers one output must not hide another one on the same line behind a
+  normal reply. When two are joined, as in `OFF 1OFF 2`, or have a damaged line end
+  between them, turn off every output they name, or all of them.
+- **A line that stops for 5 s before its end is dropped,** and the Slice says so. An
+  `OFF` that waits like that is obeyed. Do both when the 5 s are over, not at the next
+  byte. Take one `Serial.available()` for this check and read only that many bytes: a
+  byte that arrives between two calls gets past it and completes the old line. If
+  the rest of a dropped line can look like a command, as of `0,1,15` the `1,15`, refuse
+  everything up to the next line end but an `OFF`.
 - During a hold, a command that clears it, a setting or a query is taken only if
   all of its bytes came after the hold began. The clear itself is not stale.
 - Once the receive buffer has been full, bytes are lost, and what is left can join
   up into a command that was never sent. The outputs, if the Slice has any, go to
-  their safe state, and input is dropped until the line has been idle for 100 ms.
+  their safe state, and input, except such an `OFF`, is dropped until the line has
+  been idle for 100 ms. If the buffer fills up again in that time, the outputs go to
+  their safe state again.
 - A stop, a fault or a clear leaves no target behind: outputs wait for a new
   command. With two command links, the command received last counts, whichever
-  link it came over.
+  link it came over, except an `OFF`, which always counts.
 
 Strict parsing and one line per pass are true in both Slices
 (Slice_DCMT#60 and #49, Slice_RLHT#51 and #39). The second rule is not yet:
 some commands are still implemented separately for serial and CRUMBS
 ([feastorg/.github#3](https://github.com/feastorg/.github/issues/3)).
 
-**Not yet met:** the rules on half-sent lines and on a full receive buffer.
-On main at 2026-12-24, Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_RLHT,
-Slice_SERV and Slice_STEP follow them. Slice_DCMT does not. Three sketches take
-serial lines but switch no output: Slice_LVAI, Slice_THRM_31855 and Slice_VCDC.
-None of the three refuses a half-sent line, and only Slice_VCDC drops input after
-a full buffer.
+**Not yet met by every Slice.** Who follows the rules on holds, `OFF`, cut lines and a
+full receive buffer, on main at 2026-12-24: Slice_BUCK, Slice_HEAT, Slice_LEPD,
+Slice_RLAY, Slice_SERV and Slice_STEP, with one gap: Slice_LEPD, Slice_RLAY, Slice_SERV
+and Slice_STEP take a setting or a query that was begun before a stop and ends during
+it. It moves nothing.
 
-Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_STEP obey a
-stale `OFF`; on Slice_STEP that is any number other than 0 to 3.
+- Slice_STEP: a stop is `OFF`, or a number other than 0 to 3, also with more numbers
+  behind it: `9,1,15` stops. Only `OFF` counts behind other text, up to the next line end
+  after a cut, or during a `3` move.
+- Two `OFF`s on one line, also with a damaged line end between them, as in
+  `OFF 1;OFF 2`: Slice_HEAT turns both heaters off, Slice_SERV stops all servos and
+  Slice_RLAY opens each relay they name. On Slice_BUCK, Slice_LEPD and Slice_STEP an
+  `OFF` always means all.
+- An `OFF` with a command behind it on the same line, such as `OFF 1;1,60,0`, is
+  refused with an error, on Slice_BUCK with the help text. Send it again.
+- Slice_BUCK also takes CR alone as a line end. On the others no line ends with it.
 
-Slice_DCMT and Slice_RLHT have no `OFF` command. Slice_RLHT takes `R1TEMP=0`,
-`R2TEMP=0`, `R1TIME=0`, `R2TIME=0` and `MODE=CLOSED_LOOP` at the end of a cut or too
-long line.
+**Slice_RLHT** follows them but for `OFF`, a command it does not have. It takes
+`R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`, `R2TIME=0` and `MODE=CLOSED_LOOP` at the end of a
+cut or too long line. `MODE=CLOSED_LOOP` turns the heaters off only from open loop. On
+main at 2026-12-24 (caf69c3):
 
-**Slice_RLHT, on main at 2026-12-24 (caf69c3):** a stale one of these five is refused
-like any other line. Send it again after a stop.
+- Such a line is refused when it is stale or has a zero byte behind the command, and
+  dropped when it stops for 5 s before its end or comes after a full receive buffer.
+  Send it again.
+- Of two on one line only the last counts.
+- If the buffer fills up again while input is dropped, the heaters do not go off again.
+- The 5 s check has a gap until
+  [feastorg/Slice_RLHT#137](https://github.com/feastorg/Slice_RLHT/pull/137): it runs
+  only when the next byte comes, and a byte that arrives between its two
+  `Serial.available()` calls still completes the old line.
+
+**Slice_DCMT follows none of them** (main at 2026-12-24, 358f306):
+
+- It has no `OFF`. `BRAKE1=1` and `BRAKE2=1` come nearest, for one motor each, and are
+  refused behind half a cut line.
+- It runs a line that was begun before a hold ended. During the hold itself it refuses
+  what could move a motor.
+- It does not notice a full receive buffer: what is left can join up into a command.
+- Half a line waits for its end for ever.
+- Of a line over 63 characters it runs the first 63, and of a line with a zero byte the
+  part before it, without saying so.
+
+Three sketches take serial lines but switch no output: Slice_LVAI, Slice_THRM_31855 and
+Slice_VCDC. None of the three refuses a half-sent line or drops one that stops, and only
+Slice_VCDC drops input after a full buffer.

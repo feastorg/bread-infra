@@ -18,6 +18,10 @@ The pre-fab check reads the copper ring of plated part holes, and whether each p
 
 ### Added
 
+- `spec/slice/firmware.md`: an `OFF` counts at the end of any line, also a cut one, and after a full
+  receive buffer where I2C can turn an output on. A line that stops for 5 s before its end is dropped
+  when the 5 s are over. Two `OFF`s on one line turn off all they name. A command takes exactly the
+  numbers it uses. The page says which sketches follow this, and what Slice_DCMT does not do.
 - `validate_board.py --prefab` fails when the copper ring round a part's plated hole is below JLC's
   minimum for the board's layers and copper weight, and notes one below the recommended value. Heat
   vias inside a bigger pad of the same net do not count. Without `--prefab` it is a count on the
