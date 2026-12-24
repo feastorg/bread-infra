@@ -10,6 +10,11 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Changed
+
+- The workflow templates pin v1.21.22.
+- `spec/slice/formats.yaml` names the current board commits of the five templates.
+
 ---
 
 ## v1.21.22 — 2026-12-23
