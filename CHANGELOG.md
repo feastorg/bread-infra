@@ -14,8 +14,8 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## v1.21.19 — 2026-12-23
 
-Placement rows for Slice_SERV's e-stop buffer, and the templates at v1.21.18. A board takes
-the rows with the pin bump; no workflow changes.
+Placement rows for Slice_SERV's e-stop buffer, half-ounce inner copper in the order sheet,
+and the templates at v1.21.18. A board takes them with the pin bump; no workflow changes.
 
 ### Added
 - `data/jlc-placement.csv`: rows for C132016 (TLV803SDBZR) on
@@ -25,6 +25,10 @@ the rows with the pin bump; no workflow changes.
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.18`, so a new board starts on the release.
+
+### Fixed
+- `scripts/jlc_order.py` knows 0.0152 mm inner copper as 0.5 oz. A board on a JLC stackup
+  with it, such as JLC04161H-7628, got an order sheet that said DO NOT ORDER.
 
 ---
 

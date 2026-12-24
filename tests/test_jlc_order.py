@@ -204,6 +204,16 @@ class OrderSheet(unittest.TestCase):
         self.layer("In2.Cu")["Thickness"] = 0.07
         self.assertEqual(self.reasons(self.lines()), ["Inner copper weight: In1.Cu 1 oz, In2.Cu 2 oz"])
 
+    def test_half_ounce_inner_copper(self):
+        self.job["GeneralSpecs"].update(LayerNumber=4)
+        for name in ("In1.Cu", "In2.Cu"):
+            self.job["MaterialStackup"].append({"Type": "Copper", "Thickness": 0.0152, "Name": name})
+        lines = self.lines()
+        self.assertEqual(lines[0], "Ready to order")
+        self.assertIn("- Inner copper weight: 0.5 oz", lines)
+        self.layer("In1.Cu")["Thickness"] = self.layer("In2.Cu")["Thickness"] = 0.02
+        self.assertEqual(self.reasons(self.lines()), ["Inner copper weight: UNKNOWN WEIGHT (0.02 mm)"])
+
     def test_parts_to_check_in_the_preview_are_named(self):
         self.write("JLC_alignment", 'ref,result\nR1,ok\nU1,"ok, check it in JLC\'s preview"\n')
         self.assertIn("- Check first in JLC's preview: U1", self.lines())
