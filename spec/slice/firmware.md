@@ -212,6 +212,6 @@ serial lines but switch no output: Slice_LVAI, Slice_THRM_31855 and Slice_VCDC.
 None of the three refuses a half-sent line, and only Slice_VCDC drops input after
 a full buffer.
 
-Slice_SERV alone obeys a stale `OFF`. Slice_BUCK, Slice_LEPD and Slice_RLAY have an
-`OFF` but refuse a stale one. Slice_DCMT, Slice_HEAT, Slice_RLHT and Slice_STEP
-have no `OFF` command.
+Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_STEP obey a
+stale `OFF`; on Slice_STEP that is any number other than 0 to 3. Slice_DCMT and
+Slice_RLHT have no `OFF` command.
