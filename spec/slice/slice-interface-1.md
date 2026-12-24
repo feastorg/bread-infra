@@ -85,7 +85,7 @@ INT and SYNC.
   slot and chain connector, through an 8 A fuse (F1) and a P-channel FET
   against reverse polarity (Q1). +12V that arrives through a chain connector
   passes neither.
-- **Not defined:** the current a slot may draw (36 of the 40 Slices record
+- **Not defined:** the current a slot may draw (38 of the 40 Slices record
   their bus socket's part number, PPTC101LGBN-RC, and Loaf_x004 its headers',
   but no pin rating is on record here), the supply's tolerance, and whether a
   Slice may be inserted with the Loaf powered.
