@@ -19,10 +19,11 @@ workflow changes.
 
 ### Added
 
-- `spec/slice/firmware.md`: how to tell an older board without an e-stop buffer, and what to expect
-  of it.
+- `spec/slice/firmware.md`: how to tell a board made from older files, which may have no e-stop
+  buffer, and what to expect of it.
 - `spec/slice/design-constraints.md`: a part keeps 0.7 mm from pads that are soldered by hand after
-  JLC's placement, and a via keeps 0.15 mm from a pasted pad, also when a part changes side.
+  JLC's placement, and a via keeps 0.15 mm from a pasted pad, also when a part changes side. The
+  boards that do not meet the first are named.
 - `templates/slice-README.md`: what a sketch must not do with D2.
 
 ### Changed
@@ -31,6 +32,8 @@ workflow changes.
   holding the other Slices at run, but the Slice itself then misses a stop.
 - `spec/slice/formats.md`, `slice-interface-1.md` and `stacking.md`: every Slice has the enable
   divider. +5V can still overshoot on boards made from older files.
+- `spec/slice/firmware.md`: Slice_RLHT follows the rules on half-sent lines and on a full receive
+  buffer.
 - `spec/slice/formats.yaml` names the current commits of the Pico templates.
 - The workflow templates pin v1.21.28.
 

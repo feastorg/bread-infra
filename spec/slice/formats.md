@@ -107,8 +107,8 @@ testing page of Slice_TEMP_NANO_S2L has the step that measures the peak.
 
 **Which boards have it.** All 40 Slices have the divider on main since 2026-12-24. The diode is on
 Slice_TEMP_NANO_S2L, both Nucleo templates and the four PRTO boards only. A board made from older
-files has neither: with the power off, U1's pin 2 then reads 0 Ω to +12V, and 100 kΩ with the
-divider. **If any Slice on the Loaf lacks the divider, unplug USB from every Slice before you switch
+files has neither. With the power off, U1's pin 2 then reads 0 Ω to +12V. With the divider it reads
+tens of kΩ, up to 100 kΩ. **If any Slice on the Loaf lacks the divider, unplug USB from every Slice before you switch
 the Loaf off, and plug it in again only when the Loaf is on.**
 
 ## Exceptions

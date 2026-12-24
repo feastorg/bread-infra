@@ -148,17 +148,15 @@ stops by pulling the line LOW, or by cutting the Loaf's power.
 
 ### Older boards without a buffer
 
-Slice_TEMP_NANO_S2L, the four PRTO boards, Slice_SOLR and the 17 Slices below got the buffer
-on 2026-12-24. A board made from older files has D2 on the bus line through 1 kOhm:
-Slice_ACAR_L2L, Slice_ACAR_S2L, Slice_AOEM, Slice_AQDO, Slice_AQEC, Slice_AQOR,
-Slice_AQPH, Slice_IAQM, Slice_LEPD, Slice_LOAD, Slice_LVAI, Slice_RTDM, Slice_THMX,
-Slice_THRM_31855, Slice_THRM_31856, Slice_VCAC and Slice_VCDC.
+Every Nano Slice has the buffer on main since 2026-12-24. A board made from older
+files may not have one, whichever Slice it is: D2 is then on the bus line through
+1 kOhm or directly.
 
-**To tell one,** take the Slice off the Loaf, pull the Nano out if it is in sockets,
-and measure from pin 6 of the bus socket to the Nano's D2:
+**To tell,** take the Slice off the Loaf, with no USB, and measure from pin 6 of the
+bus socket to the Nano's D2. The Nano can stay in:
 
-- about 1 kOhm: no buffer;
-- far more: there is a buffer, a 5-pin 74LVC1G17 between two 1 kOhm resistors.
+- about 1 kOhm or less, down to 0 Ohm: no buffer;
+- over 100 kOhm: there is a buffer, a 5-pin 74LVC1G17 between two 1 kOhm resistors.
 
 On a board without a buffer:
 
@@ -198,8 +196,10 @@ drives D13 as an input to the Nano, the two outputs fight until the boot loader
 is done, and a series resistor limits the current: Slice_USBP (R50) and Slice_DCMT (R27)
 have 430 Ohm, at most 12 mA from 5 V.
 
-Slice_RLHT meets the safe-level rule: each relay output drives an optocoupler
-LED (TCMT1100) through 180 Ohm, and an undriven pin lights nothing. Slice_DCMT's
+Slice_RLHT meets the safe-level rule. On its current board 100 kOhm holds HTR_EN low,
+which opens both relays and takes the supply from the triac's gate drive. On its older
+boards each relay output drives an optocoupler LED (TCMT1100) through 180 Ohm, and an
+undriven pin lights nothing. Slice_DCMT's
 current board meets it too: 10 kOhm to +5V holds each BRAKE line high, and an inverter turns
 that into a low INH on both half-bridges of the channel, which is off. Each PWM
 line has 100 kOhm to ground. Its G2 boards do not: the PWM, DIRECTION and BRAKE
@@ -247,12 +247,14 @@ some commands are still implemented separately for serial and CRUMBS
 ([feastorg/.github#3](https://github.com/feastorg/.github/issues/3)).
 
 **Not yet met:** the rules on half-sent lines and on a full receive buffer.
-On main at 2026-12-24, Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV
-and Slice_STEP follow them. Slice_DCMT and Slice_RLHT do not. Three sketches take
+On main at 2026-12-24, Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_RLHT,
+Slice_SERV and Slice_STEP follow them. Slice_DCMT does not. Three sketches take
 serial lines but switch no output: Slice_LVAI, Slice_THRM_31855 and Slice_VCDC.
 None of the three refuses a half-sent line, and only Slice_VCDC drops input after
 a full buffer.
 
 Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_STEP obey a
 stale `OFF`; on Slice_STEP that is any number other than 0 to 3. Slice_DCMT and
-Slice_RLHT have no `OFF` command.
+Slice_RLHT have no `OFF` command. Slice_RLHT takes `R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`,
+`R2TIME=0` and `MODE=CLOSED_LOOP` also at the end of a cut or too long line, but
+refuses a stale one like any other line.

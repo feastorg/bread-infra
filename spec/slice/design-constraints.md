@@ -24,7 +24,7 @@
 | Surface-mount Components     | On the top layer. Boards on core v1 still have the buck converter on the bottom; it moves to the top in r2             |
 | Component Sizing Constraints | Components should be grouped by sub-circuit, with large components on the top layer and clearance for heat dissipation |
 | Standard Components          | Arduino Nano, interface connector, power filtering capacitors                                                          |
-| Hand-soldered Pads           | The body of any part JLC places stays 0.7 mm or more from a pad that is soldered by hand afterwards, such as the Nano's sockets, so that the iron fits |
+| Hand-soldered Pads           | The body of a part JLC places stays 0.7 mm or more from a pad that is soldered by hand afterwards on the same side, so that the iron fits. **Not yet met** at the Nano's pads: Slice_THRM_31855 (U7, R7) and Slice_THRM_31856 (U9, R39), from 0.5 mm. At other hand-soldered pads: Slice_DCMT, Slice_IOCT, Slice_LVAI, Slice_RLHT, Slice_STEP and both THRM, from 0.24 mm |
 
 ## Routing and Layer Constraints
 
