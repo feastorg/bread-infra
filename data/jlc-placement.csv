@@ -136,6 +136,7 @@ C25105,Resistor_SMD:R_0402_1005Metric,297e6a57714e0c8d,R0402,green,fits,axis,0,0
 C25117,Resistor_SMD:R_0402_1005Metric,297e6a57714e0c8d,R0402,green,fits,axis,0,0.000,0.000,0.077,"n/a, not polarized",,2026-12-15
 C25741,Resistor_SMD:R_0402_1005Metric,297e6a57714e0c8d,R0402,green,fits,axis,0,0.000,0.000,0.077,"n/a, not polarized",,2026-12-15
 C25744,Resistor_SMD:R_0402_1005Metric,297e6a57714e0c8d,R0402,green,fits,axis,0,0.000,0.000,0.077,"n/a, not polarized",,2026-12-15
+C25767,Resistor_SMD:R_0402_1005Metric,297e6a57714e0c8d,R0402,green,fits,axis,0,0.000,0.000,0.077,"n/a, not polarized",,2026-12-23
 C25782,Resistor_SMD:R_0402_1005Metric,297e6a57714e0c8d,R0402,green,fits,axis,0,0.000,0.000,0.077,"n/a, not polarized",,2026-12-15
 C25803,Resistor_SMD:R_0603_1608Metric,64ce053f3782ba97,R0603,green,fits,axis,0,0.000,0.000,0.072,"n/a, not polarized",,2026-12-23
 C25803,Resistor_SMD:R_0603_1608Metric_Pad0.98x0.95mm_HandSolder,c8ae17bc309eb747,R0603,green,fits,axis,0,0.000,0.000,0.159,"n/a, not polarized",,2026-12-23
@@ -187,6 +188,7 @@ C70077,Fuse:Fuse_1206_3216Metric,cbf81993336b2a2b,F1206,green,fits,axis,0,0.000,
 C70462,Capacitor_SMD:C_1206_3216Metric,4970a1e196597c56,C1206,green,fits,axis,0,0.000,0.000,0.118,"n/a, not polarized",,2026-12-23
 C70462,Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder,20a437a3ed0e224a,C1206,green,fits,axis,0,0.000,0.000,0.030,"n/a, not polarized",,2026-12-23
 C76683,Capacitor_SMD:C_1210_3225Metric,86c4a01949ba2400,C1210,green,fits,axis,0,0.000,0.000,0.042,"n/a, not polarized",,2026-12-23
+C76884,Inductor_SMD:L_0402_1005Metric,b9fe764bdba48dd3,L0402,green,fits,axis,0,0.000,0.000,0.065,"n/a, not polarized",,2026-12-23
 C78541,Package_TO_SOT_SMD:SOT-353_SC-70-5,a358101086a6fa4a,SC-70-5_L2.1-W1.3-P0.65-LS2.1-BR,green,fits,geometry,180,0.053,0.000,0.257,ok,,2026-12-15
 C78740,Diode_SMD:D_SOD-323_HandSoldering,22a85fdc3529368f,SOD-323_L1.8-W1.3-LS2.5-RD,green,fits,polarity,0,0.000,0.000,0.078,ok,,2026-12-23
 C78741,Diode_SMD:D_SOD-123F,a8df78db729c0d58,SOD-123_L2.8-W1.8-LS3.7-FD,yellow,fits,polarity,180,0.000,0.000,0.300,"ok, JLC's pin-1 mark is on the other terminal","JLC's pin-1 marker will sit on the other terminal; numbering difference, not a rotation error; do not renumber the footprint",2026-12-23
@@ -231,6 +233,7 @@ C139356,Package_SO:SSOP-8_2.95x2.8mm_P0.65mm,3e81065f7bff9398,MSOP-8_L2.9-W2.8-P
 C139441,KMLib_IC_SMD:DIODE_SOD-523_DIO,0e86ba7c1e9f77fe,SOD-523_L1.2-W0.8-LS1.6-RD,green,fits,polarity,0,0.000,0.000,0.102,ok,,2026-12-23
 C143318,KMLib_IC_SMD:SOIC127P1032X265-20N,e5d67dbf18d397b0,SOIC-20_L13.0-W7.6-P1.27-LS10.3-BL,green,fits,geometry,270,0.000,0.000,0.018,ok,,2026-12-23
 C145431,Diode_SMD:D_1206_3216Metric_Pad1.42x1.75mm_HandSolder,e23cd566e440f818,SOD-80_L3.5-W1.5-RD,green,fits,polarity,0,0.000,0.000,0.278,ok,,2026-12-10
+C148219,Diode_SMD:D_SMA,0d98d7a760c8619c,SMA_L4.4-W2.6-LS5.0-RD,green,fits,polarity,0,0.000,0.000,0.193,ok,,2026-12-23
 C148220,Diode_SMD:D_SMA,0d98d7a760c8619c,SMA_L4.3-W2.6-LS5.2-RD,green,fits,polarity,0,0.000,0.000,0.200,ok,,2026-12-15
 C149504,Resistor_SMD:R_0805_2012Metric,291cd86a603c3a1f,R0805,green,fits,axis,0,0.000,0.000,0.087,"n/a, not polarized",,2026-12-10
 C149504,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-10
@@ -286,6 +289,7 @@ C488936,Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,abfb232bb12285d
 C511066,Inductor_SMD:L_Vishay_IHLP-2525,eacd11b52c650b80,IND-SMD_L6.9-W6.5,green,fits,axis,0,0.000,0.000,0.271,"n/a, not polarized",,2026-12-23
 C527448,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,015a9fbb15cdc1da,SOIC-16_L9.9-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.261,ok,,2026-12-18
 C527684,Package_TO_SOT_SMD:TSOT-23-6,05abb837bd8aa5e5,SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL,green,fits,geometry,270,0.000,0.000,0.012,ok,,2026-12-15
+C529356,Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm,0f818e0f289e403a,VQFN-48_L7.0-W7.0-P0.50-BL-EP5.5,green,fits,geometry,270,0.000,0.000,0.037,ok,,2026-12-23
 C576517,Capacitor_SMD:C_1210_3225Metric,86c4a01949ba2400,C1210,green,fits,axis,0,0.000,0.000,0.042,"n/a, not polarized",,2026-12-10
 C601102,Resistor_SMD:R_1206_3216Metric,224f369b41695e6e,R1206,green,fits,axis,0,0.000,0.000,0.016,"n/a, not polarized",,2026-12-23
 C623706,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,4923a7789f5f58c3,SOIC-8_L4.9-W3.8-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.297,ok,,2026-12-23
