@@ -10,8 +10,16 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.28 — 2026-12-24
+
+One placement row for Slice_RLHT, and the slice pages for the new e-stop pins and the 5 V buck. No
+workflow changes.
+
 ### Added
 
+- A placement row for the 1 A fuse of Slice_RLHT (C3164649).
 - `spec/slice/firmware.md`: the e-stop pin has no default role in the SDK or the core, is never an
   output and has no pull-up. One unbuffered Slice that drives it holds the whole stack at run.
 - `spec/slice/formats.md`: the core's 5 V buck, with the diode that keeps USB off the bus, the enable
