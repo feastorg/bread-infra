@@ -10,6 +10,17 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.20 — 2026-12-23
+
+Placement rows for Slice_RTDM's open-wire resistors and Slice_STPC's motor supply clamp, and
+the templates at v1.21.19. A board takes the rows with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: rows for C114525 (10M, 0805) on the hand-solder land and C315992
+  (SMBJ26A) on `Diode_SMD:D_SMB`, both green.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.19`, so a new board starts on the release.
