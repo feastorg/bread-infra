@@ -105,13 +105,11 @@ testing page of Slice_TEMP_NANO_S2L has the step that measures the peak.
 5. A board that cannot keep rules 1 and 2 adds 1 nF from EN to ground at pin 2. No more than that:
    a large capacitor keeps EN up after the bus has gone, and U1 then does not start softly.
 
-**Which boards have it.** Slice_TEMP_NANO_S2L, both Nucleo templates and the four PRTO boards have
-the diode and the divider (main, 2026-12-24). The other Nano Slices and Slice_FPSG get the divider
-one by one: a board has it if its schematic shows 100k and 18k at U1's pin 2. The Pico templates and
-Slice_STPC have neither. Their own USB does not reach +5V, but their U1 still runs on a bus that
-another Slice's USB feeds. **If any Slice
-on the Loaf lacks the divider, unplug USB from every Slice before you switch the Loaf off, and plug
-it in again only when the Loaf is on.**
+**Which boards have it.** All 40 Slices have the divider on main since 2026-12-24. The diode is on
+Slice_TEMP_NANO_S2L, both Nucleo templates and the four PRTO boards only. A board made from older
+files has neither: with the power off, U1's pin 2 then reads 0 Ω to +12V, and 100 kΩ with the
+divider. **If any Slice on the Loaf lacks the divider, unplug USB from every Slice before you switch
+the Loaf off, and plug it in again only when the Loaf is on.**
 
 ## Exceptions
 

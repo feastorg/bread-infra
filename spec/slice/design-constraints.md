@@ -24,6 +24,7 @@
 | Surface-mount Components     | On the top layer. Boards on core v1 still have the buck converter on the bottom; it moves to the top in r2             |
 | Component Sizing Constraints | Components should be grouped by sub-circuit, with large components on the top layer and clearance for heat dissipation |
 | Standard Components          | Arduino Nano, interface connector, power filtering capacitors                                                          |
+| Hand-soldered Pads           | The body of any part JLC places stays 0.7 mm or more from a pad that is soldered by hand afterwards, such as the Nano's sockets, so that the iron fits |
 
 ## Routing and Layer Constraints
 
@@ -31,6 +32,7 @@
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Routing for Single-layer Boards   | All routing on the bottom layer                                                                                   |
 | Vias for Two-layer Boards         | Aim to keep traces on bottom later; use large enough vias (1 mm) with pads to allow for wire bridges if necessary |
+| Vias beside Pasted Pads           | The ring stays 0.15 mm or more from a pad that takes paste. Check again when a part changes side: KiCad's DRC does not flag it, the [pre-fab check](../../docs/jlc-ordering.md#order-form-settings) does |
 | Power Planes for Two-layer Boards | Ground plane on top, dominant supply voltage on the bottom layer                                                  |
 | Plane Usage                       | Minimize use of planes due to redundant milling issues with CAM software                                          |
 
