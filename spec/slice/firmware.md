@@ -103,9 +103,7 @@ LOW, and leaves D2 at 0.3 V or less.
 
 Each of the eleven buffered Slices has a BENCH solder jumper, open by default.
 Closed, it adds a 10 kOhm pull-up to +5V at the buffer's input, which holds an
-open line at run, so it is for the bench only. Slice_SERV's has no resistor: it
-joins the buffer's input to +5V, so with it closed that Slice reads run even
-when the line is pulled LOW.
+open line at run, so it is for the bench only.
 
 So in a stack of these Slices on Loaf_x004 an open line reads stop, unless
 something pulls the line up
