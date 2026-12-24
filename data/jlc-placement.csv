@@ -362,4 +362,5 @@ C22392392,Capacitor_SMD:C_0805_2012Metric,2034006fc014c74d,C0805,green,fits,axis
 C22416291,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,77174cb26e4facdb,SOIC-14_L8.7-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.144,ok,,2026-12-23
 C39843328,Package_DFN_QFN:QFN-80-1EP_10x10mm_P0.4mm_EP3.4x3.4mm,ac32003a6e4ee58e,QFN-80_L10.0-W10.0-P0.40-TL-EP3.4,green,fits,geometry,0,0.000,0.000,0.042,ok,,2026-12-23
 C42411119,Inductor_SMD:L_Abracon_AOTA-B201610S,f5bfbc4067489feb,IND-SMD_L2.0-W1.6_AOTA-B201610S3R3-101-T,green,fits,axis,0,0.000,0.000,0.250,"n/a, not polarized",,2026-12-23
+C42411119,KMLib_Passives_SMD:Abracon_AOTA-B201610S,f5bfbc4067489feb,IND-SMD_L2.0-W1.6_AOTA-B201610S3R3-101-T,green,fits,axis,0,0.000,0.000,0.250,"n/a, not polarized",,2026-12-23
 C47023116,Capacitor_SMD:CP_Elec_6.3x7.7,d3dbe7e1d51ed95c,CAP-SMD_BD6.3-L6.6-W6.6-LS7.3-FD-H7.7,green,fits,polarity,0,0.000,0.000,0.030,ok,assumed KiCad pad 1 = +,2026-12-18
