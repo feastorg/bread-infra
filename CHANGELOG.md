@@ -10,6 +10,17 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.18 — 2026-12-23
+
+A placement row for Slice_SERV's +5 V supervisor, the templates at v1.21.17 and the Slice
+pages brought up to date. A board takes the row with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: a row for C48241 (TLV809K33DBVR) on
+  `Package_TO_SOT_SMD:SOT-23-3`, green with a 180 degree correction.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.17`, so a new board starts on the release.
