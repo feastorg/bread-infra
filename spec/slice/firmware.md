@@ -86,10 +86,11 @@ HIGH is run and LOW is stop at the MCU pin.
 
 | Slices | From pin 6 to the MCU | Internal pull-up on the MCU pin |
 | --- | --- | --- |
-| Slice_ACAR_L2L, Slice_ACAR_S2L, Slice_AOEM, Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH, Slice_IAQM, Slice_IOAC, Slice_LEPD, Slice_LOAD, Slice_LVAI, Slice_PRTO_CONN_S2L, Slice_PRTO_SMT_S2L, Slice_PRTO_THTA_S2L, Slice_PRTO_THT_S2L, Slice_RTDM, Slice_TEMP_NANO_S2L, Slice_THMX, Slice_THRM_31855, Slice_THRM_31856, Slice_VCAC, Slice_VCDC | 1 kOhm to D2, with 100 kOhm to ground at D2 | defeats the open-line stop |
+| Slice_ACAR_L2L, Slice_ACAR_S2L, Slice_AOEM, Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH, Slice_IAQM, Slice_LEPD, Slice_LOAD, Slice_LVAI, Slice_PRTO_CONN_S2L, Slice_PRTO_SMT_S2L, Slice_PRTO_THTA_S2L, Slice_PRTO_THT_S2L, Slice_RTDM, Slice_TEMP_NANO_S2L, Slice_THMX, Slice_THRM_31855, Slice_THRM_31856, Slice_VCAC, Slice_VCDC | 1 kOhm to D2, with 100 kOhm to ground at D2 | defeats the open-line stop |
 | Slice_SOLR | 1 kOhm to D2; a second 1 kOhm to the gate of Q103 (the charger's enable), with the 100 kOhm to ground there | defeats the open-line stop, and raises Q103's gate too |
 | Slice_FPSG, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L (PA12), Slice_TEMP_PICO_L4L, Slice_TEMP_PICO_S2L (GP0) | 33 kOhm to the MCU pin, with 68 kOhm to ground there | lifts an open line above a valid LOW |
-| Slice_BUCK, Slice_DCMT, Slice_GDHB, Slice_HEAT, Slice_IOCT, Slice_RLAY, Slice_RLHT, Slice_SERV, Slice_STEP, Slice_USBP | 1 kOhm to a 74LVC1G17 buffer, with 100 kOhm to ground at its input; the buffer drives D2 through 1 kOhm | does not reach the line; D2 still reads LOW |
+| Slice_SERV | the same as the next row, but 47 kOhm more in front of the buffer and a TLV803S that holds the buffer's input low while +5V is under 2.93 V; after +5V returns, the stop holds for another 0.12 to 0.28 s | does not reach the line; D2 still reads LOW |
+| Slice_BUCK, Slice_DCMT, Slice_GDHB, Slice_HEAT, Slice_IOAC, Slice_IOCT, Slice_RLAY, Slice_RLHT, Slice_STEP, Slice_USBP | 1 kOhm to a 74LVC1G17 buffer, with 100 kOhm to ground at its input; the buffer drives D2 through 1 kOhm | does not reach the line; D2 still reads LOW |
 | Slice_STPC | the same, with the buffer on +3V3 driving GP0 through 1 kOhm | does not reach the line; GP0 still reads LOW |
 
 On a Nano with no buffer, the internal 20 to 50 kOhm against its own 100 kOhm
@@ -101,7 +102,7 @@ sits at 1.7 to 2.8 V, between the thresholds of 1.5 V and 3.0 V, so the stop is
 not assured. Behind a buffer the same pull-up works against 1 kOhm to a driven
 LOW, and leaves D2 at 0.3 V or less.
 
-Each of the eleven buffered Slices has a BENCH solder jumper, open by default.
+Each of the twelve buffered Slices has a BENCH solder jumper, open by default.
 Closed, it adds a 10 kOhm pull-up to +5V at the buffer's input, which holds an
 open line at run, so it is for the bench only.
 
@@ -114,9 +115,9 @@ the internal pull-up, or a G2 Slice_DCMT or Slice_RLHT (below).
 `bread-slice-core` 0.2.0 reads the line without the pull-up
 (`EStop::Input::NoPullUp`,
 [feastorg/bread-slice-core#3](https://github.com/feastorg/bread-slice-core/issues/3)).
-Slice_BUCK, Slice_LEPD, Slice_LVAI, Slice_THRM_31855 and Slice_THRM_31856 use
-it, and Slice_HEAT's own code reads D2 with no pull-up; all six take LOW as
-stop. Slice_DCMT and Slice_RLHT still use the default, which takes LOW as stop
+Slice_BUCK, Slice_LEPD, Slice_LVAI, Slice_RLAY, Slice_SERV, Slice_STEP,
+Slice_THRM_31855, Slice_THRM_31856 and Slice_VCDC use it, and Slice_HEAT's own
+code reads D2 with no pull-up; all ten take LOW as stop. Slice_DCMT and Slice_RLHT still use the default, which takes LOW as stop
 and enables the pull-up. No other Slice's firmware reads the line yet.
 
 **By generation.** The rule is for G3: every G3 Slice carries the pull-down, and
@@ -176,6 +177,18 @@ in the contracts (`bread_watchdog.h`). The trip action is per family.
   must be finite and in range, and anything else is refused with no change.
 - A serial command never bypasses a check that the CRUMBS path applies.
 - Each main-loop pass handles at most one serial line.
+- **Nothing received before a stop ends acts after it.** A command sent without
+  its line end stays in the buffer through a stop, and the next line end then runs
+  it: a relay closed, a motor turned and a heater came on that way in simulation.
+  So every byte received before the release of a stop, or before a fault is
+  cleared, is stale, whether the firmware has read it or it still waits in the
+  receive buffer. A line with a stale byte is refused, with an answer that says to
+  send it again. Clearing the line in hand at the stop is not enough.
+- Once the receive buffer has been full, bytes are lost, and what is left can join
+  up into a command that was never sent. The outputs go to their safe state, and
+  input is dropped until the line has been idle for 100 ms.
+- A stop, a fault or a clear leaves no target behind: outputs wait for a new
+  command. With two command links, the newest command counts.
 
 Strict parsing and one line per pass are true in both Slices
 (Slice_DCMT#60 and #49, Slice_RLHT#51 and #39). The second rule is not yet:

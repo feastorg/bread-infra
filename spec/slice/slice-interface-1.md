@@ -62,13 +62,12 @@ grounds `GND` or `GNDPWR`, the I²C lines `I2C_CLK`/`I2C_DAT` or
 pins 3–4 and `_5V` on 6–8. Where a Slice calls the bus ground `GNDPWR`, its
 logic ground is a separate net joined to it at one net tie, NT1.
 
-A Slice's microcontroller joins pins 3, 4, 7 and 8 in one of four ways:
+A Slice's microcontroller joins pins 3, 4, 7 and 8 in one of three ways:
 
 - directly: every Slice not named below;
 - through solder "bus link" jumpers bridged by default: Slice_ACAR_L2L,
-  Slice_ACAR_S2L, Slice_IOCT, Slice_PRTO_THTA_S2L, Slice_SERV, Slice_SOLR,
-  Slice_TEMP_NANO_S2L and Slice_USBP;
-- through a 4-way DIP switch: Slice_IOAC;
+  Slice_ACAR_S2L, Slice_IOAC, Slice_IOCT, Slice_PRTO_THTA_S2L, Slice_SERV,
+  Slice_SOLR, Slice_TEMP_NANO_S2L and Slice_USBP;
 - through two PCA9306 level translators, one for SCL and SDA and one for INT
   and SYNC, with bus link jumpers bridged by default: Slice_STPC (jumpers on
   the microcontroller's side), Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L,
@@ -94,10 +93,19 @@ INT and SYNC.
   Slice_STPC, Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L a diode (D2) between
   +5V and the Pico's VSYS blocks it. The 4 V is calculated from the diode drops,
   not measured.
+- **A Slice with its own supply terminal** (motors, heaters, servos, field power)
+  asks in its README for a fuse at that supply's +, for the minus wire first and
+  last, and for a polarity check. The terminal's minus is the Slice's ground, and
+  so the bus ground. If the supply also shares its negative with the Loaf's supply
+  or a laptop's USB, swapped wires short it through pins 1, 5 and 10, and a loose
+  minus sends the whole load current there. Reverse protection and fuses on the
+  Slice sit in the + path and see neither. A README may say "blocks a reversed
+  supply" only together with "while its negative is separate". This does not apply
+  to a terminal that is isolated from the bus ground, as on Slice_VCDC.
 - **Not defined:** the current a slot may draw (39 of the 40 Slices record
-  their bus socket's part number, PPTC101LGBN-RC, and Loaf_x004 its headers',
-  but no pin rating is on record here), the supply's tolerance, and whether a
-  Slice may be inserted with the Loaf powered.
+  their bus socket's part number, PPTC101LGBN-RC, whose maker rates it 3 A per
+  contact), the supply's tolerance, and whether a Slice may be inserted with the
+  Loaf powered.
 
 ## Logic levels and pull-ups
 
