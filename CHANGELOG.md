@@ -12,6 +12,21 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
+## v1.21.26 — 2026-12-24
+
+Placement rows for two boards. A board takes them with the pin bump; no workflow changes.
+
+### Added
+
+- Placement rows for the 2 A resettable fuse of Slice_IOCT (C545213), and the 4.7 uF capacitors
+  (C107365) and the 49.9 ohm burden resistor (C865524) of Slice_VCAC.
+
+### Changed
+
+- The workflow templates pin v1.21.25.
+
+---
+
 ## v1.21.25 — 2026-12-24
 
 Placement rows for four boards. A board takes them with the pin bump; no workflow changes.
