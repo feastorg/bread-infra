@@ -420,31 +420,66 @@ class ViaInPad(unittest.TestCase):
         self.assertEqual(other, [("U1", "1", True)])
         self.assertEqual(self.hits(fp_at("U1", 0, 0, 0, [pad]), fp_at("J1", 0, 0, 0, [hole.format("N1")])), [])
 
-    def heat_pad(self, hole_x: float, *, side: str = "F", rot: float = 0) -> list[dict]:
-        """The windowed heat pad with one plated hole of the part's own, 0.3 mm drill, as KiCad's ThermalVias have."""
+    def heat_pad(
+        self, hole_x: float, *, side: str = "F", rot: float = 0, margin: float = 0, mask: tuple[str, ...] | None = None
+    ) -> list[dict]:
+        """A 3.4 mm heat pad with four paste windows and one plated hole of the part's own at (hole_x, 1), 0.3 mm drill,
+        as KiCad's ThermalVias have. `mask` draws the mask opening in place of the pad's own."""
+        pad = smd("81", 0, 0, rot, 3.4, 3.4, paste=False, side=side)
         windows = [
             f'"" smd rect (at {x} {y} {rot}) (size 1.2 1.2) (layers "{side}.Paste")' for x in (-1, 1) for y in (-1, 1)
         ]
         hole = f'"81" thru_hole circle (at {hole_x} 1 {rot}) (size 0.6 0.6) (drill 0.3) (layers "*.Cu") (net "N1")'
-        part = fp_at("U1", 10, 10, rot, [smd("81", 0, 0, rot, 3.4, 3.4, paste=False, side=side), *windows, hole])
-        return vb.vias_in_pads("(kicad_pcb (version 20260206)\n" + part + ")\n", 0.15)
+        part = fp_at("U1", 10, 10, rot, [pad if mask is None else pad.replace(f' "{side}.Mask"', ""), *windows, hole])
+        for graphic in mask or ():
+            part = part[: part.rindex("\t)")] + f'\t\t({graphic} (layer "{side}.Mask"))\n\t)\n'
+        setup = f"\t(setup (pad_to_mask_clearance {margin}))\n"
+        return vb.vias_in_pads("(kicad_pcb (version 20260206)\n" + setup + part + ")\n", 0.15)
 
-    def test_a_parts_own_hole_in_its_paste_window(self):
+    # The heat pad's opening in two polygons that meet at x = 1, with an island of 0.5 mm left out at (1, 1).
+    ISLAND = (
+        "fp_poly (pts (xy -1.7 -1.7) (xy 1 -1.7) (xy 1 0.75) (xy 0.75 0.75) (xy 0.75 1.25) (xy 1 1.25) (xy 1 1.7) "
+        "(xy -1.7 1.7))",
+        "fp_poly (pts (xy 1 -1.7) (xy 1.7 -1.7) (xy 1.7 1.7) (xy 1 1.7) (xy 1 1.25) (xy 1.25 1.25) (xy 1.25 0.75) "
+        "(xy 1 0.75))",
+    )
+
+    def test_a_parts_own_hole_open_under_its_paste(self):
         for side in ("F", "B"):
             with self.subTest(side):
                 (v,) = self.heat_pad(1, side=side)
-                self.assertEqual((v["ref"], v["pad"], v["paste"], v["own"]), ("U1", "81", True, True))
+                self.assertEqual((v["ref"], v["pad"], v["paste"], v["own"], v["gap"]), ("U1", "81", True, True, 0))
                 self.assertEqual(v["what"], "plated hole of its own at (11, 11)")
 
-    def test_a_parts_own_hole_counts_by_its_drill(self):
-        # The windows' inner edges are at x = 0.4 from the centre; the ring is copper of the same pad.
-        self.assertEqual(len(self.heat_pad(0.25)), 1)  # drill edge on the window's edge
-        self.assertEqual(self.heat_pad(0.24), [])
-        self.assertEqual(self.heat_pad(0), [])
+    def test_a_parts_own_hole_open_beside_its_paste(self):
+        (v,) = self.heat_pad(0)  # between the windows, but solder wets the whole opening
+        self.assertEqual((v["paste"], v["gap"]), (True, 0))
 
-    def test_a_parts_own_hole_turns_with_the_footprint(self):
-        self.assertEqual(len(self.heat_pad(1, rot=45)), 1)
-        self.assertEqual(self.heat_pad(0, rot=45), [])
+    def test_a_parts_own_hole_under_mask_passes_with_paste_over_it(self):
+        for side in ("F", "B"):
+            for rot in (0, 90, 30):
+                with self.subTest(side=side, rot=rot):
+                    self.assertEqual(self.heat_pad(1, side=side, rot=rot, mask=self.ISLAND), [])
+                    (v,) = self.heat_pad(-1, side=side, rot=rot, mask=self.ISLAND)  # no island over this one
+                    self.assertEqual(v["gap"], 0)
+
+    def test_an_opening_joined_to_a_pasted_one_counts(self):
+        # The strip has no paste of its own; it touches the opening that has.
+        strip = "fp_rect (start 1.7 0.5) (end 3 1.5)"
+        self.assertEqual(len(self.heat_pad(2.5, mask=(*self.ISLAND, strip))), 1)
+        self.assertEqual(self.heat_pad(2.5, mask=(*self.ISLAND, strip.replace("1.7", "1.9"))), [])
+
+    def test_a_circle_opens_the_mask(self):
+        self.assertEqual(len(self.heat_pad(1, mask=("fp_circle (center 0 0) (end 1.5 0)",))), 1)
+        self.assertEqual(self.heat_pad(1, mask=("fp_circle (center 0 0) (end 1.1 0)",)), [])
+
+    def test_the_mask_beside_a_parts_own_hole(self):
+        # The opening ends at x = 1.7, or 1.75 with the board's margin; the drill's edge is 0.15 mm from the centre.
+        self.assertEqual([v["gap"] for v in self.heat_pad(1.85)], [0])
+        self.assertEqual([round(v["gap"], 3) for v in self.heat_pad(1.9)], [0.05])
+        self.assertEqual(self.heat_pad(1.95), [])
+        self.assertEqual([round(v["gap"], 3) for v in self.heat_pad(1.95, margin=0.05)], [0.05])
+        self.assertEqual(self.heat_pad(2, margin=0.05), [])
 
     def test_a_parts_own_slot_counts_by_its_width(self):
         # A USB-C socket's shield tab: a 1.7 x 0.6 mm slot along y, beside a lead pad 0.5 mm from its centre line.
@@ -454,8 +489,8 @@ class ViaInPad(unittest.TestCase):
 
         for rot in (0, 90, 180):
             with self.subTest(rot):
-                self.assertEqual(tab(0.8, rot), [])  # pad edge at 0.5, slot edge at 0.3
-                self.assertEqual(tab(0.55, rot), [("J1", "SH", True)])  # pad edge at 0.25
+                self.assertEqual(tab(0.9, rot), [])  # pad edge at 0.6, the slot's opening ends at 0.5
+                self.assertEqual(tab(0.55, rot), [("J1", "SH", True)])  # pad edge at 0.25, slot edge at 0.3
 
     def test_a_parts_own_hole_in_its_pasted_pad(self):
         hole = '"1" thru_hole circle (at 0.5 0) (size 1.5 1.5) (drill 0.8) (layers "*.Cu") (net "N1")'
@@ -473,9 +508,11 @@ class ViaInPad(unittest.TestCase):
                 problems, out = vb_check(hw, enforce=True)
                 self.assertEqual(len(problems), int(fails), out)
                 if fails:
-                    self.assertIn("prefab U1: pad 9 has paste and a plated hole of its own at (20, 20)", problems[0])
+                    self.assertIn(
+                        "prefab U1: pad 9 has paste and a plated hole of its own at (20, 20) open in", problems[0]
+                    )
                 else:
-                    self.assertIn("prefab info: U1 pad 9 (not soldered by JLC) has paste on a plated hole", out)
+                    self.assertIn("prefab info: U1 pad 9 (not soldered by JLC) has a plated hole of its own", out)
 
     def test_blind_via_on_the_other_side(self):
         part = fp_at("U1", 0, 0, 0, [smd("1", 0, 0, 0, 2, 2, side="B")], side="B.Cu")

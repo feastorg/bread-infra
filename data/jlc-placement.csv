@@ -204,7 +204,6 @@ C52028,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,321646e41d288069,SO-8_L4.9-W3.9-P1.27
 C52028,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,4b5b07c385886920,SO-8_L4.9-W3.9-P1.27-LS5.9-BL,green,fits,geometry,270,0.000,0.000,0.224,ok,,2026-12-10
 C52923,Capacitor_SMD:C_0402_1005Metric,50f443d21d8f9586,C0402,green,fits,axis,0,0.000,0.000,0.060,"n/a, not polarized",,2026-12-15
 C53712,Package_DFN_QFN:Texas_RVA_VQFN-16-1EP_3.5x3.5mm_P0.5mm_EP2.14x2.14mm_ThermalVias,292a91b54fb02e31,VQFN-16_L3.6-W3.6-P0.50-BL-EP,green,fits,geometry,270,0.000,0.000,0.039,ok,,2026-12-23
-C53712,Package_DFN_QFN:Texas_RVA_VQFN-16-1EP_3.5x3.5mm_P0.5mm_EP2.14x2.14mm_ThermalVias,e3a4dc9d9fceee37,VQFN-16_L3.6-W3.6-P0.50-BL-EP,green,fits,geometry,270,0.000,0.000,0.039,ok,,2026-12-24
 C55266,Package_TO_SOT_SMD:SOT-23-6,6afa12a55c4746f1,SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR,green,fits,geometry,180,0.000,0.000,0.213,ok,,2026-12-23
 C57112,Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder,60009b242d59fba1,C0603,green,fits,axis,0,0.000,0.000,0.162,"n/a, not polarized",,2026-12-23
 C58011,Package_TO_SOT_SMD:SOT-323_SC-70,d498fca6a9dbf468,SC-70-3_L2.1-W1.3-P1.30-LS2.1-BR,green,fits_larger_pads,geometry,180,0.007,0.000,0.021,ok,,2026-12-23

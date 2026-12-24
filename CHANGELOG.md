@@ -15,16 +15,16 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ## v1.21.24 — 2026-12-24
 
 The pre-fab check and the order sheet look at a part's own holes too. A board whose heat pad has
-holes under its paste fails with this pin until its footprint is changed.
+holes open to its solder fails with this pin until its footprint covers them with mask.
 
 ### Added
 
 - `scripts/validate_board.py --prefab` and the order sheet report a footprint's own plated holes
-  that reach into its paste, as KiCad's `_ThermalVias` footprints have. It fails like a via in a
-  pad with paste where JLC solders the part, and is information where the part is `hand` or not
-  fitted (`docs/jlc-ordering.md`, "Order form settings").
-- A placement row for C53712 (BQ24650) on Slice_SOLR's own copy of its footprint, whose heat pad
-  holes moved out of the paste. Green, 270 degrees, like the row it joins.
+  that are open in a mask opening with paste, as in KiCad's `_ThermalVias` footprints. Such a hole
+  fails like a via in a pad with paste where JLC solders the part, and is information where the part is
+  `hand` or not fitted. A hole under mask on the pasted side passes, with paste printed over it too.
+- `docs/jlc-ordering.md`, "Holes in a heat pad": what the Gerbers tent and on which side, and how to
+  cover a heat pad's holes with mask.
 - `spec/slice/firmware.md`: an `OFF` is obeyed even when it was begun before a stop ended. The
   page says what counts as an `OFF`, and that every Slice with outputs needs one.
 
