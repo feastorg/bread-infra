@@ -14,8 +14,8 @@
 #   case.scad   bread-mechanical's OpenSCAD case and its spec.py, removed in bread-mechanical#32; the numbers are now
 #               in src/bread_case/case.py
 #   templates   hardware/BREAD_Slice.kicad_pcb at the last commit that touched it on origin/main:
-#                 Slice_TEMP_NANO_S2L f4ad1be, Slice_TEMP_NUCL_S4L 456fcc5, Slice_TEMP_PICO_S2L 5296220,
-#                 Slice_TEMP_NUCL_L4L 3409b59, Slice_TEMP_PICO_L4L 0ac9ac1
+#                 Slice_TEMP_NANO_S2L 3cb9555, Slice_TEMP_NUCL_S4L 1f140e7, Slice_TEMP_PICO_S2L e592075,
+#                 Slice_TEMP_NUCL_L4L 89ecd2f, Slice_TEMP_PICO_L4L 8a6e75c
 
 version: 0 # v0 is the SI1 boards as built today. A changed outline or zone is a new pattern (slice-S-v1).
 
