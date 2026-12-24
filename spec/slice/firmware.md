@@ -152,8 +152,9 @@ Every Nano Slice has the buffer on main since 2026-12-24. A board made from olde
 files may not have one, whichever Slice it is: D2 is then on the bus line through
 1 kOhm or directly.
 
-**To tell,** take the Slice off the Loaf, with no USB, and measure from pin 6 of the
-bus socket to the Nano's D2. The Nano can stay in:
+**To tell,** take the Slice off the Loaf, with no USB, and with the BENCH jumper open,
+if it has one. Measure from pin 6 of the bus socket to the Nano's D2. The Nano can
+stay in:
 
 - about 1 kOhm or less, down to 0 Ohm: no buffer;
 - over 100 kOhm: there is a buffer, a 5-pin 74LVC1G17 between two 1 kOhm resistors.
@@ -254,7 +255,11 @@ None of the three refuses a half-sent line, and only Slice_VCDC drops input afte
 a full buffer.
 
 Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_STEP obey a
-stale `OFF`; on Slice_STEP that is any number other than 0 to 3. Slice_DCMT and
-Slice_RLHT have no `OFF` command. Slice_RLHT takes `R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`,
-`R2TIME=0` and `MODE=CLOSED_LOOP` also at the end of a cut or too long line, but
-refuses a stale one like any other line.
+stale `OFF`; on Slice_STEP that is any number other than 0 to 3.
+
+Slice_DCMT and Slice_RLHT have no `OFF` command. Slice_RLHT takes `R1TEMP=0`,
+`R2TEMP=0`, `R1TIME=0`, `R2TIME=0` and `MODE=CLOSED_LOOP` at the end of a cut or too
+long line.
+
+**Slice_RLHT, on main at 2026-12-24 (caf69c3):** a stale one of these five is refused
+like any other line. Send it again after a stop.

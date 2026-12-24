@@ -24,7 +24,40 @@
 | Surface-mount Components     | On the top layer. Boards on core v1 still have the buck converter on the bottom; it moves to the top in r2             |
 | Component Sizing Constraints | Components should be grouped by sub-circuit, with large components on the top layer and clearance for heat dissipation |
 | Standard Components          | Arduino Nano, interface connector, power filtering capacitors                                                          |
-| Hand-soldered Pads           | The body of a part JLC places stays 0.7 mm or more from a pad that is soldered by hand afterwards on the same side, so that the iron fits. **Not yet met** at the Nano's pads: Slice_THRM_31855 (U7, R7) and Slice_THRM_31856 (U9, R39), from 0.5 mm. At other hand-soldered pads: Slice_DCMT, Slice_IOCT, Slice_LVAI, Slice_RLHT, Slice_STEP and both THRM, from 0.24 mm |
+| Hand-soldered Pads           | Keep JLC-placed parts 0.7 mm or more away, see [below](#parts-beside-hand-soldered-pads)                               |
+
+### Parts beside hand-soldered pads
+
+Keep the body of a part JLC places 0.7 mm or more from every pad of a part whose
+`LCSC` field is `hand`, on the side where that pad is soldered:
+
+- For a through-hole part that is the side opposite its body: the back for the Nano,
+  terminals and pots.
+- For a surface-mount part it is its own side.
+
+Where the circuit needs a part closer, such as a capacitor at a pin, solder the hand
+part with a fine tip and check that spot.
+
+This is a recommendation. `validate_board.py` does not check it.
+
+**Not yet met,** on main at 2026-12-24. Distances are from the body outline on the Fab
+layer to the edge of the pad. Slice_LVAI and Slice_THRM_31856 have more such spots; the
+table gives the closest.
+
+| Board            | Part and pad           | Distance |
+| ---------------- | ---------------------- | -------- |
+| Slice_IOCT       | D17 to JP1.3           | 0.24 mm  |
+| Slice_LVAI       | C10 to RV6.3           | 0.27 mm  |
+| Slice_DCMT       | D20 to C5.1            | 0.30 mm  |
+|                  | D21 to C10.1           | 0.30 mm  |
+| Slice_THRM_31856 | R1 to J4.1             | 0.32 mm  |
+| Slice_RLHT       | C5 to J2.1             | 0.44 mm  |
+|                  | C9 to J3.1             | 0.44 mm  |
+| Slice_THRM_31855 | U7 to A1.22 and A1.23  | 0.52 mm  |
+|                  | R7 to A1.20            | 0.62 mm  |
+|                  | C8 to J6.1 and J6.2    | 0.65 mm  |
+| Slice_SOLR       | Q201 to R206.2 (front) | 0.56 mm  |
+| Slice_STEP       | R17 to A4.14           | 0.63 mm  |
 
 ## Routing and Layer Constraints
 
