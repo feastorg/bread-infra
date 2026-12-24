@@ -103,7 +103,7 @@ not assured. Behind a buffer the same pull-up works against 1 kOhm to a driven
 LOW, and leaves D2 at 0.3 V or less.
 
 Each of the twelve buffered Slices has a BENCH solder jumper, open by default.
-Closed, it adds a 10 kOhm pull-up to +5V at the buffer's input, which holds an
+Closed, it adds a 10 kOhm pull-up to +5V on the line side of the buffer, which holds an
 open line at run, so it is for the bench only.
 
 So in a stack of these Slices on Loaf_x004 an open line reads stop, unless
@@ -177,20 +177,27 @@ in the contracts (`bread_watchdog.h`). The trip action is per family.
   must be finite and in range, and anything else is refused with no change.
 - A serial command never bypasses a check that the CRUMBS path applies.
 - Each main-loop pass handles at most one serial line.
-- **Nothing received before a stop ends acts after it.** A command sent without
-  its line end stays in the buffer through a stop, and the next line end then runs
-  it: a relay closed, a motor turned and a heater came on that way in simulation.
-  So every byte received before the release of a stop, or before a fault is
-  cleared, is stale, whether the firmware has read it or it still waits in the
-  receive buffer. A line with a stale byte is refused, with an answer that says to
-  send it again. Clearing the line in hand at the stop is not enough.
+- **Nothing sent before a hold ended acts after it.** A hold is a stop, a latched
+  fault or a watchdog trip. A command sent without its line end stays in the
+  buffer through a hold, and the next line end then runs it: relays closed and
+  motors turned that way in simulation. So when a hold ends, every byte received
+  before that moment is stale, whether the firmware has read it or it still waits
+  in the receive buffer. A line with a stale byte is refused, with an answer that
+  says to send it again. Clearing the line in hand at the stop is not enough.
+- During a hold, a command that clears it, a setting or a query is taken only if
+  all of its bytes came after the hold began. The clear itself is not stale.
 - Once the receive buffer has been full, bytes are lost, and what is left can join
-  up into a command that was never sent. The outputs go to their safe state, and
-  input is dropped until the line has been idle for 100 ms.
+  up into a command that was never sent. The outputs, if the Slice has any, go to
+  their safe state, and input is dropped until the line has been idle for 100 ms.
 - A stop, a fault or a clear leaves no target behind: outputs wait for a new
-  command. With two command links, the newest command counts.
+  command. With two command links, the command received last counts, whichever
+  link it came over.
 
 Strict parsing and one line per pass are true in both Slices
 (Slice_DCMT#60 and #49, Slice_RLHT#51 and #39). The second rule is not yet:
 some commands are still implemented separately for serial and CRUMBS
 ([feastorg/.github#3](https://github.com/feastorg/.github/issues/3)).
+
+**Not yet met:** the rules on half-sent lines and on a full receive buffer.
+Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_STEP follow
+them on main at 2026-12-23. Slice_DCMT and Slice_RLHT do not yet.

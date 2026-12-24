@@ -94,14 +94,15 @@ INT and SYNC.
   +5V and the Pico's VSYS blocks it. The 4 V is calculated from the diode drops,
   not measured.
 - **A Slice with its own supply terminal** (motors, heaters, servos, field power)
-  asks in its README for a fuse at that supply's +, for the minus wire first and
-  last, and for a polarity check. The terminal's minus is the Slice's ground, and
+  asks in its README for a fuse at that supply's +, for a polarity check, and for
+  the minus wire to be connected first and removed last. The terminal's minus is the Slice's ground, and
   so the bus ground. If the supply also shares its negative with the Loaf's supply
   or a laptop's USB, swapped wires short it through pins 1, 5 and 10, and a loose
   minus sends the whole load current there. Reverse protection and fuses on the
   Slice sit in the + path and see neither. A README may say "blocks a reversed
-  supply" only together with "while its negative is separate". This does not apply
-  to a terminal that is isolated from the bus ground, as on Slice_VCDC.
+  supply" only together with "while its negative is separate". A terminal isolated
+  from the bus ground is not affected. **Not yet met:** several READMEs do not say
+  all of this yet, among them Slice_DCMT, Slice_IOCT and Slice_IOAC.
 - **Not defined:** the current a slot may draw (39 of the 40 Slices record
   their bus socket's part number, PPTC101LGBN-RC, whose maker rates it 3 A per
   contact), the supply's tolerance, and whether a Slice may be inserted with the

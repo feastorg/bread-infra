@@ -24,8 +24,9 @@ from this week's board reviews. A board takes the row with the pin bump; no work
 - `spec/slice/slice-interface-1.md` asks a Slice with its own supply terminal for a fuse at the
   supply, and says why its own fuse and reverse protection do not help when two supplies share
   a negative. It gives the bus socket's rating, 3 A per contact.
-- `spec/slice/firmware.md` says that nothing received before a stop ends may act after it, what
-  a full receive buffer means, and that the newest command counts.
+- `spec/slice/firmware.md` says that nothing sent before a stop, a fault or a watchdog trip
+  ended may act after it, what a full receive buffer means, and that the command received last
+  counts.
 
 ### Changed
 - The Slice pages follow Slice_IOAC (solder links, buffered e-stop) and Slice_SERV (a
