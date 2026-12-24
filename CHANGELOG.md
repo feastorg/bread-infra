@@ -12,6 +12,22 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ---
 
+## v1.21.27 — 2026-12-24
+
+One placement row for the template and prototype boards. A board takes it with the pin bump; no
+workflow changes.
+
+### Added
+
+- A placement row for the 18k 1 % 0805 (C17506). It keeps the 5 V buck off until the bus supply is
+  there, on Slice_TEMP_NANO_S2L, both Nucleo templates and the four prototype boards.
+
+### Changed
+
+- The workflow templates pin v1.21.26.
+
+---
+
 ## v1.21.26 — 2026-12-24
 
 Placement rows for two boards. A board takes them with the pin bump; no workflow changes.
