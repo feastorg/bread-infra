@@ -14,13 +14,14 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## v1.21.25 — 2026-12-24
 
-Placement rows for three boards. A board takes them with the pin bump; no workflow changes.
+Placement rows for four boards. A board takes them with the pin bump; no workflow changes.
 
 ### Added
 
 - Placement rows for the resettable fuse of Slice_IOCT (C438899), the 0.5 W 3.3k input resistors
-  of Slice_IOAC (C55174875; EasyEDA has no footprint for it), and the SMBJ30A (C83851) and the
-  LMR51606YFDBVR (C22439294) of can-nano-shield-fieldbus.
+  of Slice_IOAC (C55174875; EasyEDA has no footprint for it), the SMBJ30A (C83851) and the
+  LMR51606YFDBVR (C22439294) of can-nano-shield-fieldbus, and the 49.9k 0.1 % resistor of
+  Slice_FPSG (C469661).
 
 ### Changed
 
