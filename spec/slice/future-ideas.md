@@ -217,7 +217,7 @@ A full blown open source, BREADS-friendly inverter. This is essential for any AC
 
 - A Slice whose MCU is a USB host: an ESP32-S3 (native OTG, ESP-IDF CDC-ACM, HID and MSC host drivers) or a Pico 2 (TinyUSB host).
 - Enumerates USB-serial instruments, barcode scanners, keypads or USB drives, parses their data and serves it over CRUMBS.
-- Per-port switching and metering as in Slice_USBP rev B ([Slice_USBP#2](https://github.com/feastorg/Slice_USBP/issues/2)).
+- Per-port switching and metering as in [Slice_USBP](https://github.com/feastorg/Slice_USBP).
 - A Nano can't be a USB host. The cheaper route is a MAX3421E SPI host controller with the USB Host Shield 2.0 library, at the cost of the Nano's small RAM.
 
 ### USB-to-Bus Debug Bridge

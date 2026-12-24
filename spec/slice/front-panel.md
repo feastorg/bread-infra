@@ -58,7 +58,7 @@ stays inside the case, and the cable leaves through a notch.
 ## Exceptions
 
 A connector that people plug into from outside cannot keep its plug inside.
-These ten Slices do not meet the rule today:
+These nine Slices do not meet the rule today:
 
 | Slice | What passes the panel |
 | --- | --- |
@@ -66,14 +66,13 @@ These ten Slices do not meet the rule today:
 | Slice_FPSG | eight M8 connectors, 10 past the edge |
 | Slice_AOEM | eight SMA jacks, 9 past the edge |
 | Slice_IAQM | four gas sensors, 3 past the edge |
-| Slice_USBP | the plugs of two USB-A sockets |
+| Slice_USBP | the plugs of four USB-A sockets, and of a USB-C socket if its hub option is fitted |
 | Slice_VCAC | the plug of a 3.5 mm audio jack |
-| Slice_THMX | the plugs of eight thermocouple jacks |
 
 The plugs of Slice_LEPD's PicoBlade headers have not been checked. The
 [format check](formats.md#what-the-check-looks-at) finds a part that crosses
-W + 0.3 (`zones.front_edge:<ref>`). It cannot see a plug, so the USB, audio
-and thermocouple sockets above pass it. Each exception is declared in the
+W + 0.3 (`zones.front_edge:<ref>`). It cannot see a plug, so it does not
+find Slice_VCAC's. Each exception is declared in the
 Slice's `slice.yaml` (`hardware.exceptions`).
 
 The prototype Slices break the first rule by design. Their headers and
@@ -85,12 +84,13 @@ from each part's courtyard on the S board (W = 70):
 | Slice | Bench connectors | Height above board (mm) | Past W + 0.3 (mm) |
 | --- | --- | --- | --- |
 | Slice_PRTO_THTA_S2L | J1–J11, 1×2 to 1×8 pin headers | 8.5 | none, 16.8 short |
-| Slice_PRTO_CONN_S2L | J3–J9, 2-way screw terminals along the top edge | not measured | none, 12.1 short |
+| Slice_PRTO_CONN_S2L | J3–J9, 2-way screw terminals along the top edge | 10.3 at most | none, 12.1 short |
 | Slice_PRTO_CONN_S2L | J18–J20, 2×10 pin headers | 8.5 | none, 39.3 short |
 | Slice_PRTO_SMT_S2L | J2–J6, 2×2 to 2×10 pin headers | 8.5 | none, 21.2 short |
 | Slice_PRTO_THT_S2L | J2–J8, 1×2 to 1×6 pin headers | 8.5 | none, 24.8 short |
 
-This one rule covers them, and the boards declare nothing in `slice.yaml`. The
+This one rule covers them, and the boards declare no exception in
+`slice.yaml`. The
 format check lists all of these connectors as `zones.front_io` advisories.
 
 ## Status
@@ -98,8 +98,8 @@ format check lists all of these connectors as `zones.front_io` advisories.
 The numbers come from [`formats.yaml`](formats.yaml) and from the case model
 in bread-mechanical (`slice-case/design/synth/case.scad` and `panel.scad`),
 which stay the source. The prototype Slices' heights come from the stock
-KiCad 3D models of their pin headers. Neither a model nor a drawing of CONN's
-TE 282834-2 terminal blocks was in hand, so their height is not measured.
+KiCad 3D models of their pin headers, and that of CONN's TE 282834-2 terminal
+blocks from TE drawing C-282834 rev D (10.0 ± 0.3).
 The opening has not been measured on a printed case.
 There is no printed L case yet
 ([bread-mechanical#17](https://github.com/feastorg/bread-mechanical/issues/17)).

@@ -13,6 +13,9 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.15`, so a new board starts on the release.
+- The Slice pages follow Slice_SERV and Slice_USBP rev B and Slice_THMX r2: every Slice now
+  meets its board format, nine Slices pass the front panel, eleven buffer the e-stop line,
+  and the firmware page names the eight Slices whose firmware reads it.
 
 ---
 

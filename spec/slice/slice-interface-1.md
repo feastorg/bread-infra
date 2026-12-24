@@ -26,7 +26,7 @@ silkscreen.
 
 - A Slice carries a 1x10 female socket at 2.54 mm pitch, right-angle (KiCad
   `PinSocket_1x10_P2.54mm_Horizontal`), on its bus edge. Its reference is
-  not fixed: J1 on 28 Slices, J2 on 10, J4 on Slice_IOCT, J12 on
+  not fixed: J1 on 30 Slices, J2 on 8, J4 on Slice_IOCT, J12 on
   Slice_PRTO_THTA_S2L.
 - A Loaf carries a vertical 1x10 male header at each slot. Loaf_x004 uses
   KiCad-Master-Lib's `KMLib_Connectors:BREAD_Slice_Bus_10Pin`: the 1x10 row
@@ -66,8 +66,8 @@ A Slice's microcontroller joins pins 3, 4, 7 and 8 in one of four ways:
 
 - directly: every Slice not named below;
 - through solder "bus link" jumpers bridged by default: Slice_ACAR_L2L,
-  Slice_ACAR_S2L, Slice_IOCT, Slice_PRTO_THTA_S2L, Slice_SOLR and
-  Slice_TEMP_NANO_S2L;
+  Slice_ACAR_S2L, Slice_IOCT, Slice_PRTO_THTA_S2L, Slice_SERV, Slice_SOLR,
+  Slice_TEMP_NANO_S2L and Slice_USBP;
 - through a 4-way DIP switch: Slice_IOAC;
 - through two PCA9306 level translators, one for SCL and SDA and one for INT
   and SYNC, with bus link jumpers bridged by default: Slice_STPC (jumpers on
@@ -85,7 +85,7 @@ INT and SYNC.
   slot and chain connector, through an 8 A fuse (F1) and a P-channel FET
   against reverse polarity (Q1). +12V that arrives through a chain connector
   passes neither.
-- **Not defined:** the current a slot may draw (38 of the 40 Slices record
+- **Not defined:** the current a slot may draw (39 of the 40 Slices record
   their bus socket's part number, PPTC101LGBN-RC, and Loaf_x004 its headers',
   but no pin rating is on record here), the supply's tolerance, and whether a
   Slice may be inserted with the Loaf powered.
@@ -140,9 +140,9 @@ INT and SYNC.
   - an STM32L432 Nucleo, directly, on Slice_FPSG;
   - the Atlas carriers on Slice_ACAR_S2L and Slice_ACAR_L2L, when SW1 (or
     SW2) is at `3V3 I2C`.
-- Ten Slices have a 4-pin JST-SH connector carrying I²C:
+- Eight Slices have a 4-pin JST-SH connector carrying I²C:
   - with the bus SDA and SCL, +5V and ground: Slice_HEAT, Slice_IAQM,
-    Slice_LVAI, Slice_RLAY, Slice_SERV and Slice_USBP;
+    Slice_LVAI and Slice_RLAY;
   - with the bus SDA and SCL, +3V3 and ground: Slice_ACAR_L2L and
     Slice_ACAR_S2L;
   - with +3V3, ground, and a translated copy of the bus: Slice_THRM_31855
@@ -220,7 +220,7 @@ the board's own edges.
 | --- | --- | --- |
 | Bus row centre | x 7.00, y 49.57 | x 3.60, y 50.02 |
 | Mounting holes | 4 × Ø3.2 plated (M3), centres 5 from each edge | 4 × Ø5.0 NPTH, centres 5 from each edge |
-| Boards | every G1 Slice on OSF (SLC_PHDO: x 7.05) | the G2 boards and every Slice in the fleet except those below |
+| Boards | every G1 Slice on OSF (SLC_PHDO: x 7.05) | the G2 boards and every Slice in the fleet |
 
 Two outline sizes are in use with the G2 placement:
 
@@ -230,9 +230,9 @@ Two outline sizes are in use with the G2 placement:
 | L | 100 × 145 | (5, 5), (5, 140), (95, 5), (95, 140) |
 
 - Every G1 board is S-sized. Seven Slices are L-sized: Slice_ACAR_L2L,
-  Slice_AOEM, Slice_FPSG, Slice_STPC, Slice_TEMP_NUCL_L4L and
-  Slice_TEMP_PICO_L4L meet every L value, and Slice_THMX only the bus row and
-  the corner radius.
+  Slice_AOEM, Slice_FPSG, Slice_STPC, Slice_TEMP_NUCL_L4L,
+  Slice_TEMP_PICO_L4L and Slice_THMX. The other 33 are S-sized, and every
+  board meets its format.
 - Slice board corners are R5.
 - The mounting holes locate the case, not the Loaf. The case and the
   printed slot guide (bread-mechanical calls it the backplane part) are
@@ -240,15 +240,8 @@ Two outline sizes are in use with the G2 placement:
   the slot interface in `src/bread_case/slot-interface-v1.1.json`. Its case
   library builds a Slice's case from the formats in this repo's
   `spec/slice/formats.yaml` and the board's own `hardware.exceptions`.
-- **Not defined:** a tolerance (boards that meet a format match its values
-  to 0.02 mm; the one listed below differs by 0.1 mm or more), and
-  board thickness (1.6 mm in every Slice's board file).
-
-**Not yet met:**
-
-| Board, `main` | Measured | Differs in |
-| --- | --- | --- |
-| [Slice_THMX](https://github.com/feastorg/Slice_THMX) `d1e912d` | 100.12 × 144.89; holes up to 0.13 off in x or y | outline and holes |
+- **Not defined:** a tolerance (every Slice's board matches its format's
+  values to 0.02 mm), and board thickness (1.6 mm in every Slice's board file).
 
 ## Manifests
 
