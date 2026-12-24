@@ -10,6 +10,32 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.17 — 2026-12-23
+
+Placement rows for stepper-encoder r1, can-nano-shield-fieldbus r2 and Slice_IOAC. A board
+takes them with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: 34 rows, all green. For stepper-encoder: C962063 (AS5047P),
+  C2671319 (THVD1451), C144183 (MCP1703A), C223993 (SMAJ6.0A) and C23631. For
+  can-nano-shield-fieldbus: C33545953 (LMR51606), C10493 (Si2309CDS), C1976461 (SMBJ30A),
+  C82544 (1N5819HW) and C17614. For Slice_IOAC: 24 parts, among them C2670428 (ADS7844E),
+  C39851, C7378, C337768, C109030, C882648, C118299, C274612 and C2859547.
+
+---
+
+## v1.21.16 — 2026-12-23
+
+A placement row for nano-2354b's inductor on its new footprint, and the templates at v1.21.15.
+A board takes it with the pin bump; no workflow changes.
+
+### Added
+- `data/jlc-placement.csv`: a row for C42411119 (AOTA-B201610S3R3-101-T) on
+  `KMLib_Passives_SMD:Abracon_AOTA-B201610S`, green at 0 degrees. KiCad's own footprint for it is
+  newer than the KiCad 10.0.4 image that CI runs.
+
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
   reusable workflows at `@v1.21.15`, so a new board starts on the release.
@@ -33,8 +59,8 @@ no workflow changes.
 
 ## v1.21.14 — 2026-12-23
 
-Placement rows for nano-g431 and the SMAJ18A, and the templates at v1.21.13. A board takes
-them with the pin bump; no workflow changes.
+Placement rows for the STM32G431CBU6 and the SMAJ18A, and the templates at v1.21.13. A board
+takes them with the pin bump; no workflow changes.
 
 ### Added
 - `data/jlc-placement.csv`: rows for C529356 (STM32G431CBU6), C76884 (BLM15AG601SN1D), C25767
