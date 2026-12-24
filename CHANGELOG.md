@@ -12,7 +12,7 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ### Changed
 - `templates/docs-pipeline.yml` and `templates/release.yml` call the
-  reusable workflows at `@v1.21.12`, so a new board starts on the release.
+  reusable workflows at `@v1.21.13`, so a new board starts on the release.
 
 ---
 
