@@ -73,6 +73,7 @@ C17415,Resistor_SMD:R_0805_2012Metric,291cd86a603c3a1f,R0805_NEW,green,fits,axis
 C17415,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805_NEW,green,fits,axis,0,0.000,0.000,0.034,"n/a, not polarized",,2026-12-23
 C17437,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-18
 C17472,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
+C17475,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
 C17477,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-22
 C17513,Resistor_SMD:R_0805_2012Metric,291cd86a603c3a1f,R0805,green,fits,axis,0,0.000,0.000,0.087,"n/a, not polarized",,2026-12-10
 C17513,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-10
@@ -243,6 +244,7 @@ C109227,Package_DIP:SMDIP-4_W9.53mm,076d16aecdbb0d28,OPTO-SMD-4_L4.6-W6.5-P2.54-
 C110512,KMLib_IC_SMD:POWERDI5_DIO,a8ed876e732810a6,POWERDI-5_L5.4-W4.0-LS6.5-RD,green,fits,geometry,180,-0.851,0.000,0.039,ok,KiCad footprint drawn non-standard; name says 0°,2026-12-23
 C110775,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
 C111955,Capacitor_SMD:C_0603_1608Metric,021f6a0ca8c33b2a,C0603,green,fits,axis,0,0.000,0.000,0.075,"n/a, not polarized",,2026-12-23
+C114525,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
 C114940,Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder,abfb232bb12285dc,R1206,green,fits,axis,0,0.000,0.000,0.071,"n/a, not polarized",,2026-12-23
 C118299,Package_SO:SOP-4_4.4x2.6mm_P1.27mm,a6fa6bfe49214c65,SOP-4_L4.4-W2.8-P1.27-LS7.0-TL,green,fits,geometry,0,0.000,0.000,0.068,ok,,2026-12-23
 C122537,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-23
@@ -298,6 +300,7 @@ C282074,Capacitor_SMD:C_0603_1608Metric,021f6a0ca8c33b2a,C0603,green,fits,axis,0
 C282779,Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,e0284ecb351bb1b7,C0805,green,fits,axis,0,0.000,0.000,0.038,"n/a, not polarized",,2026-12-23
 C310086,Diode_SMD:D_SMC,8bf5eb85a2453b35,SMC_L6.9-W5.9-LS7.9-RD,green,fits,polarity,0,0.000,0.000,0.286,ok,,2026-12-23
 C311983,Package_TO_SOT_SMD:SOT-23-6,05abb837bd8aa5e5,SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL,green,fits,geometry,270,0.000,0.000,0.012,ok,,2026-12-23
+C315992,Diode_SMD:D_SMB,c7026edb044c91d0,SMB_L4.4-W3.6-LS5.3-L-RD,green,fits,polarity,0,0.000,0.000,0.210,ok,,2026-12-23
 C318148,Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,5ee0f215b70cbe76,R0805,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-22
 C321916,Resistor_SMD:R_0603_1608Metric,64ce053f3782ba97,R0603,green,fits,axis,0,0.000,0.000,0.072,"n/a, not polarized",,2026-12-23
 C337768,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,520eb6a9574790df,SOIC-14_L8.7-W3.9-P1.27-LS6.0-BL,green,fits,geometry,270,0.000,0.000,0.144,ok,,2026-12-23
