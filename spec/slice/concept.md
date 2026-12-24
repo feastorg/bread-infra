@@ -64,5 +64,5 @@ Current Slice categories:
 | [Slice_LOAD](https://github.com/feastorg/Slice_LOAD) | Sensing | Load cell amplifier |
 | [Slice_AOEM](https://github.com/feastorg/Slice_AOEM) | Sensing | Atlas Scientific OEM carrier |
 | [Slice_LEPD](https://github.com/feastorg/Slice_LEPD) | Sensing | LED-photodiode photometer |
-| [Slice_USBP](https://github.com/feastorg/Slice_USBP) | Interface | USB passthrough |
+| [Slice_USBP](https://github.com/feastorg/Slice_USBP) | Power | Four switched, metered USB power ports |
 
