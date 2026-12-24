@@ -16,6 +16,7 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 The pre-fab check and the order sheet look at a part's own holes too. A board whose heat pad has
 holes open to its solder fails with this pin until its footprint covers them with mask.
+A new page says what to check before several Slices share a Loaf.
 
 ### Added
 
@@ -29,7 +30,6 @@ holes open to its solder fails with this pin until its footprint covers them wit
 - A placement row for the SMCJ5.0A (C224055), the 5 V clamp of Slice_USBP.
 - `spec/slice/firmware.md`: an `OFF` is obeyed even when it was begun before a stop ended. The
   page says what counts as an `OFF`, and that every Slice with outputs needs one.
-
 - `spec/slice/stacking.md`: what to check before several Slices share a Loaf. It has the 12 V current
   of each Slice, today's addresses and which collide, the I²C load, and what a stop leaves running.
 
