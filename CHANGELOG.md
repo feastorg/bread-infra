@@ -10,6 +10,25 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+
+- `spec/slice/firmware.md`: the e-stop pin has no default role in the SDK or the core, is never an
+  output and has no pull-up. One unbuffered Slice that drives it holds the whole stack at run.
+- `spec/slice/formats.md`: the core's 5 V buck, with the diode that keeps USB off the bus, the enable
+  divider that stops +5V from overshooting when the Loaf comes back, and the divider's layout rules.
+
+### Changed
+
+- The e-stop table follows the boards: Slice_TEMP_NANO_S2L and the four PRTO boards have a buffer,
+  the Pico templates read the e-stop on GPIO2 and Slice_STPC on GPIO1. A new 5 V Slice fits the
+  buffer.
+- `spec/slice/slice-interface-1.md`: seven more Slices no longer feed an unpowered Loaf from USB,
+  and all four PRTO boards have bus link jumpers.
+- `spec/slice/stacking.md`: unplug USB before you switch the Loaf off. Slice_PRTO_CONN_S2L and
+  Slice_PRTO_THTA_S2L pass 1.2 A of +12V at most.
+- `spec/slice/formats.yaml` names the current commits of the five templates.
+- The workflow templates pin v1.21.27.
+
 ---
 
 ## v1.21.27 — 2026-12-24

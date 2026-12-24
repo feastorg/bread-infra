@@ -36,6 +36,17 @@ The LED is written only from the main loop, and only when its colour changes.
 - **Boot.** For the first second after reset, the firmware samples the e-stop
   continuously. A line held at power-up is asserted before the first loop pass.
 - **Loop bound.** No loop pass may block. The e-stop latency is one pass.
+- **The pin is an input, with no pull-up, and nothing else.** On a Slice without a buffer (table
+  below) the pin is joined to the bus line through a resistor. A Nano that drives D2 HIGH holds
+  the open line at about 4.8 V: **one Slice then keeps the whole stack at run.** Arduino's own
+  examples do this: `ForLoopIteration` drives pins 2 to 7, and `DigitalInputPullup` turns on the
+  pull-up of pin 2.
+- **The e-stop pin has no default role in the SDK or the core.** A pin that the SDK or the Arduino
+  core uses without being asked (serial, I2C, SPI, the on-board LED) can be driven by a sketch that
+  never names it. On a Pico, GPIO0 is the default serial output: `stdio_init_all()` drives it. So
+  the Pico templates read the e-stop on GPIO2. Slice_STPC uses all 26 GPIOs and reads it on GPIO1, the
+  default serial input: the SDK never drives that pin, so it still reads the stop. If no free pin is
+  left, use a default input, never a default output.
 - **What a stop does** is defined per family and published in the contracts'
   `docs/capabilities.md`.
 
@@ -54,8 +65,9 @@ pin 6. To meet the rule:
 - Every Slice pulls the line to ground through 100 kOhm, so it reads LOW when
   any contact opens or the chain is unplugged. A pull-down on the Loaf cannot do
   this for a Slice that is unseated, or whose own connection is broken.
-  A 5 V Slice fits 1 kOhm in series from pin 6 to its MCU pin, with the
-  100 kOhm to ground on the MCU side, as Slice_TEMP_NANO_S2L does.
+  A 5 V Slice fits 1 kOhm in series from pin 6 to a 74LVC1G17 buffer, with the
+  100 kOhm to ground at the buffer's input, and 1 kOhm from the buffer to its MCU
+  pin, as Slice_TEMP_NANO_S2L does. The sketch then cannot reach the line.
 - A 3.3 V Slice (Pico, Nucleo) divides the line instead: a series resistor to
   the MCU pin and one from the pin to ground, summing to about 100 kOhm, so the
   line sees the same load. The 3.3 V templates fit 33 kOhm and 68 kOhm: at the
@@ -86,12 +98,12 @@ HIGH is run and LOW is stop at the MCU pin.
 
 | Slices | From pin 6 to the MCU | Internal pull-up on the MCU pin |
 | --- | --- | --- |
-| Slice_ACAR_L2L, Slice_ACAR_S2L, Slice_AOEM, Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH, Slice_IAQM, Slice_LEPD, Slice_LOAD, Slice_LVAI, Slice_PRTO_CONN_S2L, Slice_PRTO_SMT_S2L, Slice_PRTO_THTA_S2L, Slice_PRTO_THT_S2L, Slice_RTDM, Slice_TEMP_NANO_S2L, Slice_THMX, Slice_THRM_31855, Slice_THRM_31856, Slice_VCAC, Slice_VCDC | 1 kOhm to D2, with 100 kOhm to ground at D2 | defeats the open-line stop |
+| Slice_ACAR_L2L, Slice_ACAR_S2L, Slice_AOEM, Slice_AQDO, Slice_AQEC, Slice_AQOR, Slice_AQPH, Slice_IAQM, Slice_LEPD, Slice_LOAD, Slice_LVAI, Slice_RTDM, Slice_THMX, Slice_THRM_31855, Slice_THRM_31856, Slice_VCAC, Slice_VCDC | 1 kOhm to D2, with 100 kOhm to ground at D2 | defeats the open-line stop |
 | Slice_SOLR | 1 kOhm to D2; a second 1 kOhm to the gate of Q103 (the charger's enable), with the 100 kOhm to ground there | defeats the open-line stop, and raises Q103's gate too |
-| Slice_FPSG, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L (PA12), Slice_TEMP_PICO_L4L, Slice_TEMP_PICO_S2L (GP0) | 33 kOhm to the MCU pin, with 68 kOhm to ground there | lifts an open line above a valid LOW |
+| Slice_FPSG, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L (PA12), Slice_TEMP_PICO_L4L, Slice_TEMP_PICO_S2L (GPIO2) | 33 kOhm to the MCU pin, with 68 kOhm to ground there | lifts an open line above a valid LOW |
 | Slice_SERV | the same as the next row, but 47 kOhm more in front of the buffer and a TLV803S that holds the buffer's input low while +5V is under 2.93 V; after +5V returns, the stop holds for another 0.12 to 0.28 s | does not reach the line; D2 still reads LOW |
-| Slice_BUCK, Slice_DCMT, Slice_GDHB, Slice_HEAT, Slice_IOAC, Slice_IOCT, Slice_RLAY, Slice_RLHT, Slice_STEP, Slice_USBP | 1 kOhm to a 74LVC1G17 buffer, with 100 kOhm to ground at its input; the buffer drives D2 through 1 kOhm | does not reach the line; D2 still reads LOW |
-| Slice_STPC | the same, with the buffer on +3V3 driving GP0 through 1 kOhm | does not reach the line; GP0 still reads LOW |
+| Slice_BUCK, Slice_DCMT, Slice_GDHB, Slice_HEAT, Slice_IOAC, Slice_IOCT, Slice_PRTO_CONN_S2L, Slice_PRTO_SMT_S2L, Slice_PRTO_THTA_S2L, Slice_PRTO_THT_S2L, Slice_RLAY, Slice_RLHT, Slice_STEP, Slice_TEMP_NANO_S2L, Slice_USBP | 1 kOhm to a 74LVC1G17 buffer, with 100 kOhm to ground at its input; the buffer drives D2 through 1 kOhm | does not reach the line; D2 still reads LOW |
+| Slice_STPC | the same, with the buffer on +3V3 driving GPIO1 through 1 kOhm | does not reach the line; GPIO1 still reads LOW |
 
 On a Nano with no buffer, the internal 20 to 50 kOhm against its own 100 kOhm
 puts an open pin at 3.3 to 4.2 V when no other Slice shares the line, as when
@@ -102,7 +114,9 @@ sits at 1.7 to 2.8 V, between the thresholds of 1.5 V and 3.0 V, so the stop is
 not assured. Behind a buffer the same pull-up works against 1 kOhm to a driven
 LOW, and leaves D2 at 0.3 V or less.
 
-Each of the twelve buffered Slices has a BENCH solder jumper, open by default.
+Slice_TEMP_NANO_S2L and the four PRTO boards have the buffer only. On each of the other
+twelve buffered Slices the buffer also gates the outputs in hardware, and there is a
+BENCH solder jumper, open by default.
 Closed, it adds a 10 kOhm pull-up to +5V on the line side of the buffer, which holds an
 open line at run, so it is for the bench only.
 
@@ -110,7 +124,7 @@ So in a stack of these Slices on Loaf_x004 an open line reads stop, unless
 something pulls the line up
 ([#20](https://github.com/feastorg/bread-infra/issues/20)): Ctrl_ESPT's
 10 kOhm, a closed BENCH jumper, a Slice without a buffer whose firmware enables
-the internal pull-up, or a G2 Slice_DCMT or Slice_RLHT (below).
+the internal pull-up or drives the pin, or a G2 Slice_DCMT or Slice_RLHT (below).
 
 `bread-slice-core` 0.2.0 reads the line without the pull-up
 (`EStop::Input::NoPullUp`,

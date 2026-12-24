@@ -74,6 +74,45 @@ A board with `pattern: null`, or a pattern with no entry here, is skipped
 with a message. A board whose MCU has no core in its format is checked
 without the core, and says so.
 
+## The core's 5 V buck
+
+Each Slice makes its 5 V from the bus with U1, an AP63205. A new Slice copies this block from its
+template. The format check looks at the buck's own parts, not at the diode and the two resistors.
+
+    +12V -> Schottky diode (B340A) -> +12V_BUCK -> C1 and U1's VIN (pin 3)
+    +12V -> 100k -> U1's EN (pin 2) -> 18k -> GND
+
+- **The diode** keeps USB's 5 V off the bus ([Power](slice-interface-1.md#power)).
+- **The enable divider** turns U1 on when the bus passes 7.2 to 8.1 V, and off at 6.0 to 7.4 V
+  (calculated, over the limits of EN and 1 % resistors). A dip below about 7.4 V can therefore
+  reset the Slice.
+
+**Why the divider.** Without it, U1 already runs from about 3.5 V. With USB in one Slice and the
+Loaf off, the bus sits at 4 to 4.6 V, and U1 runs at full duty because it cannot reach 5 V. When
+the 12 V comes back, +5V overshoots before U1 regulates: to 5.2 to 5.7 V if the supply is switched
+on, and to 5.6 to 7.7 V if a live supply is plugged in. The Nano's ATmega328P and U1's own FB pin
+take 6.0 V at most. A bus that dips under 5 V and returns does the same. With the divider U1 starts
+softly every time, and the peak stays under 5.1 V. These voltages are estimated, not measured: the
+testing page of Slice_TEMP_NANO_S2L has the step that measures the peak.
+
+**Layout rules for the divider:**
+
+1. Both resistors sit within 3 mm of pin 2, on pin 2's side of U1.
+2. EN's track goes straight to them, with no via, and never past SW, L1, C2 or BST.
+3. The 100k taps +12V ahead of the diode, or the bus net itself on a board without the diode.
+4. EN (pin 2) and VIN (pin 3) are neighbours and were tied. Cut them apart on the copper as well as
+   on the sheet.
+5. A board that cannot keep rules 1 and 2 adds 1 nF from EN to ground at pin 2. No more than that:
+   a large capacitor keeps EN up after the bus has gone, and U1 then does not start softly.
+
+**Which boards have it.** Slice_TEMP_NANO_S2L, both Nucleo templates and the four PRTO boards have
+the diode and the divider (main, 2026-12-24). The other Nano Slices and Slice_FPSG get the divider
+one by one: a board has it if its schematic shows 100k and 18k at U1's pin 2. The Pico templates and
+Slice_STPC have neither. Their own USB does not reach +5V, but their U1 still runs on a bus that
+another Slice's USB feeds. **If any Slice
+on the Loaf lacks the divider, unplug USB from every Slice before you switch the Loaf off, and plug
+it in again only when the Loaf is on.**
+
 ## Exceptions
 
 Where a board knowingly differs from its format, its `slice.yaml` says so

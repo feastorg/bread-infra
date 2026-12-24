@@ -21,8 +21,10 @@ decided: do not build on it yet.
    loads start at once: [What a stop does](#what-a-stop-does).
 6. Use **one USB cable per stack**, from a laptop on battery or through an isolator. Each cable
    joins the PC's ground to the Loaf's, so a second one, or a mains-powered PC, makes another
-   path for motor and heater current. With the Loaf off, USB
-   [feeds the whole stack](slice-interface-1.md#power).
+   path for motor and heater current. **Unplug USB before you switch the Loaf off, and plug it in
+   again only when the Loaf is on.** With the Loaf off, USB in most Slices
+   [feeds the stack](slice-interface-1.md#power), and +5V can pass 6 V when the 12 V comes back
+   ([why, and which boards have it](formats.md#the-cores-5-v-buck)).
    Slice_BUCK, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_THRM_31856 take commands or give
    readings over USB only. With two of them in a stack, put an isolator in every cable but one.
 
@@ -69,9 +71,10 @@ fuse per slot, and no Slice has one for its whole 12 V input.
 | Slice_AQEC, Slice_AQOR, Slice_AQPH, Slice_GDHB, Slice_HEAT, Slice_RTDM, Slice_VCAC | 0.02 | 0.04 | estimated from the parts |
 | Slice_AQDO, Slice_SOLR | 0.01 | 0.04 | estimated from the parts |
 
-- **Prototype boards** take 0.01 A and what you connect. At the most, Slice_PRTO_CONN_S2L,
-  Slice_PRTO_THT_S2L and Slice_PRTO_THTA_S2L take 2.95 A: 2 A of +12V, and 2 A of +5V, which is
-  0.95 A at 12 V. Slice_PRTO_SMT_S2L takes 0.95 A (estimated).
+- **Prototype boards** take 0.01 A and what you connect. At the most, Slice_PRTO_CONN_S2L
+  and Slice_PRTO_THTA_S2L take 2.15 A: 1.2 A from their fused +12V pins (their README), and 2 A of
+  +5V, which is 0.95 A at 12 V. Slice_PRTO_THT_S2L and Slice_PRTO_SMT_S2L have no +12V pins and
+  take 0.95 A (estimated).
 - **Templates** take 0.01 to 0.04 A, and what you add.
 - **A 4-pin I²C connector with +5V** (Slice_HEAT, Slice_IAQM, Slice_LVAI, Slice_RLAY) has no rating.
   Add about half the 5 V current of what you plug in.
@@ -170,7 +173,7 @@ No slot has a reset line, and an e-stop resets nothing. What a controller should
 
 If a Nano Slice loses its own 5 V while the Loaf is on, its Nano holds SDA and SCL near 0.6 to 1 V,
 and no one can use the bus (estimated). It also blurs the stop. On the
-[23 Nano Slices with no e-stop buffer](firmware.md#e-stop-polarity) it pulls the line from 4.6 V
+[18 Nano Slices with no e-stop buffer](firmware.md#e-stop-polarity) it pulls the line from 4.6 V
 to about 2.7 V with eight Slices. That is neither HIGH nor LOW for a Nano without a buffer, and
 too low to be sure of restarting a Slice with one: **some Slices may stop while others run.**
 Pressing the stop still pulls the line LOW.
@@ -213,7 +216,7 @@ READMEs and the sketches:
 **On 27 Slices the stop does nothing by hardware.** Pin 6 only reaches a pin of the
 microcontroller, so a sketch must act on it. They are the Slices that
 [E-stop polarity](firmware.md#e-stop-polarity) lists with no buffer, but for
-Slice_SOLR. An EZO pump on Slice_ACAR_S2L or Slice_ACAR_L2L keeps dosing.
+Slice_SOLR, and Slice_TEMP_NANO_S2L and the four PRTO boards, whose buffer gates nothing. An EZO pump on Slice_ACAR_S2L or Slice_ACAR_L2L keeps dosing.
 
 **A crashed controller does not stop the stack.** A Raspberry Pi that hangs still has power, and its
 5 V holds the line at run. Slice_HEAT goes on heating to its last target. Slice_DCMT and Slice_RLHT

@@ -67,7 +67,7 @@ A Slice's microcontroller joins pins 3, 4, 7 and 8 in one of three ways:
 
 - directly: every Slice not named below;
 - through solder "bus link" jumpers bridged by default: Slice_ACAR_L2L,
-  Slice_ACAR_S2L, Slice_IOAC, Slice_IOCT, Slice_PRTO_THTA_S2L, Slice_SERV,
+  Slice_ACAR_S2L, Slice_IOAC, Slice_IOCT, the four PRTO boards, Slice_SERV,
   Slice_SOLR, Slice_TEMP_NANO_S2L and Slice_USBP;
 - through two PCA9306 level translators, one for SCL and SDA and one for INT
   and SYNC: Slice_FPSG (no jumpers), and, with bus link jumpers bridged by
@@ -91,11 +91,15 @@ INT and SYNC. What is proposed, and why not to use them yet, is in
   cable in a Nano or Nucleo puts about 4 V on +12V, and so on every Slice of
   the stack: USB's 5 V reaches the Slice's +5V, and from there goes back through
   the inductor and the upper switch of the AP63205 buck, whose input is on +12V
-  with no diode. The USB port then supplies the whole stack. This holds for the
-  34 Nano Slices, Slice_FPSG, Slice_TEMP_NUCL_L4L and Slice_TEMP_NUCL_S4L. On
-  Slice_STPC, Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L a diode (D2) between
-  +5V and the Pico's VSYS blocks it. The 4 V is calculated from the diode drops,
-  not measured.
+  with no diode. The USB port then supplies every Slice whose buck runs at 4 V: one
+  with an [enable divider](formats.md#the-cores-5-v-buck) stays off. The 4 V is
+  calculated from the diode drops, not measured. Every Slice does this but these ten
+  (main, 2026-12-24):
+  - Slice_TEMP_NANO_S2L, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L and the four PRTO
+    boards have a Schottky diode (D3) between +12V and the buck's input. A new Slice
+    fits it too.
+  - Slice_STPC, Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L have a diode (D2)
+    between +5V and the Pico's VSYS.
 - **A Slice with its own supply terminal** (motors, heaters, servos, field power)
   asks in its README for a fuse at that supply's +, for a polarity check, and for
   the minus wire to be connected first and removed last. The terminal's minus is the Slice's ground, and
