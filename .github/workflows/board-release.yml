@@ -12,7 +12,7 @@ on:
         description: "bread-infra ref to use for helper scripts"
         required: false
         type: string
-        default: "main"
+        default: "v1.21.15"
 
 permissions:
   contents: write
