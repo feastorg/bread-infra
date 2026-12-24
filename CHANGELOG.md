@@ -10,6 +10,10 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Changed
+
+- The workflow templates pin v1.21.21.
+
 ---
 
 ## v1.21.21 — 2026-12-23
