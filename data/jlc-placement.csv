@@ -294,6 +294,7 @@ C208558,KMLib_IC_SMD:RS_20_ADI-L,467742eef291eeed,SSOP-20_L7.5-W5.2-P0.65-LS8.0-
 C210357,Fuse:Fuse_0603_1608Metric_Pad1.05x0.95mm_HandSolder,8e7c02762a2ebe73,F0603,green,fits,axis,0,0.000,0.000,0.122,"n/a, not polarized",,2026-12-15
 C223993,Diode_SMD:D_SMA,0d98d7a760c8619c,SMA_L4.3-W2.6-LS5.2-RD,green,fits,polarity,0,0.000,0.000,0.200,ok,,2026-12-23
 C224046,Diode_SMD:D_SMC,8bf5eb85a2453b35,SMC_L6.9-W5.9-LS7.9-RD,green,fits,polarity,0,0.000,0.000,0.286,ok,,2026-12-23
+C224055,Diode_SMD:D_SMC,8bf5eb85a2453b35,SMC_L6.9-W5.9-LS7.9-RD,green,fits,polarity,0,0.000,0.000,0.286,ok,,2026-12-24
 C231329,Button_Switch_SMD:SW_SPST_B3U-1000P,7c33efff226846b8,KEY-SMD_B3U-1000PM,green,fits,axis,0,0.000,0.000,0.000,"n/a, not polarized",,2026-12-15
 C237168,Capacitor_SMD:C_0805_2012Metric,2034006fc014c74d,C0805,green,fits,axis,0,0.000,0.000,0.050,"n/a, not polarized",,2026-12-10
 C237168,Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,e0284ecb351bb1b7,C0805,green,fits,axis,0,0.000,0.000,0.038,"n/a, not polarized",,2026-12-23
