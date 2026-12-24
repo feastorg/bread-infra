@@ -10,6 +10,18 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+
+- `spec/slice/firmware.md`: the e-stop pin has no default role in the SDK or the core, is never an
+  output and has no pull-up. One unbuffered Slice that drives it holds the whole stack at run.
+
+### Changed
+
+- The e-stop table follows the boards: Slice_TEMP_NANO_S2L and the four PRTO boards have a buffer,
+  the Pico templates read the e-stop on GPIO2 and Slice_STPC on GPIO1. A new 5 V Slice fits the
+  buffer.
+- `spec/slice/slice-interface-1.md`: seven more Slices no longer feed an unpowered Loaf from USB.
+
 ---
 
 ## v1.21.27 — 2026-12-24

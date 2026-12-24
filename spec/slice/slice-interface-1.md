@@ -91,11 +91,14 @@ INT and SYNC. What is proposed, and why not to use them yet, is in
   cable in a Nano or Nucleo puts about 4 V on +12V, and so on every Slice of
   the stack: USB's 5 V reaches the Slice's +5V, and from there goes back through
   the inductor and the upper switch of the AP63205 buck, whose input is on +12V
-  with no diode. The USB port then supplies the whole stack. This holds for the
-  34 Nano Slices, Slice_FPSG, Slice_TEMP_NUCL_L4L and Slice_TEMP_NUCL_S4L. On
-  Slice_STPC, Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L a diode (D2) between
-  +5V and the Pico's VSYS blocks it. The 4 V is calculated from the diode drops,
-  not measured.
+  with no diode. The USB port then supplies the whole stack. The 4 V is calculated
+  from the diode drops, not measured. This holds for Slice_FPSG and for 29 of the 34
+  Nano Slices. Ten Slices do not do it:
+  - Slice_TEMP_NANO_S2L, Slice_TEMP_NUCL_L4L, Slice_TEMP_NUCL_S4L and the four PRTO
+    boards have a Schottky diode between +12V and the buck's input. A new Slice
+    fits it too.
+  - Slice_STPC, Slice_TEMP_PICO_L4L and Slice_TEMP_PICO_S2L have a diode (D2)
+    between +5V and the Pico's VSYS.
 - **A Slice with its own supply terminal** (motors, heaters, servos, field power)
   asks in its README for a fuse at that supply's +, for a polarity check, and for
   the minus wire to be connected first and removed last. The terminal's minus is the Slice's ground, and

@@ -170,7 +170,7 @@ No slot has a reset line, and an e-stop resets nothing. What a controller should
 
 If a Nano Slice loses its own 5 V while the Loaf is on, its Nano holds SDA and SCL near 0.6 to 1 V,
 and no one can use the bus (estimated). It also blurs the stop. On the
-[23 Nano Slices with no e-stop buffer](firmware.md#e-stop-polarity) it pulls the line from 4.6 V
+[18 Nano Slices with no e-stop buffer](firmware.md#e-stop-polarity) it pulls the line from 4.6 V
 to about 2.7 V with eight Slices. That is neither HIGH nor LOW for a Nano without a buffer, and
 too low to be sure of restarting a Slice with one: **some Slices may stop while others run.**
 Pressing the stop still pulls the line LOW.
@@ -213,7 +213,7 @@ READMEs and the sketches:
 **On 27 Slices the stop does nothing by hardware.** Pin 6 only reaches a pin of the
 microcontroller, so a sketch must act on it. They are the Slices that
 [E-stop polarity](firmware.md#e-stop-polarity) lists with no buffer, but for
-Slice_SOLR. An EZO pump on Slice_ACAR_S2L or Slice_ACAR_L2L keeps dosing.
+Slice_SOLR, and Slice_TEMP_NANO_S2L and the four PRTO boards, whose buffer gates nothing. An EZO pump on Slice_ACAR_S2L or Slice_ACAR_L2L keeps dosing.
 
 **A crashed controller does not stop the stack.** A Raspberry Pi that hangs still has power, and its
 5 V holds the line at run. Slice_HEAT goes on heating to its last target. Slice_DCMT and Slice_RLHT
