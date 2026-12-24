@@ -10,8 +10,25 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+---
+
+## v1.21.22 — 2026-12-23
+
+Placement rows for three boards' new resistors, and the Nucleo-32 placement with its USB at the
+bottom edge. A board takes them with the pin bump; no workflow changes.
+
+### Added
+
+- Placement rows for the 0.5 W 1206 resistors of Slice_IOCT: 3.9k C414912, and 2.7k C54102243
+  with C20166752 as a second source.
+- Placement rows for the 100k 1206 divider resistor of Slice_VCDC (C137393) and the 8.2 ohm
+  heater resistor of Slice_IAQM (C17830).
+
 ### Changed
 
+- The `nucleo32` formats turn the Nucleo by 180 degrees, so that its USB faces the bottom edge
+  as the format asks, and as Slice_TEMP_NUCL_S4L and Slice_TEMP_NUCL_L4L now have it. A Nucleo
+  board with the old placement needs a `core.mcu` exception in its `slice.yaml` (Slice_FPSG).
 - The workflow templates pin v1.21.21.
 
 ---
