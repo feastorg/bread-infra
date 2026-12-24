@@ -58,7 +58,8 @@ STEPS = [
     "Read the assembly terms and tick their box.",
     "Pay.",
 ]
-OUNCES = {0.035: "1 oz", 0.07: "2 oz"}
+# 0.0152 mm is the half-ounce inner copper of JLC's own stackups, such as JLC04161H-7628.
+OUNCES = {0.0152: "0.5 oz", 0.035: "1 oz", 0.07: "2 oz"}
 # KiCad's job file says "None" for a finish that was never set, and leaves an unset color out.
 UNSET = {None, "", "None", "Not specified"}
 
