@@ -5,7 +5,7 @@ SC0915,,PPTC201LFBN-RC,,,,,,,Raspberry Pi Pico in two sockets
 1182,,PPTC081LFBN-RC,,,,,,,Pololu A4988 carrier in two sockets
 0001.2515,,3517,,,,,,,Schurter 5 x 20 mm fuse in two clips
 PPTC*,,,0.75,0.4,0.850,sheet,1.02,"Sullins, .100"" female headers, straight/right angle/SMT",no tolerance on the sheet
-PR[EP]C*,,,0.64,0.64,0.905,sheet,1.00 or more,"Sullins drawing 11635 Rev. E, .100"" male breakaway headers",only the general tolerance of 0.20 on the drawing, not counted; hole size from catalogue pages 114-115
+PR[EP]C*,,,0.64,0.64,0.905,sheet,1.00 or more,"Sullins drawing 11635 Rev. E, .100"" male breakaway headers","only the general tolerance of 0.20 on the drawing, not counted; hole size from catalogue pages 114-115"
 PEC[0-9][0-9][SD]*,,,0.64,0.64,0.905,sister,,"Sullins drawing 11635 Rev. E, .100"" male breakaway headers",taken as the PRPC and PREC series
 PZ254V-11-*,,,0.64,0.64,0.905,sister,,"Sullins drawing 11635 Rev. E, .100"" male breakaway headers","0.64 mm square header, taken as Sullins PRPC"
 2.54-2[*]8P,,,0.64,0.64,0.905,sheet,,"Boomele, 2.54-2xnP box header",no tolerance on the sheet

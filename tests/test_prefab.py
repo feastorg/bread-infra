@@ -950,6 +950,7 @@ class PinTable(unittest.TestCase):
         seen = set()
         for row in self.rows:
             with self.subTest(row["mpn"], pads=row["pads"]):
+                self.assertNotIn(None, row)  # an unquoted comma makes a column with no name
                 self.assertNotIn((row["mpn"], row["pads"]), seen)
                 seen.add((row["mpn"], row["pads"]))
                 if row["solders"]:
