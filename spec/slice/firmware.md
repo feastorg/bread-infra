@@ -73,7 +73,7 @@ pin 6. To meet the rule:
 
 **Not yet met.** What each board has on the line, from the board files in each
 repo's `hardware/` (Ctrl_ESPT 2026-10-25, Loaf_x004 and the Slices on main
-2026-12-23):
+2026-12-24):
 
 | Board | E-stop line |
 | --- | --- |
@@ -154,8 +154,8 @@ D1 is an output
 A pull resistor cannot hold a pin that is driven. So a load switched from D13
 switches at such a reset, whatever resistor is fitted. Where another output
 drives D13 as an input to the Nano, the two outputs fight until the boot loader
-is done, and a series resistor limits the current: Slice_USBP has 430 Ohm (R50),
-at most 12 mA from 5 V.
+is done, and a series resistor limits the current: Slice_USBP (R50) and Slice_DCMT (R27)
+have 430 Ohm, at most 12 mA from 5 V.
 
 Slice_RLHT meets the safe-level rule: each relay output drives an optocoupler
 LED (TCMT1100) through 180 Ohm, and an undriven pin lights nothing. Slice_DCMT's
@@ -206,6 +206,12 @@ some commands are still implemented separately for serial and CRUMBS
 ([feastorg/.github#3](https://github.com/feastorg/.github/issues/3)).
 
 **Not yet met:** the rules on half-sent lines and on a full receive buffer.
-Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_STEP follow
-them on main at 2026-12-23. Slice_DCMT and Slice_RLHT do not yet. The rule
-that an `OFF` always counts is new: no Slice follows it on main at 2026-12-24.
+On main at 2026-12-24, Slice_BUCK, Slice_HEAT, Slice_LEPD, Slice_RLAY, Slice_SERV
+and Slice_STEP follow them. Slice_DCMT and Slice_RLHT do not. Three sketches take
+serial lines but switch no output: Slice_LVAI, Slice_THRM_31855 and Slice_VCDC.
+None of the three refuses a half-sent line, and only Slice_VCDC drops input after
+a full buffer.
+
+Slice_SERV alone obeys a stale `OFF`. Slice_BUCK, Slice_LEPD and Slice_RLAY have an
+`OFF` but refuse a stale one. Slice_DCMT, Slice_HEAT, Slice_RLHT and Slice_STEP
+have no `OFF` command.
