@@ -10,6 +10,15 @@ For schema-specific changes, see [SCHEMA_CHANGELOG.md](SCHEMA_CHANGELOG.md).
 
 ## [Unreleased]
 
+### Added
+
+- `spec/slice/firmware.md`: an `OFF` is obeyed even when it was begun before a stop ended. The
+  page says what counts as an `OFF`, and that every Slice with outputs needs one.
+
+### Changed
+
+- The workflow templates pin v1.21.23.
+
 ---
 
 ## v1.21.23 — 2026-12-23
