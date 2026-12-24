@@ -23,6 +23,8 @@ decided: do not build on it yet.
    joins the PC's ground to the Loaf's, so a second one, or a mains-powered PC, makes another
    path for motor and heater current. With the Loaf off, USB
    [feeds the whole stack](slice-interface-1.md#power).
+   Slice_BUCK, Slice_LEPD, Slice_RLAY, Slice_SERV and Slice_THRM_31856 take commands or give
+   readings over USB only. With two of them in a stack, put an isolator in every cable but one.
 
 ## Power
 
@@ -98,7 +100,7 @@ main (firmware's `I2C_ADR`, the parts' straps, Atlas Scientific's data sheets):
 | --- | --- | --- |
 | 6 (0x06) | Slice_HEAT | in 0x04-0x07, which I²C reserves for high-speed mode |
 | 18 (0x12) | Slice_THRM_31855 **and** Slice_VCDC | **collide:** change one before both share a Loaf |
-| 19 (0x13) | Slice_RLHT | |
+| 19 (0x13) | Slice_RLHT | G1 and G2 boards; no firmware for G3 yet |
 | 20 (0x14) | Slice_STEP | its reply holds no data, and no bus command reaches a motor |
 | 21 (0x15) | Slice_DCMT | |
 | 23 (0x17) | Slice_LVAI | acknowledges, sends no data |
@@ -116,8 +118,8 @@ have no firmware on main, and so no address.
 To change an address, edit `I2C_ADR` in the sketch. In Slice_DCMT, Slice_RLHT and Slice_THRM_31855
 a build flag, `-DI2C_ADR=<n>`, does it too.
 
-**Proposed:** new defaults for Slice_HEAT (22, 0x16) and Slice_VCDC (17, 0x11), which end the
-conflicts above.
+22 (0x16) and 17 (0x11) are free today: use them if you move Slice_HEAT or Slice_VCDC, as their
+READMEs describe. **Proposed:** make them the new defaults.
 
 ## The I²C bus
 
@@ -176,9 +178,11 @@ Pressing the stop still pulls the line LOW.
 If the bus is dead, or only some status LEDs show red:
 
 1. Press the stop, and do not release it until the fault is found.
-2. Look for a Slice whose status LED is dark, and note which one.
+2. Look for a Slice whose status LED is dark, and note which one. A Slice without firmware is
+   always dark: look for the power LED on its Nano, Pico or Nucleo instead.
 3. Switch the Loaf off and take that Slice out.
-4. No dark LED? Switch off, take out half the Slices, and try again.
+4. No dark LED? Switch off, take out half the Slices, switch on with the stop still pressed, and
+   look again.
 
 ## What a stop does
 
@@ -195,7 +199,9 @@ READMEs and the sketches:
 | Slice_IOAC | analog outputs 0 V, digital outputs open | the outputs return by themselves if the sketch still holds their enables high |
 | Slice_USBP | all ports off | a port returns by itself if the Nano still holds its pin high |
 | Slice_IOCT, Slice_GDHB | outputs off; motor not driven | an output returns by itself if the Nano still holds its pins high |
-| Slice_DCMT | PWM held low, so the motors are not driven | off until a new command |
+| Slice_DCMT | PWM held low, so the motors are not driven; a held load can drop | off until a new command |
+| Slice_STPC | drivers off, external axes disabled: **no holding torque**. The motor supply stays on | the drivers come back by themselves if the Pico still holds DRV_EN high |
+| Slice_RLHT | both relays open and the triac gate is off, so the heater is off; **the mains terminals stay live** | off until the Nano raises HTR_EN. There is no firmware for the G3 board yet |
 | Slice_HEAT | heaters off, latched | off until cleared and given a new target |
 | Slice_BUCK, Slice_LEPD | output off | off until a new command |
 | Slice_SOLR | charging stops; **VSYS stays live** from the battery | charging starts again by itself |
